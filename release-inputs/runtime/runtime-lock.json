@@ -1,0 +1,727 @@
+{
+  "schema": "sc-hd-m3-2b-runtime-lock-v1",
+  "java_feature": 25,
+  "arch": "windows-x64",
+  "classpath": [
+    {
+      "role": "engine",
+      "component": "851583f4e2d08d0a77cba0e3882a326c2cca10f9",
+      "file": "lod-game-851583f4e2d08d0a77cba0e3882a326c2cca10f9.jar",
+      "bytes": 3880803,
+      "sha256": "6036499e156ab3ae7207efd575b82cc814e81fe542f816dfaf31b7d2c35d0715",
+      "path": "lod-game-851583f4e2d08d0a77cba0e3882a326c2cca10f9.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.legendofdragoon:mod-loader:4.3.5",
+      "file": "mod-loader-4.3.5.jar",
+      "bytes": 52331,
+      "sha256": "9d419537ed8d175031325414e5247471abf22e796329553a273383f2f41a7535",
+      "path": "lib/mod-loader-4.3.5.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.legendofdragoon:script-recompiler:0.7.11",
+      "file": "script-recompiler-0.7.11.jar",
+      "bytes": 222637,
+      "sha256": "70b0f0aed643086d06290f1f279bdb0dd696a05c3d3438d12bfa37028cfb6ca5",
+      "path": "lib/script-recompiler-0.7.11.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.legendofdragoon:mogul-dabas:0.0.1",
+      "file": "mogul-dabas-0.0.1.jar",
+      "bytes": 129260,
+      "sha256": "0a9dd2e6dd090f7e1627e55452558ec2687216e11e83846bca06143433d15d2a",
+      "path": "lib/mogul-dabas-0.0.1.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.apache.logging.log4j:log4j-core:2.26.1",
+      "file": "log4j-core-2.26.1.jar",
+      "bytes": 2015459,
+      "sha256": "2ec8c3bf5a6d7c89be8620116a2fc973f7dda1ad0261ad393c4d4726edfd3dcb",
+      "path": "lib/log4j-core-2.26.1.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.apache.logging.log4j:log4j-api:2.26.1",
+      "file": "log4j-api-2.26.1.jar",
+      "bytes": 351428,
+      "sha256": "f1810a4704ccce019d02bba029dc02a4f2ac0c997f647b465e7d409c1927f822",
+      "path": "lib/log4j-api-2.26.1.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.fusesource.jansi:jansi:2.4.3",
+      "file": "jansi-2.4.3.jar",
+      "bytes": 258321,
+      "sha256": "ec168cf31c4c3849348dfff7a04e90170615f7784f1255ee6747b98a854c04c5",
+      "path": "lib/jansi-2.4.3.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-assimp:3.4.3",
+      "file": "lwjgl-assimp-3.4.3.jar",
+      "bytes": 259902,
+      "sha256": "6e42be582e5215a0d94a7fe098076426a988cc1c039287ba4eed8a73c4a78a5c",
+      "path": "lib/lwjgl-assimp-3.4.3.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-assimp:3.4.3",
+      "file": "lwjgl-assimp-3.4.3-natives-windows.jar",
+      "bytes": 3151351,
+      "sha256": "459c624bb6947469e7081acdec6089580b9c8f42c357adeb1ae83bc76267a0e4",
+      "path": "lib/lwjgl-assimp-3.4.3-natives-windows.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-mimalloc:3.4.3",
+      "file": "lwjgl-mimalloc-3.4.3.jar",
+      "bytes": 59020,
+      "sha256": "77b9a73517a020a098e497d8506daaaef4a9cc4411c30204052a1408063ecbd4",
+      "path": "lib/lwjgl-mimalloc-3.4.3.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-mimalloc:3.4.3",
+      "file": "lwjgl-mimalloc-3.4.3-natives-windows.jar",
+      "bytes": 147132,
+      "sha256": "cdd7741c3e9716bb4a1f6516da5a8e68e857bd9b52afe99fdd9bd91ee7566710",
+      "path": "lib/lwjgl-mimalloc-3.4.3-natives-windows.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-openal:3.4.3",
+      "file": "lwjgl-openal-3.4.3.jar",
+      "bytes": 154573,
+      "sha256": "4a0049c8554d6890718fee76507572f2f9f8f3f6144d25d7d2ea76bccc2d9605",
+      "path": "lib/lwjgl-openal-3.4.3.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-openal:3.4.3",
+      "file": "lwjgl-openal-3.4.3-natives-windows.jar",
+      "bytes": 992735,
+      "sha256": "2d48d9ab49badd70a2af9a5299f7b337f4813def20d4216f456a8b49dbe00824",
+      "path": "lib/lwjgl-openal-3.4.3-natives-windows.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-opengl:3.4.3",
+      "file": "lwjgl-opengl-3.4.3.jar",
+      "bytes": 953649,
+      "sha256": "a92cf30f25b6fb6066f3508511f83c5c4fe2a0cff14fc2e7373bc1f6c726374f",
+      "path": "lib/lwjgl-opengl-3.4.3.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-opengl:3.4.3",
+      "file": "lwjgl-opengl-3.4.3-natives-windows.jar",
+      "bytes": 98282,
+      "sha256": "0e082b9203ca4112c740735789cc4dd9dcaf2032212b64ba9089ac7dca035a40",
+      "path": "lib/lwjgl-opengl-3.4.3-natives-windows.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-opengl:3.4.3",
+      "file": "lwjgl-opengl-3.4.3-natives-linux.jar",
+      "bytes": 82244,
+      "sha256": "4056e81c1174201f63e980f76b9955746c0f13d712e4d30ee02c38ae6bccd4ce",
+      "path": "lib/lwjgl-opengl-3.4.3-natives-linux.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-opengles:3.4.3",
+      "file": "lwjgl-opengles-3.4.3.jar",
+      "bytes": 377594,
+      "sha256": "b04d19ca16c17f9a9083294a398aef904e69ca9fc41ffaa1087f5d1b2c5e4318",
+      "path": "lib/lwjgl-opengles-3.4.3.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-opengles:3.4.3",
+      "file": "lwjgl-opengles-3.4.3-natives-windows.jar",
+      "bytes": 73719,
+      "sha256": "84fa0ea73084f8b06db39632019f0a382dec36926caec1aaf0dfc467799445bb",
+      "path": "lib/lwjgl-opengles-3.4.3-natives-windows.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-opus:3.4.3",
+      "file": "lwjgl-opus-3.4.3.jar",
+      "bytes": 105696,
+      "sha256": "11d1975a613b14374d157d698adf43a93f2ee618a3d526d3c0e1e9df697a0663",
+      "path": "lib/lwjgl-opus-3.4.3.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-opus:3.4.3",
+      "file": "lwjgl-opus-3.4.3-natives-windows.jar",
+      "bytes": 4223011,
+      "sha256": "fc0e9d025c768912326799f0c3735cfd17ee0626507dbbb0e72bb6131e2baecc",
+      "path": "lib/lwjgl-opus-3.4.3-natives-windows.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-sdl:3.4.3",
+      "file": "lwjgl-sdl-3.4.3.jar",
+      "bytes": 989769,
+      "sha256": "dcb33abcbd946553176bb668be80d7adc60cb9d919ab5c71fb01fc51cacc4c8f",
+      "path": "lib/lwjgl-sdl-3.4.3.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-sdl:3.4.3",
+      "file": "lwjgl-sdl-3.4.3-natives-windows.jar",
+      "bytes": 1241055,
+      "sha256": "0c76c67fb12c8ab1c88bc89bf9f87fabb313d2b4d735b274f1267f71df3613ad",
+      "path": "lib/lwjgl-sdl-3.4.3-natives-windows.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-shaderc:3.4.3",
+      "file": "lwjgl-shaderc-3.4.3.jar",
+      "bytes": 153441,
+      "sha256": "82c7b5270d2c78458f5720c639459710c8f086ca050eea9ab0c44256fee7a626",
+      "path": "lib/lwjgl-shaderc-3.4.3.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-shaderc:3.4.3",
+      "file": "lwjgl-shaderc-3.4.3-natives-windows.jar",
+      "bytes": 2541979,
+      "sha256": "e8e631d007b36edf1440cb4d42654a9b5c03bcb91b9c333c6a81ec6a3911f8bc",
+      "path": "lib/lwjgl-shaderc-3.4.3-natives-windows.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-spvc:3.4.3",
+      "file": "lwjgl-spvc-3.4.3.jar",
+      "bytes": 150189,
+      "sha256": "d737eba8512caa2f53db7a8dbea4c08d9c3d94493bb0a244e6d64af95541f742",
+      "path": "lib/lwjgl-spvc-3.4.3.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-spvc:3.4.3",
+      "file": "lwjgl-spvc-3.4.3-natives-windows.jar",
+      "bytes": 966671,
+      "sha256": "9c88232df7d4612f59d363577910837c28f922d297191f3dfedd35c91122a24b",
+      "path": "lib/lwjgl-spvc-3.4.3-natives-windows.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-stb:3.4.3",
+      "file": "lwjgl-stb-3.4.3.jar",
+      "bytes": 143041,
+      "sha256": "544753f5e49c53580949b9f1fc341f0e434991303c93d5a428fbaafaacc2cd69",
+      "path": "lib/lwjgl-stb-3.4.3.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-stb:3.4.3",
+      "file": "lwjgl-stb-3.4.3-natives-windows.jar",
+      "bytes": 293076,
+      "sha256": "28dc585f78f577c9773078bd7545d3e97700dfaa2f440c2e31f286321e26063d",
+      "path": "lib/lwjgl-stb-3.4.3-natives-windows.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-stb:3.4.3",
+      "file": "lwjgl-stb-3.4.3-natives-linux.jar",
+      "bytes": 286507,
+      "sha256": "5c66a2f11b18062b62ef9c6433f753720f7bdad44b18ab4078a0a6404a64a720",
+      "path": "lib/lwjgl-stb-3.4.3-natives-linux.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-glfw:3.4.3",
+      "file": "lwjgl-glfw-3.4.3.jar",
+      "bytes": 152633,
+      "sha256": "2a60dbe93711632129a2ce6aa7e073aa58fa5450a88cde48a6af0a4dfeed606d",
+      "path": "lib/lwjgl-glfw-3.4.3.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl-glfw:3.4.3",
+      "file": "lwjgl-glfw-3.4.3-natives-linux.jar",
+      "bytes": 142186,
+      "sha256": "aa25296d8fc96355acf0b69eb39083e98c881a204950a708a0c47ab1be34a5d4",
+      "path": "lib/lwjgl-glfw-3.4.3-natives-linux.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl:3.4.3",
+      "file": "lwjgl-3.4.3.jar",
+      "bytes": 1255440,
+      "sha256": "46eeca5471833c3cf5da3c1da015b41e3bb3eb16dd3da03f366886da10096751",
+      "path": "lib/lwjgl-3.4.3.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl:3.4.3",
+      "file": "lwjgl-3.4.3-natives-windows.jar",
+      "bytes": 178848,
+      "sha256": "19949bca7b780f55e5d2db12ac061a7657a4c1b7c860c30607f5406e7017aa2b",
+      "path": "lib/lwjgl-3.4.3-natives-windows.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.lwjgl:lwjgl:3.4.3",
+      "file": "lwjgl-3.4.3-natives-linux.jar",
+      "bytes": 137717,
+      "sha256": "d719e545a6db4ea87eb64d55630ba628755572bb5b56d51a1548347b5354cadb",
+      "path": "lib/lwjgl-3.4.3-natives-linux.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.joml:joml:1.10.8",
+      "file": "joml-1.10.8.jar",
+      "bytes": 778846,
+      "sha256": "bf19510145178df82cd3bd37edd514c13f411531ec5545299fd3abcbc98fe7c2",
+      "path": "lib/joml-1.10.8.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "com.github.JnCrMx:discord-game-sdk4j:v1.0.0",
+      "file": "discord-game-sdk4j-v1.0.0.jar",
+      "bytes": 115746,
+      "sha256": "91592f91f9121fdf29d33a5cfe8bb7eb782a35a096f4d32c8a97c8a84088add7",
+      "path": "lib/discord-game-sdk4j-v1.0.0.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "com.google.code.gson:gson:2.13.2",
+      "file": "gson-2.13.2.jar",
+      "bytes": 289901,
+      "sha256": "dd0ce1b55a3ed2080cb70f9c655850cda86c206862310009dcb5e5c95265a5e0",
+      "path": "lib/gson-2.13.2.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "com.github.slugify:slugify:3.0.7",
+      "file": "slugify-3.0.7.jar",
+      "bytes": 9609,
+      "sha256": "ef45019422c817770d33d7248cedce50047b4a32c4d4dfdd68f3228e7ac2c9e4",
+      "path": "lib/slugify-3.0.7.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "it.unimi.dsi:fastutil:8.5.15",
+      "file": "fastutil-8.5.15.jar",
+      "bytes": 23730770,
+      "sha256": "cffeb6673bdf1e6e4377d684df2f55ac359cf5cf6df613e05e62deeea500936a",
+      "path": "lib/fastutil-8.5.15.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.json:json:20250107",
+      "file": "json-20250107.jar",
+      "bytes": 81363,
+      "sha256": "85d4c1ab192d3117fd02c7fff1ec0fe63ade45cf56def7fe950ef060cf06e99f",
+      "path": "lib/json-20250107.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "com.opencsv:opencsv:5.9",
+      "file": "opencsv-5.9.jar",
+      "bytes": 240388,
+      "sha256": "2023969b86ce968ad8ae549648ac587d141c19ae684a9a5c67c9105f37ab0d1c",
+      "path": "lib/opencsv-5.9.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "io.github.java-diff-utils:java-diff-utils:4.15",
+      "file": "java-diff-utils-4.15.jar",
+      "bytes": 75692,
+      "sha256": "964c69e3a23a892db2778ae6806aa1d42f81230032bd8e4982dc8620582ee6b7",
+      "path": "lib/java-diff-utils-4.15.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "commons-io:commons-io:2.18.0",
+      "file": "commons-io-2.18.0.jar",
+      "bytes": 538910,
+      "sha256": "f3ca0f8d63c40e23a56d54101c60d5edee136b42d84bfb85bc7963093109cf8b",
+      "path": "lib/commons-io-2.18.0.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.reflections:reflections:0.10.2",
+      "file": "reflections-0.10.2.jar",
+      "bytes": 130398,
+      "sha256": "938a2d08fe54050d7610b944d8ddc3a09355710d9e6be0aac838dbc04e9a2825",
+      "path": "lib/reflections-0.10.2.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "com.google.code.findbugs:jsr305:3.0.2",
+      "file": "jsr305-3.0.2.jar",
+      "bytes": 19936,
+      "sha256": "766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7",
+      "path": "lib/jsr305-3.0.2.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "net.java.dev.jna:jna:5.16.0",
+      "file": "jna-5.16.0.jar",
+      "bytes": 2003058,
+      "sha256": "3f5233589a799eb66dc2969afa3433fb56859d3d787c58b9bc7dd9e86f0a250c",
+      "path": "lib/jna-5.16.0.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.bytedeco:javacv:1.5.13",
+      "file": "javacv-1.5.13.jar",
+      "bytes": 434648,
+      "sha256": "afe801023e187950bd9df29ba6e3a726fc8cfbd8e5bbbf560258d6a05027cdeb",
+      "path": "lib/javacv-1.5.13.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.bytedeco:ffmpeg:8.0.1-1.5.13",
+      "file": "ffmpeg-8.0.1-1.5.13-windows-x86_64.jar",
+      "bytes": 29995608,
+      "sha256": "cb570de36a555156e22cac3ddb21be9051e6b3df05142a29445773ea0e7fedb9",
+      "path": "lib/ffmpeg-8.0.1-1.5.13-windows-x86_64.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.bytedeco:ffmpeg:8.0.1-1.5.13",
+      "file": "ffmpeg-8.0.1-1.5.13.jar",
+      "bytes": 273659,
+      "sha256": "04eea81256800ac56b46ecc86dd4340ec5bc8341e5ecf3df373abe0f4d352ad0",
+      "path": "lib/ffmpeg-8.0.1-1.5.13.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.openjfx:javafx-fxml:21.0.1",
+      "file": "javafx-fxml-21.0.1-win.jar",
+      "bytes": 130175,
+      "sha256": "c551f82b61c382b14e57ccd1fecd748f9fb8649801555298900c7047b3a9a033",
+      "path": "lib/javafx-fxml-21.0.1-win.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.openjfx:javafx-controls:21.0.1",
+      "file": "javafx-controls-21.0.1-win.jar",
+      "bytes": 2585104,
+      "sha256": "c030356e6ba7860257d2de7587508989af77d1bae8c58e670100f991bc9e573c",
+      "path": "lib/javafx-controls-21.0.1-win.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.apache.commons:commons-collections4:4.4",
+      "file": "commons-collections4-4.4.jar",
+      "bytes": 751914,
+      "sha256": "1df8b9430b5c8ed143d7815e403e33ef5371b2400aadbe9bda0883762e0846d1",
+      "path": "lib/commons-collections4-4.4.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "com.vdurmont:semver4j:3.1.0",
+      "file": "semver4j-3.1.0.jar",
+      "bytes": 27357,
+      "sha256": "0f33724dd012099f0737e3d9203e28f4a804435526998d4f5841993058651cb8",
+      "path": "lib/semver4j-3.1.0.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.slf4j:slf4j-nop:2.0.7",
+      "file": "slf4j-nop-2.0.7.jar",
+      "bytes": 4848,
+      "sha256": "5411a0d44e2725182271230b9fb4c2c4062c1b5fa7df2d83e00c0302733db173",
+      "path": "lib/slf4j-nop-2.0.7.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "commons-cli:commons-cli:1.6.0",
+      "file": "commons-cli-1.6.0.jar",
+      "bytes": 59528,
+      "sha256": "69e1237059acd56f0f8654dcde09d8a1412eee82918bef5564d51f8fb275711b",
+      "path": "lib/commons-cli-1.6.0.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.antlr:antlr4:4.13.2",
+      "file": "antlr4-4.13.2.jar",
+      "bytes": 1350599,
+      "sha256": "e6f0b10d2ad206f338afe16867fc47148b6729d6e3a260ea28379b91f03a3657",
+      "path": "lib/antlr4-4.13.2.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "com.lmax:disruptor:3.4.4",
+      "file": "disruptor-3.4.4.jar",
+      "bytes": 84626,
+      "sha256": "1524ed31f13bcabee1b6146e67be30c6317cb94fcd0c7c2f7c7a1f3e82087c51",
+      "path": "lib/disruptor-3.4.4.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.20",
+      "file": "kotlin-stdlib-jdk8-1.8.20.jar",
+      "bytes": 969,
+      "sha256": "e398b67977622718bf18ff99b739c7d9da060f33fb458a2e25203221c16af010",
+      "path": "lib/kotlin-stdlib-jdk8-1.8.20.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "com.google.errorprone:error_prone_annotations:2.41.0",
+      "file": "error_prone_annotations-2.41.0.jar",
+      "bytes": 20389,
+      "sha256": "a56e782b5b50811ac204073a355a21d915a2107fce13ec711331ad036f660fcc",
+      "path": "lib/error_prone_annotations-2.41.0.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.apache.commons:commons-text:1.11.0",
+      "file": "commons-text-1.11.0.jar",
+      "bytes": 246659,
+      "sha256": "2acf30a070b19163d5a480eae411a281341e870020e3534c6d5d4c8472739e30",
+      "path": "lib/commons-text-1.11.0.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.apache.commons:commons-lang3:3.13.0",
+      "file": "commons-lang3-3.13.0.jar",
+      "bytes": 632267,
+      "sha256": "82f528cf718c7a3c2f30fc5bc784e3c6a0a10b17605dadb9e16c82ede11e6064",
+      "path": "lib/commons-lang3-3.13.0.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "commons-beanutils:commons-beanutils:1.9.4",
+      "file": "commons-beanutils-1.9.4.jar",
+      "bytes": 246918,
+      "sha256": "7d938c81789028045c08c065e94be75fc280527620d5bd62b519d5838532368a",
+      "path": "lib/commons-beanutils-1.9.4.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.bytedeco:opencv:4.13.0-1.5.13",
+      "file": "opencv-4.13.0-1.5.13.jar",
+      "bytes": 1908057,
+      "sha256": "87e2b7e6edd42e5b5dcb7baefbb2257b5c0bdc2becf5155d6ada511e1b32e514",
+      "path": "lib/opencv-4.13.0-1.5.13.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.bytedeco:openblas:0.3.31-1.5.13",
+      "file": "openblas-0.3.31-1.5.13.jar",
+      "bytes": 338411,
+      "sha256": "587c44a3b8dc5c0383d829577aa293a799bc2131724fa51b675e4d93e4a5a34e",
+      "path": "lib/openblas-0.3.31-1.5.13.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.bytedeco:flycapture:2.13.3.31-1.5.9",
+      "file": "flycapture-2.13.3.31-1.5.9.jar",
+      "bytes": 139114,
+      "sha256": "5ec13444de21369733ffdba57416921b4fa2fbc77f2302ea59342a120610e201",
+      "path": "lib/flycapture-2.13.3.31-1.5.9.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.bytedeco:libdc1394:2.2.6-1.5.9",
+      "file": "libdc1394-2.2.6-1.5.9.jar",
+      "bytes": 31885,
+      "sha256": "d712b07c9713c5b79329dbb03d9bd212df0e535ade52f1f7ae5045793accf1b9",
+      "path": "lib/libdc1394-2.2.6-1.5.9.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.bytedeco:libfreenect:0.5.7-1.5.9",
+      "file": "libfreenect-0.5.7-1.5.9.jar",
+      "bytes": 21565,
+      "sha256": "1a339b47f9f0091774cdcf852dd75616768b3adfb96917c6f89c24f7184d23cb",
+      "path": "lib/libfreenect-0.5.7-1.5.9.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.bytedeco:libfreenect2:0.2.0-1.5.9",
+      "file": "libfreenect2-0.2.0-1.5.9.jar",
+      "bytes": 25761,
+      "sha256": "e4239659dbd92f91262ad2131cdb8502a5095b0442756884b55ae93d34db7d2d",
+      "path": "lib/libfreenect2-0.2.0-1.5.9.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.bytedeco:librealsense:1.12.4-1.5.9",
+      "file": "librealsense-1.12.4-1.5.9.jar",
+      "bytes": 51398,
+      "sha256": "1ab5ed78cb40903eb3734c1867e53403c86f63f67abee5c18bd417566fa99ee9",
+      "path": "lib/librealsense-1.12.4-1.5.9.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.bytedeco:librealsense2:2.53.1-1.5.9",
+      "file": "librealsense2-2.53.1-1.5.9.jar",
+      "bytes": 72495,
+      "sha256": "d38bc851c948ea1370483e42b3a67209d4da66b4b5ad5e1616583308fb64afbd",
+      "path": "lib/librealsense2-2.53.1-1.5.9.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.bytedeco:videoinput:0.200-1.5.9",
+      "file": "videoinput-0.200-1.5.9.jar",
+      "bytes": 18066,
+      "sha256": "09cc270f22a1d49ac3166ab7a12f153362c5fdbe7febdc04704b2522af36c5e5",
+      "path": "lib/videoinput-0.200-1.5.9.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.bytedeco:artoolkitplus:2.3.1-1.5.9",
+      "file": "artoolkitplus-2.3.1-1.5.9.jar",
+      "bytes": 25929,
+      "sha256": "a981d290d14ab130bb21541483a307d87c04a4acec5d9561a4cbc2c4f94281ba",
+      "path": "lib/artoolkitplus-2.3.1-1.5.9.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.bytedeco:tesseract:5.5.2-1.5.13",
+      "file": "tesseract-5.5.2-1.5.13.jar",
+      "bytes": 57596,
+      "sha256": "f57edd554a37c3432fa82830099a07f8eb78fa55468211253320d38e3fcb9ebd",
+      "path": "lib/tesseract-5.5.2-1.5.13.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.bytedeco:leptonica:1.87.0-1.5.13",
+      "file": "leptonica-1.87.0-1.5.13.jar",
+      "bytes": 164610,
+      "sha256": "aef3a16dde6f2b94fafa3fd1263bac10f5ef85cdf5cf1fe490a3158940384884",
+      "path": "lib/leptonica-1.87.0-1.5.13.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.bytedeco:javacpp:1.5.13",
+      "file": "javacpp-1.5.13.jar",
+      "bytes": 526511,
+      "sha256": "077f27d663cc928adce43e912a90ec06f97f92f120ca02d414735ae0fb1c743c",
+      "path": "lib/javacpp-1.5.13.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.openjfx:javafx-graphics:21.0.1",
+      "file": "javafx-graphics-21.0.1-win.jar",
+      "bytes": 5918808,
+      "sha256": "3650023a3d1de09fba0db9045dbaa995abdef2bfa316188bd6ae674023ae2e28",
+      "path": "lib/javafx-graphics-21.0.1-win.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.javassist:javassist:3.28.0-GA",
+      "file": "javassist-3.28.0-GA.jar",
+      "bytes": 851531,
+      "sha256": "57d0a9e9286f82f4eaa851125186997f811befce0e2060ff0a15a77f5a9dd9a7",
+      "path": "lib/javassist-3.28.0-GA.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.slf4j:slf4j-api:2.0.7",
+      "file": "slf4j-api-2.0.7.jar",
+      "bytes": 63635,
+      "sha256": "5d6298b93a1905c32cda6478808ac14c2d4a47e91535e53c41f7feeb85d946f4",
+      "path": "lib/slf4j-api-2.0.7.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.antlr:antlr4-runtime:4.13.2",
+      "file": "antlr4-runtime-4.13.2.jar",
+      "bytes": 326307,
+      "sha256": "dd3e8a13a2d669bf84fb8d834de35ce4875f27157698d206241ec8488aadcaf7",
+      "path": "lib/antlr4-runtime-4.13.2.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.antlr:ST4:4.3.4",
+      "file": "ST4-4.3.4.jar",
+      "bytes": 251081,
+      "sha256": "f927ac384c46d749f8b5ec68972a53aed21e00313509299616edb73bfa15ff33",
+      "path": "lib/ST4-4.3.4.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.antlr:antlr-runtime:3.5.3",
+      "file": "antlr-runtime-3.5.3.jar",
+      "bytes": 173220,
+      "sha256": "68bf9f5a33dfcb34033495c587e6236bef4e37aa6612919f5b1e843b90669fb9",
+      "path": "lib/antlr-runtime-3.5.3.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.abego.treelayout:org.abego.treelayout.core:1.0.3",
+      "file": "org.abego.treelayout.core-1.0.3.jar",
+      "bytes": 26773,
+      "sha256": "fa5e31395c39c2e7d46aca0f81f72060931607b2fa41bd36038eb2cb6fb93326",
+      "path": "lib/org.abego.treelayout.core-1.0.3.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "com.ibm.icu:icu4j:72.1",
+      "file": "icu4j-72.1.jar",
+      "bytes": 14386028,
+      "sha256": "3df572b240a68d13b5cd778ad2393e885d26411434cd8f098ac5987ea2e64ce3",
+      "path": "lib/icu4j-72.1.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.20",
+      "file": "kotlin-stdlib-jdk7-1.8.20.jar",
+      "bytes": 963,
+      "sha256": "af1ec40c3b951afdcc0c2a0173c7b81763c5281c2d5bafbf0a8544a24c5dcc0c",
+      "path": "lib/kotlin-stdlib-jdk7-1.8.20.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.jetbrains.kotlin:kotlin-stdlib:1.8.20",
+      "file": "kotlin-stdlib-1.8.20.jar",
+      "bytes": 1670469,
+      "sha256": "4395647b1961d9fb730a34e8dbe56c293157bc0759004cca63d9b5ee6653e5c7",
+      "path": "lib/kotlin-stdlib-1.8.20.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "commons-logging:commons-logging:1.2",
+      "file": "commons-logging-1.2.jar",
+      "bytes": 61829,
+      "sha256": "daddea1ea0be0f56978ab3006b8ac92834afeefbd9b7e4e6316fca57df0fa636",
+      "path": "lib/commons-logging-1.2.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "commons-collections:commons-collections:3.2.2",
+      "file": "commons-collections-3.2.2.jar",
+      "bytes": 588337,
+      "sha256": "eeeae917917144a68a741d4c0dff66aa5c5c5fd85593ff217bced3fc8ca783b8",
+      "path": "lib/commons-collections-3.2.2.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.openjfx:javafx-base:21.0.1",
+      "file": "javafx-base-21.0.1-win.jar",
+      "bytes": 754326,
+      "sha256": "0a46d1c7c69e177b937612574647eb54a31c6498cba6ee5ea20a0e8c2d4c2444",
+      "path": "lib/javafx-base-21.0.1-win.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.jetbrains.kotlin:kotlin-stdlib-common:1.8.20",
+      "file": "kotlin-stdlib-common-1.8.20.jar",
+      "bytes": 221491,
+      "sha256": "fa20188abaa8ecf1d0035e93a969b071f10e45a1c8378c314521eade73f75fd5",
+      "path": "lib/kotlin-stdlib-common-1.8.20.jar"
+    },
+    {
+      "role": "runtime",
+      "component": "org.jetbrains:annotations:13.0",
+      "file": "annotations-13.0.jar",
+      "bytes": 17536,
+      "sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478",
+      "path": "lib/annotations-13.0.jar"
+    }
+  ]
+}

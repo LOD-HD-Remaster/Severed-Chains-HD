@@ -1,0 +1,146 @@
+[
+  {
+    "component": "log4j-core-2.26.1.jar",
+    "member": "META-INF/LICENSE",
+    "path": "third-party/001-e118ad8e5f2d.txt",
+    "sha256": "e118ad8e5f2d3c71f0e7d6202d5829e7580ccd9e3609a546c692788e657afbe2"
+  },
+  {
+    "component": "log4j-core-2.26.1.jar",
+    "member": "META-INF/NOTICE",
+    "path": "third-party/002-47481ebb980f.txt",
+    "sha256": "47481ebb980fb2d78204a80da2ccdb897c41aa34f43e0e5bcc06c1a32ea9ff48"
+  },
+  {
+    "component": "log4j-api-2.26.1.jar",
+    "member": "META-INF/LICENSE",
+    "path": "third-party/003-cfc7749b96f6.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "component": "log4j-api-2.26.1.jar",
+    "member": "META-INF/NOTICE",
+    "path": "third-party/004-0b23e26a6260.txt",
+    "sha256": "0b23e26a6260c82e2608899128a81a0c82e81f15d708779d0639227f6a2f801f"
+  },
+  {
+    "component": "commons-io-2.18.0.jar",
+    "member": "META-INF/LICENSE.txt",
+    "path": "third-party/005-8c6db3404751.txt",
+    "sha256": "8c6db340475136df3c1201d458fa5755698eace76e510471ecc9d857d6083dac"
+  },
+  {
+    "component": "commons-io-2.18.0.jar",
+    "member": "META-INF/NOTICE.txt",
+    "path": "third-party/006-67c72e54966f.txt",
+    "sha256": "67c72e54966f6545bd78b068b6f8ab1cabb5dd040d8a299e5ce00401ebdd030c"
+  },
+  {
+    "component": "jna-5.16.0.jar",
+    "member": "META-INF/LICENSE",
+    "path": "third-party/007-521bb271ac56.txt",
+    "sha256": "521bb271ac56e0e29a1b1b688b94af17d00d378fc8e63478d8c8b2a7c4a229d0"
+  },
+  {
+    "component": "commons-collections4-4.4.jar",
+    "member": "META-INF/LICENSE.txt",
+    "path": "third-party/008-3ddf9be5c28f.txt",
+    "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5"
+  },
+  {
+    "component": "commons-collections4-4.4.jar",
+    "member": "META-INF/NOTICE.txt",
+    "path": "third-party/009-10203d78a651.txt",
+    "sha256": "10203d78a651da05754be398e7df4c5a0b421522a34211a6fa6a1c42f557a2f2"
+  },
+  {
+    "component": "slf4j-nop-2.0.7.jar",
+    "member": "META-INF/LICENSE.txt",
+    "path": "third-party/010-226597f6ed1f.txt",
+    "sha256": "226597f6ed1ff28910719f4c03264ec30d9c7e8636094649763c0166f6a02dcc"
+  },
+  {
+    "component": "commons-cli-1.6.0.jar",
+    "member": "META-INF/LICENSE.txt",
+    "path": "third-party/011-c95bae1d1ce0.txt",
+    "sha256": "c95bae1d1ce0235ecccd3560b772ec1efb97f348a79f0fbe0a634f0c2ccefe2c"
+  },
+  {
+    "component": "commons-cli-1.6.0.jar",
+    "member": "META-INF/NOTICE.txt",
+    "path": "third-party/012-9d8f26179d44.txt",
+    "sha256": "9d8f26179d4473c83c753849e647d07eed9acbbdbc37607c06b86ff8772efc04"
+  },
+  {
+    "component": "commons-text-1.11.0.jar",
+    "member": "META-INF/LICENSE.txt",
+    "path": "third-party/013-cfc7749b96f6.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "component": "commons-text-1.11.0.jar",
+    "member": "META-INF/NOTICE.txt",
+    "path": "third-party/014-ebedffcca675.txt",
+    "sha256": "ebedffcca675b7865b622a9f8d9e25005be10a8afb52a007225aaaf4ee936e66"
+  },
+  {
+    "component": "commons-lang3-3.13.0.jar",
+    "member": "META-INF/LICENSE.txt",
+    "path": "third-party/015-cfc7749b96f6.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "component": "commons-lang3-3.13.0.jar",
+    "member": "META-INF/NOTICE.txt",
+    "path": "third-party/016-2254574ad826.txt",
+    "sha256": "2254574ad82687764e97a182763118379a948d6d6408cce25f0ba716a7b9ac08"
+  },
+  {
+    "component": "commons-beanutils-1.9.4.jar",
+    "member": "META-INF/LICENSE.txt",
+    "path": "third-party/017-cfc7749b96f6.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "component": "commons-beanutils-1.9.4.jar",
+    "member": "META-INF/NOTICE.txt",
+    "path": "third-party/018-64d3f67a9918.txt",
+    "sha256": "64d3f67a99187e1fadacbd56b1bb56b291221d1ac0010d805afa95770201f539"
+  },
+  {
+    "component": "slf4j-api-2.0.7.jar",
+    "member": "META-INF/LICENSE.txt",
+    "path": "third-party/019-226597f6ed1f.txt",
+    "sha256": "226597f6ed1ff28910719f4c03264ec30d9c7e8636094649763c0166f6a02dcc"
+  },
+  {
+    "component": "icu4j-72.1.jar",
+    "member": "LICENSE",
+    "path": "third-party/020-af3e84c401f1.txt",
+    "sha256": "af3e84c401f1a35e8d32d6eb1a33fe587c3981aa5cd206033d9527c1855b57a2"
+  },
+  {
+    "component": "commons-logging-1.2.jar",
+    "member": "META-INF/NOTICE.txt",
+    "path": "third-party/021-785071a94ab6.txt",
+    "sha256": "785071a94ab6133000164bc6ed8543da88231503768dfeadcc83847af99cf8f8"
+  },
+  {
+    "component": "commons-logging-1.2.jar",
+    "member": "META-INF/LICENSE.txt",
+    "path": "third-party/022-cfc7749b96f6.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "component": "commons-collections-3.2.2.jar",
+    "member": "META-INF/NOTICE.txt",
+    "path": "third-party/023-908eccd700fb.txt",
+    "sha256": "908eccd700fb68db2628eba3318ebe0cdce1fe8bbf79089b21530f2aef9f6adf"
+  },
+  {
+    "component": "commons-collections-3.2.2.jar",
+    "member": "META-INF/LICENSE.txt",
+    "path": "third-party/024-cfc7749b96f6.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  }
+]

@@ -1,0 +1,240 @@
+package legend.game.release;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import legend.game.MainWindows;
+
+import java.io.IOException;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import static legend.game.release.ReleaseFiles.require;
+
+/** Explicit Windows release entry. The development entry never enables this configuration. */
+public final class ReleaseRuntime {
+  public static final String LABEL = "Dart Remaster HD Beta M3-2C";
+  private static final String PROFILE = "retail-native-profile-v1.json";
+  private static final String CATALOG = "release-catalog-v1.json";
+  private static final String VERTICES = "e7d3a079f1398a89081bfdd4f25949638ca379772aa1bd5747ab89d74451b63a";
+  private static final String CALIBRATION = "6b0d8dd427d150a02f68086fc58b25a001e76c65dfb4144e37bbc94a144297c2";
+  private static final String DART_BODY_MANIFEST = "83436e327d99d56c955ff300ebbebe272236208c79d02fe1e43026b61061e0c1";
+  private static final String DART_SWORD_MANIFEST = "742520c04f7938f4db3943b7b5815b270a35c8177040d0b4bb44e22b706f47e6";
+  private static final String DART_ATTACHMENT = "3612c1bd4395c83d8064045ee6bb7c2725c422fac13802cacc0bdaf72f0273cb";
+  private static volatile Prepared active;
+
+  private ReleaseRuntime() { }
+
+  record Lineage(String source, String manifest) { }
+  record Prepared(Path nativeRoot, Path state, Map<String, String> properties, Map<Path, Lineage> lineage,
+                   RetailNativeProfile.Result nativeProfile, UserAnimationCorrections userCorrections) { }
+
+  public static void main(final String[] args) {
+    try {
+      require(args.length == 4 || args.length == 5 && "--verify-only".equals(args[4]),
+          "Usage: release <package-root> <state-root> <retail-files-root> <hd|native> [--verify-only]");
+      require("native".equals(args[3]) || "hd".equals(args[3]), "Choose release mode hd or native");
+      require(Runtime.version().feature() == 25 && "amd64".equals(System.getProperty("os.arch"))
+          && System.getProperty("os.name").startsWith("Windows"), "Use a Windows x64 installation of Java 25");
+      require(System.getProperty("dart.dev.readOnlyFiles") == null, "Remove dart.dev.readOnlyFiles for a release launch");
+      final Path state = ReleaseFiles.directory(decodePath(args[1]));
+      require(state.equals(Path.of("").toRealPath()), "Start the release JVM in the selected state directory");
+      final boolean hd = "hd".equals(args[3]);
+      final boolean play = args.length == 4;
+      final boolean contributor = Boolean.getBoolean("devbridge.enable");
+      final String contributorCorrections = contributor ? System.getProperty("release.correctionsDir") : null;
+      final Path correctionsOverride = contributorCorrections != null && !contributorCorrections.isBlank()
+          ? Path.of(contributorCorrections) : null;
+      final Prepared prepared = prepare(decodePath(args[0]), state, decodePath(args[2]), hd, hd && play && !contributor,
+          hd && play && contributor ? correctionsOverride : null);
+      System.out.printf("%s | %s | profile=%s | paths=%d | verification_ms=%d | hdProperties=%d%n",
+          LABEL, args[3], prepared.nativeProfile().sha256(), prepared.nativeProfile().files(),
+          prepared.nativeProfile().millis(), prepared.properties().size());
+      if(play) {
+        activate(prepared);
+        System.out.println("Starting game...");
+        MainWindows.main(new String[0]);
+      }
+    } catch(final IOException | RuntimeException failure) {
+      System.err.println(LABEL + " preflight failure: " + failure.getMessage());
+      System.exit(2);
+    }
+  }
+
+  static Path decodePath(final String encoded) {
+    return Path.of(new String(Base64.getDecoder().decode(encoded), StandardCharsets.UTF_8));
+  }
+
+  static byte[] resource(final String name) throws IOException {
+    try(final var input = ReleaseRuntime.class.getResourceAsStream(name)) {
+      require(input != null, "The release engine is missing its pinned resource: " + name);
+      return input.readAllBytes();
+    }
+  }
+
+  static Prepared prepare(final Path packagePath, final Path statePath, final Path nativePath, final boolean hd) throws IOException {
+    return prepare(packagePath, statePath, nativePath, hd, false, null);
+  }
+
+  private static Prepared prepare(final Path packagePath, final Path statePath, final Path nativePath, final boolean hd,
+                                  final boolean discoverCorrections, final Path correctionsOverride) throws IOException {
+    final Path root = ReleaseFiles.directory(packagePath);
+    final Path state = ReleaseFiles.directory(statePath);
+    final Path nativeRoot = ReleaseFiles.directory(nativePath);
+    require("files".equals(nativeRoot.getFileName().toString()), "Select the extracted directory named files: " + nativeRoot);
+    ReleaseFiles.disjoint(root, state);
+    ReleaseFiles.disjoint(root, nativeRoot.getParent());
+    ReleaseFiles.disjoint(state, nativeRoot.getParent());
+    verifyState(state);
+
+    final JsonObject catalog = JsonParser.parseString(new String(resource(CATALOG), StandardCharsets.UTF_8)).getAsJsonObject();
+    require(catalog.get("schema").getAsString().equals("sc-hd-release-catalog-v1"), "Unsupported release configuration");
+    verifyFiles(state, catalog.getAsJsonObject("state_files"));
+    final Map<String, String> properties = new LinkedHashMap<>();
+    final Map<Path, Lineage> lineage = new LinkedHashMap<>();
+    final JsonObject selectors = catalog.getAsJsonObject("properties");
+    for(final String key : selectors.keySet()) {
+      require(System.getProperty(key) == null, "Remove the external HD setting before release launch: " + key);
+    }
+    for(final var master : catalog.getAsJsonArray("removed_masters")) {
+      require(System.getProperty(master.getAsString()) == null, "Remove the development master setting: " + master.getAsString());
+    }
+    System.out.println("Verifying original game resources... This can take several minutes.");
+    final RetailNativeProfile.Result result = new RetailNativeProfile(resource(PROFILE)).verify(nativeRoot, System.out::println);
+    if(hd) {
+      System.out.println("Preparing HD runtime assets...");
+      final JsonObject assets = catalog.getAsJsonObject("assets");
+      verifyFiles(root, assets);
+      for(final var entry : selectors.entrySet()) {
+        final JsonObject option = entry.getValue().getAsJsonObject();
+        final String value = option.get("value").getAsString();
+        if(option.get("kind").getAsString().equals("path")) {
+          final Path resolved = ReleaseFiles.member(root, value);
+          require(Files.exists(resolved, LinkOption.NOFOLLOW_LINKS), "Missing release selector: " + entry.getKey());
+          properties.put(entry.getKey(), resolved.toString().replace('\\', '/'));
+        } else {
+          properties.put(entry.getKey(), value);
+        }
+      }
+      for(final var entry : catalog.getAsJsonObject("lineage").entrySet()) {
+        final Path path = ReleaseFiles.member(root, entry.getKey());
+        final String manifest = assets.get(entry.getKey() + "/manifest.json").getAsString();
+        lineage.put(path, new Lineage(entry.getValue().getAsString(), manifest));
+      }
+      verifyDart(properties);
+    }
+    final UserAnimationCorrections userCorrections = discoverCorrections
+        ? UserAnimationCorrections.discover(state, System.out::println)
+        : correctionsOverride != null
+            ? UserAnimationCorrections.discoverDirectory(correctionsOverride, System.out::println)
+            : null;
+    return new Prepared(nativeRoot, state, Map.copyOf(properties), Map.copyOf(lineage), result, userCorrections);
+  }
+
+  private static void verifyFiles(final Path root, final JsonObject files) throws IOException {
+    for(final var entry : files.entrySet()) {
+      ReleaseFiles.verifiedMember(root, entry.getKey(), entry.getValue().getAsString());
+    }
+  }
+
+  private static void verifyState(final Path state) throws IOException {
+    final Path marker = state.resolve(".hd-state-v1");
+    require(Files.isRegularFile(marker, LinkOption.NOFOLLOW_LINKS)
+        && Files.readString(marker).strip().equals("sc-hd-m3-2b"), "Choose a prepared M3-2B state directory: " + state);
+    for(final String forbidden : new String[]{"files", "isos"}) {
+      require(Files.notExists(state.resolve(forbidden), LinkOption.NOFOLLOW_LINKS), "Move the " + forbidden + " directory outside release state");
+    }
+    Files.walkFileTree(state, new SimpleFileVisitor<>() {
+      @Override
+      public FileVisitResult preVisitDirectory(final Path path, final BasicFileAttributes attrs) throws IOException {
+        if(UserAnimationCorrections.userEntry(state, path)) {
+          return FileVisitResult.SKIP_SUBTREE;  // The optional correction reader validates only its own paths.
+        }
+        return this.visitFile(path, attrs);
+      }
+
+      @Override
+      public FileVisitResult visitFile(final Path path, final BasicFileAttributes attrs) throws IOException {
+        require(UserAnimationCorrections.userEntry(state, path) || ReleaseFiles.ordinary(attrs),
+            "Remove the linked or special entry from release state: " + path);
+        return FileVisitResult.CONTINUE;
+      }
+
+      @Override
+      public FileVisitResult visitFileFailed(final Path path, final IOException failure) throws IOException {
+        if(UserAnimationCorrections.userEntry(state, path)) {
+          return FileVisitResult.CONTINUE;
+        }
+        throw failure;
+      }
+    });
+  }
+
+  static void verifyDart(final Map<String, String> properties) throws IOException {
+    final Path body = Path.of(properties.get("dart.battle.hdAssets"));
+    final Path sword = Path.of(properties.get("dart.battle.hdSword"));
+    ReleaseFiles.verifiedMember(body, "manifest.json", DART_BODY_MANIFEST);
+    ReleaseFiles.verifiedMember(sword, "manifest.json", DART_SWORD_MANIFEST);
+    final Path attach = ReleaseFiles.verifiedMember(sword, "attach.json", DART_ATTACHMENT);
+    final JsonObject bind = readObject(body.resolve("bind.json"));
+    final JsonObject prop = readObject(attach);
+    require(RetailNativeProfile.DART_SHA.equals(bind.get("native_sha256").getAsString())
+        && RetailNativeProfile.DART_SHA.equals(prop.get("native_sha256").getAsString())
+        && bind.get("version").getAsInt() == 2 && prop.get("native_part").getAsInt() == 14
+        && VERTICES.equals(bind.get("native_fingerprint").getAsString()), "Mismatched retail Dart body or sword");
+    final StringBuilder record = new StringBuilder("battle-calibration-v1;");
+    for(final String member : new String[]{"bind.json", "mesh.trls", "native-weights.bin"}) {
+      record.append(member).append('=').append(ReleaseFiles.sha256(body.resolve(member))).append(';');
+    }
+    require(CALIBRATION.equals(ReleaseFiles.sha256(record.toString().getBytes(StandardCharsets.US_ASCII))),
+        "Retail Dart body calibration mismatch");
+  }
+
+  private static JsonObject readObject(final Path path) throws IOException {
+    return JsonParser.parseString(Files.readString(path)).getAsJsonObject();
+  }
+
+  static void activate(final Prepared prepared) {
+    prepared.properties().forEach(System::setProperty);
+    active = prepared;
+  }
+
+  public static boolean enabled() {
+    return active != null;
+  }
+
+  /** Null outside ordinary Play HD; an empty snapshot still takes precedence over development opt-ins. */
+  public static UserAnimationCorrections userCorrections() {
+    final Prepared release = active;
+    return release == null ? null : release.userCorrections();
+  }
+
+  public static Path nativeRoot() {
+    return active.nativeRoot();
+  }
+
+  public static void validateNativeEntry() throws IOException {
+    RetailNativeProfile.sentinels(ReleaseFiles.directory(nativeRoot()));
+  }
+
+  public static boolean matchesLineage(final Path assets, final String expectedSource) throws IOException {
+    final Prepared release = active;
+    if(release == null) {
+      return false;
+    }
+    final Path root = ReleaseFiles.directory(assets);
+    final Lineage entry = release.lineage().get(root);
+    if(entry == null || !entry.source().equals(expectedSource)) {
+      return false;
+    }
+    ReleaseFiles.verifiedMember(root, "manifest.json", entry.manifest());
+    return true;
+  }
+}

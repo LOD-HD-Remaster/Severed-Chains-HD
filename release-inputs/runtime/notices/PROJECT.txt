@@ -1,0 +1,3 @@
+Unofficial noncommercial Dart Remaster HD private qualification candidate.
+See the separately supplied corresponding-source review projection and upstream AGPLv3 license.
+No authorization for public distribution is granted by this candidate.
