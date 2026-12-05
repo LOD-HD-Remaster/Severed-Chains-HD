@@ -74,8 +74,10 @@ public final class ExportProductionPreview {
     if(rigDir == null || character == null || nativeClip == null || anim == null || capture == null || out == null) {
       throw new IllegalArgumentException("Usage: --rig <dir> --character <c> --native-clip <file> --anim <file> --capture <capture.bin> --out <file> [--weapon <dir>] [--engine-head <sha>] [--tag <t>] [--strict]");
     }
-    if(out.toAbsolutePath().toString().startsWith("X:\\PSX\\Severed_Chains_Windows")) {
-      throw new IllegalArgumentException("Never write to the protected installation.");
+    for(Path directory = out.toAbsolutePath().normalize().getParent(); directory != null; directory = directory.getParent()) {
+      if(Files.isRegularFile(directory.resolve("files/SCUS_944.91")) || Files.isRegularFile(directory.resolve("SCUS_944.91"))) {
+        throw new IllegalArgumentException("Write the preview outside the game installation and extracted retail files.");
+      }
     }
     final int code = run(rigDir, character, nativeClip, anim, capture, out, weaponDir, head, tag, strict);
     System.exit(code);

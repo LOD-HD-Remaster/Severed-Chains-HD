@@ -1295,7 +1295,7 @@ tasks.register('roseFieldTrial', JavaExec) {
   systemProperty 'roseField.review', providers.gradleProperty('roseFieldReview').getOrElse('false')
   systemProperty 'roseField.4k', providers.gradleProperty('roseField4k').getOrElse('false')
   if(trio) {
-    def dart = file('X:/PSX/Overworld Characters/Dart')
+    def dart = file(providers.gradleProperty('dartFieldAssetRoot').getOrElse('../../AI_Models/Dart/Field'))
     systemProperty 'dartfield.rescue704', 'true'
     systemProperty 'dartfield.master', new File(dart, 'source/Dart_Overworld_Master.glb').absolutePath
     systemProperty 'dartfield.assetDir', new File(dart, 'derivatives/native-bind-v2').absolutePath

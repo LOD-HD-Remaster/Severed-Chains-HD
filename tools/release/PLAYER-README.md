@@ -1,25 +1,31 @@
-# Dart Remaster HD Beta · Private Windows qualification candidate
+# Install and play LOD HD Player
 
-This is an unofficial, noncommercial modification for Severed Chains. Keep this candidate and its corresponding source review archive private.
+1. Extract the LOD HD Player ZIP to its own folder on Windows x64.
+2. Extract the official [Severed Chains 3.0.0 Windows x64 ZIP](https://github.com/Legend-of-Dragoon-Modding/Severed-Chains/releases/tag/release-3.0.0) to a separate folder. Have your four original NTSC-U BIN images or an existing version-5 `files` folder ready.
+3. Double-click `Setup.cmd`. Select your Severed Chains folder and choose the media you have. If the stock launcher has already downloaded a compatible Java 25 installation, setup can reuse it. Otherwise, select a [Windows x64 Java 25 installation](https://docs.aws.amazon.com/corretto/latest/corretto-25-ug/downloads-list.html).
+4. Double-click `Play HD.cmd` or `Play Native.cmd`. The launcher checks your retail data before the game opens.
 
-## What you need
+The update installs alongside `v0.1.0-beta`. Keep the old installation and its saves. See **Advanced / CLI** to copy a save to the new installation.
 
-- Windows x64, [PowerShell 7 x64](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows), and a Windows x64 Java 25 installation. None is bundled. Ordinary setup uses a folder you can write to without elevation.
+<details>
+<summary>Advanced / CLI</summary>
+
+- The batch files use Windows PowerShell 5.1. Ordinary setup uses a folder you can write to without elevation.
 - Your original NTSC-U game media, or an existing qualified extracted version-5 `files` folder. Fresh setup takes four raw 2352-byte-sector BIN images, one per disc. It reads the images in place and creates a separate local extraction. Keep the original installation and discs outside the new install folder.
 - The official [Severed Chains 3.0.0 Windows x64 ZIP](https://github.com/Legend-of-Dragoon-Modding/Severed-Chains/releases/tag/release-3.0.0) supplies the required `gfx/intro.mp4` and `patches/replacements/chester.tim`. Unpack that ZIP in its own folder and give setup that folder as `-LocalSupport`, or select it when prompted. Setup verifies and copies both files by their expected relative paths. Keep the HD installation and any new native extraction outside the support folder.
 
-## Setup and play
+## Setup options
 
 Extract the candidate into a download folder separate from the install folder. Run `Setup.cmd`, then `Play HD.cmd` or `Play Native.cmd`. The default install directory is per-user under `%LOCALAPPDATA%`. Use the same `-InstallRoot` with every command if you select a different folder. Retain the download or the archive for repairs. Each play verifies the full native profile before enabling the game. `Play Native.cmd` uses zero HD properties.
 
 To stream the objects from the ZIP, extract only the command files and `Release-Manager.ps1` to the download folder, then pass the full archive path to `Setup.cmd -Archive <path>` or to the PowerShell manager. Keep source and output roots disjoint.
 
-For fresh extraction, use PowerShell 7 from the download folder. Change the example paths to your own. Quote paths that contain spaces.
+To supply the disc folder on the command line, open Windows PowerShell in the download folder and use the example below. Set `-NativeDestination` to a new folder separate from your HD install, local support installation and disc images.
 
 ```powershell
-.\Release-Manager.ps1 -Action Setup -JavaHome 'D:\Java\jdk25' `
+.\Setup.cmd -JavaHome 'D:\Java\jdk25' `
   -LocalSupport 'D:\Local Severed Chains' -NativeDestination 'D:\Dart Retail Data' `
-  -DiscImages @('D:\Discs\disc1.bin','D:\Discs\disc2.bin','D:\Discs\disc3.bin','D:\Discs\disc4.bin')
+  -DiscFolder 'D:\Discs'
 ```
 
 Fresh extraction requires at least 5 GiB free at the destination volume after allowing for the package and hydrated files. Budget about 7.3 GiB if the HD ZIP, installation and fresh extraction share a volume and you stream the objects from the ZIP. Existing-data intake needs the ZIP and approximately 2 GiB for hydration. Keep extra space for external prerequisites, player data and logs. Use shorter absolute paths if Windows rejects the selected locations.
@@ -41,5 +47,16 @@ To disable all user corrections, close the game and rename `state/corrections` t
 `Uninstall.cmd` removes only unchanged files recorded as owned by the installer. Saves, configuration, mods, user corrections, modified files, logs, external extracted data, Java and original media remain available. The local control folder may remain for recovery. For a new release installed alongside an older one, copy compatible corrections into the new installation's `state/corrections` directory.
 
 Copy saves explicitly using `-Action ImportSave` or `-Action ExportSave`. For import, give `-SaveSource` a full path to an external `.dsav` and `-SaveDestination` a relative campaign path such as `My Campaign/start.dsav`. For export, pass that relative path as `-SaveSource` and a new full `.dsav` path as `-SaveDestination`. Existing destinations are preserved.
+
+```powershell
+& "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass `
+  -File '.\Release-Manager.ps1' -Action ImportSave `
+  -SaveSource 'D:\Old Player\state\saves\My Campaign\start.dsav' `
+  -SaveDestination 'My Campaign/start.dsav'
+```
+
+Use `Get-FileHash -Algorithm SHA256 -LiteralPath 'D:\Downloads\LOD-HD-Player-v0.1.1-beta-win64.zip'` and compare the result with the checksum supplied with the download.
+
+</details>
 
 Diagnostics stay local. Report the release ID, scenario and steps to the HD project maintainer after reviewing your logs for private information. Read `runtime/notices` in the installed files for upstream license and attribution texts and the embedded third-party notices collected from the runtime dependencies.

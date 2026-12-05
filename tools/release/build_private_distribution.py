@@ -20,7 +20,7 @@ WORK = WORKSPACE / 'tmp/m3-2c-qualification'
 QUALIFIED = WORKSPACE / 'tmp/m3-2b-qualification'
 M3_2B = DOCS.parent / 'm3-2b'
 TOOL = Path(__file__).resolve().parent
-RELEASE = 'sc-hd-m3-2c-private-v1'
+RELEASE = 'sc-hd-player-v0.1.1-beta'
 BUILT = '482752fb2f1e754ea677f255ac4ba4c8c534ccf7'
 BASE = 'b581311275319126503f27c91b177c0cd50c77fb'
 CATALOG = 'src/main/resources/legend/game/release/release-catalog-v1.json'
@@ -120,11 +120,14 @@ def validate_npz(source):
 
 
 def wrapper(action):
-    return (f'@echo off\r\n'
-            'where pwsh.exe >nul 2>nul\r\n'
-            'if errorlevel 1 (echo Install Windows x64 PowerShell 7 and reopen this command. & pause & exit /b 2)\r\n'
-            f'pwsh.exe -NoProfile -File "%~dp0Release-Manager.ps1" -Action {action} %*\r\n'
-            'if errorlevel 1 (pause & exit /b 2)\r\n').encode('ascii')
+    return ('@echo off\r\n'
+            'setlocal\r\n'
+            'set "PS51=%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"\r\n'
+            'if defined PROCESSOR_ARCHITEW6432 set "PS51=%SystemRoot%\\SysNative\\WindowsPowerShell\\v1.0\\powershell.exe"\r\n'
+            f'"%PS51%" -NoProfile -ExecutionPolicy Bypass -File "%~dp0Release-Manager.ps1" -Action {action} %*\r\n'
+            'set "PLAYER_EXIT=%ERRORLEVEL%"\r\n'
+            'if not "%PLAYER_EXIT%"=="0" pause\r\n'
+            'exit /b %PLAYER_EXIT%\r\n').encode('ascii')
 
 
 def write_player():
