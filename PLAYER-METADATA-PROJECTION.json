@@ -1,0 +1,182 @@
+[
+  {
+    "member": "runtime/assets/p103/spear-runtime-thin-v2/manifest.json",
+    "previous_sha256": "c0223663b760b4cd38ed06954c918ccb869756bb83cd1ad4b9b46ff10d29fe2b",
+    "sha256": "8215903662d6d82a4c0c4a25a912aab48601d76108ccf8bdd7fe869ccca84a16",
+    "fields": [
+      {
+        "field": "parent_payload",
+        "classification": "informational provenance",
+        "logical_lineage": "asset-lineage:AI_Models/Albert689/Field/Derivatives/spear-runtime-v1"
+      }
+    ]
+  },
+  {
+    "member": "runtime/assets/p104/spear-runtime-thin-v2/manifest.json",
+    "previous_sha256": "78e93e8d00aeb31b0d081b6a18598f75472f4cc2cfd210b052432fa93723f470",
+    "sha256": "25add43bd5c40f483212aed84a295cf511d77c0843bbec40d73addceceb0fd93",
+    "fields": [
+      {
+        "field": "parent_payload",
+        "classification": "informational provenance",
+        "logical_lineage": "asset-lineage:AI_Models/Albert869/Field/Derivatives/spear-runtime-v1"
+      }
+    ]
+  },
+  {
+    "member": "runtime/assets/p194/battle-bind-v1/manifest.json",
+    "previous_sha256": "83436e327d99d56c955ff300ebbebe272236208c79d02fe1e43026b61061e0c1",
+    "sha256": "ab88e83cc0473eff6aac043deb7c661e7cc7ca679ff41215f8584033da399fed",
+    "fields": [
+      {
+        "field": "parent_field_bind",
+        "classification": "calibration provenance",
+        "logical_lineage": "asset-lineage:derivatives/detailed-bind-v1"
+      }
+    ]
+  },
+  {
+    "member": "runtime/assets/p196/battle-rig-v1/manifest.json",
+    "previous_sha256": "091affed3df58984cc8297c537b8f7e9caf75c33711dc349b77e0f881a048578",
+    "sha256": "20bdf0a30db33be11bb2d830b86707a929a7b82930c0f525ea3e8ad07e661528",
+    "fields": [
+      {
+        "field": "parent_field_rig",
+        "classification": "calibration provenance",
+        "logical_lineage": "asset-lineage:AI_Models/Lavitz112/Field/Derivatives/runtime-rig-v3"
+      }
+    ]
+  },
+  {
+    "member": "runtime/assets/p197/spear-battle-v1/attach.json",
+    "previous_sha256": "3f4008c1d32e371a7061563ddf5e0153f38a214253d3c38ecd66d60f65af57df",
+    "sha256": "5f865a7e1125ccae59bdd950bda2bd5bec7d4f0a5ea8fa206b262827ba12ce4a",
+    "fields": [
+      {
+        "field": "source_prop",
+        "classification": "attachment provenance",
+        "logical_lineage": "asset-lineage:AI_Models/Lavitz112/Field/Derivatives/spear-runtime-v1"
+      }
+    ]
+  },
+  {
+    "member": "runtime/assets/p198/battle-rig-v1/manifest.json",
+    "previous_sha256": "4061944bc3ae47c5159a332e7f9c6fa64c306d920dedec0b0678723eafefc6aa",
+    "sha256": "56aa0e35fc7fb78e1ca84d9c4d17ae304df9f939188348f1697652f83569bd75",
+    "fields": [
+      {
+        "field": "parent_field_rig",
+        "classification": "calibration provenance",
+        "logical_lineage": "asset-lineage:AI_Models/Shana/Field/Derivatives/runtime-rig-v3"
+      }
+    ]
+  },
+  {
+    "member": "runtime/assets/p200/battle-rig-v1/manifest.json",
+    "previous_sha256": "83d2c6950ea1dfbc1d6ff91f069be11b629ae4997e0e822d2256465889773211",
+    "sha256": "adf47e169ff011f7bf6d47761b5690815cb820763e53f42009767b823cc92e4e",
+    "fields": [
+      {
+        "field": "parent_field_rig",
+        "classification": "calibration provenance",
+        "logical_lineage": "asset-lineage:AI_Models/Rose/Field/Derivatives/runtime-rig-v3"
+      }
+    ]
+  },
+  {
+    "member": "runtime/assets/p201/rapier-battle-v1/attach.json",
+    "previous_sha256": "1ca6e9ff397a6890b2ee64a91d7b910f73d85b396c11ee392dbdec9d059228f8",
+    "sha256": "c49ce2fb551fb9592eecc40ad75698238f7fac4883b9b2509839fac8aa5238c0",
+    "fields": [
+      {
+        "field": "source_prop",
+        "classification": "attachment provenance",
+        "logical_lineage": "asset-lineage:AI_Models/Rose121W/Field/Derivatives/rapier-runtime-v1"
+      }
+    ]
+  },
+  {
+    "member": "runtime/assets/p202/battle-rig-v1/manifest.json",
+    "previous_sha256": "142b9f0d8463c07d367b256455c737b64c63868bb3c20e74be422d456a992a26",
+    "sha256": "a51cc183a14bf145aa5f36ec793f6dbab0875caca967b8abb9f6fbbc67487f85",
+    "fields": [
+      {
+        "field": "parent_field_rig",
+        "classification": "calibration provenance",
+        "logical_lineage": "asset-lineage:AI_Models/Haschel/Field/Derivatives/runtime-rig-v3"
+      }
+    ]
+  },
+  {
+    "member": "runtime/assets/p204/battle-rig-td86-cape-v1/manifest.json",
+    "previous_sha256": "bbc677423b6ebe7c3949d237da0aed3eb69da19e1ab4b314625a06f606eeda4f",
+    "sha256": "74b3a479f2f4c9748676f67dface1e61c90c19ca13d1bab2d115533a46cf983f",
+    "fields": [
+      {
+        "field": "parent_field_rig",
+        "classification": "calibration provenance",
+        "logical_lineage": "asset-lineage:AI_Models/Albert689/Field/Derivatives/runtime-rig-v3"
+      }
+    ]
+  },
+  {
+    "member": "runtime/assets/p205/spear-battle-v1/attach.json",
+    "previous_sha256": "85472aa73aec2b4a2dfde4739707e4379b6207af263f9fa929beb1169f81e698",
+    "sha256": "b86a69ee7566051f872ad8d1d17b46ee280a77e2bf2cb848a249f1b0bc169f1b",
+    "fields": [
+      {
+        "field": "source_prop",
+        "classification": "attachment provenance",
+        "logical_lineage": "asset-lineage:AI_Models/Albert689/Field/Derivatives/spear-runtime-thin-v1"
+      }
+    ]
+  },
+  {
+    "member": "runtime/assets/p206/battle-rig-v1/manifest.json",
+    "previous_sha256": "9c2b5713e6f36fb08e8a14857c499aead6991d230eb32dfe0a2932123773e0b5",
+    "sha256": "b7b30e10239d436b64d710d8d88b89622f6597c26e55208ede91207833e2436a",
+    "fields": [
+      {
+        "field": "parent_field_rig",
+        "classification": "calibration provenance",
+        "logical_lineage": "asset-lineage:AI_Models/Meru/Field/Derivatives/runtime-rig-v3"
+      }
+    ]
+  },
+  {
+    "member": "runtime/assets/p208/battle-rig-v1/manifest.json",
+    "previous_sha256": "707b96c334780310370caedf59e175840734b31c6c414c5ec60a56d63977b2c4",
+    "sha256": "ae4031119902b9e8854831a35deebca37351ed91281b42393d256fdd68c09636",
+    "fields": [
+      {
+        "field": "parent_field_rig",
+        "classification": "calibration provenance",
+        "logical_lineage": "asset-lineage:AI_Models/Kongol/Field/Derivatives/runtime-rig-v3"
+      }
+    ]
+  },
+  {
+    "member": "runtime/assets/p209/axe-battle-v1/attach.json",
+    "previous_sha256": "ee0c14c408d1527a0116c953246ce54bf72a82774926c17acc967c3be9f00255",
+    "sha256": "6e959e3ae3cef9a4c456ac8b8c9dbad2fc9f3d12e51f946c62d7299c5f9291a5",
+    "fields": [
+      {
+        "field": "source_prop",
+        "classification": "attachment provenance",
+        "logical_lineage": "asset-lineage:AI_Models/Kongol/Field/Derivatives/axe-runtime-v1"
+      }
+    ]
+  },
+  {
+    "member": "runtime/assets/p210/battle-rig-v1/manifest.json",
+    "previous_sha256": "c812efdbbee37a32f9417e298b0e57c7ae8a7d592541d3336b96f8833ee57114",
+    "sha256": "d7afbb203ea1124ba7828da4c929f6391cf7dcac77b2bcb92e351b235b8a6930",
+    "fields": [
+      {
+        "field": "parent_field_rig",
+        "classification": "calibration provenance",
+        "logical_lineage": "asset-lineage:AI_Models/Miranda/Field/Derivatives/runtime-rig-v3"
+      }
+    ]
+  }
+]

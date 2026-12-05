@@ -6,3 +6,5 @@ Source remediation checkpoint: 0eafd12c5d1b088d2a317c4bcac1feda38d530d4.
 Shipped Engine JAR SHA-256: 790b4b62ab1f1be9e63522fb14a5565f766b5db925dd6bee1c8bf7395430ea62.
 
 The original qualified JAR was updated with three class files compiled from ExportProductionPreview.java using Java 25. Other JAR members retain their original contents. The Gradle dartFieldAssetRoot option is used only by the developer field review task. Use Windows x64 Java 25 and Gradle 9.1.0 for development. Original game media and extracted retail assets are supplied by the user.
+
+Final distribution projection Engine JAR SHA-256: `3a5c03ae94b21c202707310ca01a446970432898f5f51c2b3cb18117b1342e41`. The JAR's release catalog was regenerated to pin the sanitized metadata. The compiled classes and model payloads are unchanged.
