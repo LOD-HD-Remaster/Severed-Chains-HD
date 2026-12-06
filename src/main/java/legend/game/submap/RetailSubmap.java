@@ -111,6 +111,11 @@ public class RetailSubmap extends Submap {
   private static final Logger LOGGER = LogManager.getFormatterLogger(RetailSubmap.class);
 
   public final int cut;
+  private int nativeActorDisc;
+
+  public int nativeActorDisc() {
+    return this.nativeActorDisc;
+  }
   private final NewRootStruct newRoot;
   private final Vector2f screenOffset;
   private final CollisionGeometry collisionGeometry;
@@ -554,6 +559,22 @@ public class RetailSubmap extends Submap {
     LOGGER.info("Submap cut %d preparing sobjs", this.cut);
 
     final int objCount = scripts.size() - 2;
+    final var nativeModels = legend.game.devbridge.NativeActorDiscovery.enabled() ? new legend.game.devbridge.NativeAssetIdentity.Source[objCount] : null;
+    if(nativeModels != null) {
+      final IntRef disc = new IntRef();
+      final IntRef fileIndex = new IntRef();
+      this.newRoot.getDrgnFile(this.cut, disc, fileIndex);
+      this.nativeActorDisc = disc.get();
+      final String bank = "SECT/DRGN" + (20 + disc.get()) + ".BIN/" + (fileIndex.get() + 1);
+      for(int index = 0; index < objCount; index++) {
+        final int member = index * 33;
+        final FileData data = assets.get(member);
+        if(data.hasVirtualSize()) {
+          nativeModels[index] = legend.game.devbridge.NativeAssetIdentity.Source.of(
+            legend.game.devbridge.NativeAssetIdentity.physicalMember(bank, member, data), data);
+        }
+      }
+    }
 
     this.script = new ScriptFile("Submap controller", scripts.get(0).getBytes());
 
@@ -603,6 +624,10 @@ public class RetailSubmap extends Submap {
       }
     }
 
+    if(nativeModels != null) {
+      this.recordNativeActorSources(assets, textures, nativeModels);
+    }
+
     for(final FileData file : textures) {
       if(file != null && file.real()) {
         this.pxls.add(new Tim(file));
@@ -620,6 +645,37 @@ public class RetailSubmap extends Submap {
     this.loadTextureOverrides();
     this.calculateTextureLocations();
     this.loadTextures();
+  }
+
+  private void recordNativeActorSources(final List<FileData> assets, final List<FileData> textures,
+                                        final legend.game.devbridge.NativeAssetIdentity.Source[] nativeModels) {
+    final IntRef disc = new IntRef();
+    final IntRef fileIndex = new IntRef();
+    this.newRoot.getDrgnFile(this.cut, disc, fileIndex);
+    final String bank = "SECT/DRGN" + (20 + disc.get()) + ".BIN/" + (fileIndex.get() + 1);
+    for(int index = 0; index < this.objects.size(); index++) {
+      final SubmapObject obj = this.objects.get(index);
+      final int member = index * 33;
+      if(obj.model != null && nativeModels[index] != null) {
+        obj.nativeActorContainer = obj.model;
+        obj.nativeActorModel = nativeModels[index];
+        obj.nativeActorLayout = legend.game.devbridge.NativeAssetIdentity.partLayout(obj.model.tmdPtr_00.tmd.objTable);
+      }
+      if(index != 16 && index < textures.size() && textures.get(index) != null) {
+        final FileData texture = textures.get(index);
+        if(texture.hasVirtualSize()) {
+          obj.nativeActorTexture = legend.game.devbridge.NativeAssetIdentity.Source.of(
+            legend.game.devbridge.NativeAssetIdentity.physicalMember(bank + "/textures", index, texture), texture);
+        }
+      }
+      obj.nativeActorAnimations = new String[obj.animations.size()];
+      for(int slot = 0; slot < obj.animations.size(); slot++) {
+        final int animationMember = member + 1 + slot;
+        if(obj.animations.get(slot) != null) {
+          obj.nativeActorAnimations[slot] = legend.game.devbridge.NativeAssetIdentity.physicalMember(bank, animationMember, assets.get(animationMember));
+        }
+      }
+    }
   }
 
   private void prepareMap(final Tim submapCutTexture, final MV submapCutMatrix) {

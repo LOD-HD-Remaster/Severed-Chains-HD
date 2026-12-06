@@ -1,19 +1,10 @@
-# Severed Chains HD
+# Severed Chains HD — Companion Live Engine for HD Pose Studio (`v0.2-beta`)
 
-> **Unofficial, noncommercial community beta** built on [Severed Chains](https://github.com/Legend-of-Dragoon-Modding/Severed-Chains).  
-> Players supply their own original NTSC-U *The Legend of Dragoon* discs; no original PS1 assets are included.
+> **Studio Companion Runtime (`studio-v0.2-beta-live-engine`).**  
+> This branch and tag contain the **companion Live Game Engine** source for **[HD Pose Studio `v0.2-beta`](https://github.com/LOD-HD-Remaster/HD-Pose-Studio/releases/tag/v0.2-beta)**.
 
-Play *The Legend of Dragoon* on Windows with HD character models and weapons for all **9 playable characters** across supported overworld scenes and normal battles, with ordinary **Play HD** user-correction support (`state/corrections`) and one-click **Play Native** fallback.
+- **Distinct from standalone Player:** Standalone **[LOD HD Player `v0.1.2-beta`](https://github.com/LOD-HD-Remaster/Severed-Chains-HD/releases/tag/v0.1.2-beta)** (`release/player-v0.1.2-beta`, tag `v0.1.2-beta`) is for playing the existing remaster and is **not** the Studio `v0.2-beta` companion runtime.
+- **Source identity:** Audited Engine source projection `1d0ae799dc12497db84cb914d1ff1d04fc15778a` (remediated `4ce74ecaf83ee7ff4cd1ce3cd144a8ef147dfd5f` from qualified base `98d8bd5026b3e84e838340eb10f4680f247c572e`).
+- **Companion binary:** `HD-Pose-Studio-v0.2-beta-live-engine-win64.zip` (`114,694,977` bytes, containing `lod-game-98d8bd5026b3e84e838340eb10f4680f247c572e.jar` SHA-256 `b65d7fb11cb2f70cda2f3216dd6abfb78c39b9b305dcee5f9171f154dc87de2f`) is published with **[HD Pose Studio `v0.2-beta`](https://github.com/LOD-HD-Remaster/HD-Pose-Studio/releases/tag/v0.2-beta)**.
 
-[![Watch the Legend of Dragoon HD Remaster Community Beta Demo](https://img.youtube.com/vi/5W-QCHCp_OE/maxresdefault.jpg)](https://youtu.be/5W-QCHCp_OE)
-
-## Quick Start for Players
-
-1. Download **Player HD Beta** (`M3-4B2_FINAL_PLAYER_CANDIDATE.zip`, 438 MB) from **[Releases](https://github.com/LOD-HD-Remaster/Severed-Chains-HD/releases)**.
-2. Extract into a writable folder and run **`Setup.cmd`** with Windows x64 Java 25, PowerShell 7, official Severed Chains 3.0.0 support files, and your 4 original NTSC-U `.bin` discs (or a verified version-5 extraction).
-3. Launch **`Play HD.cmd`** to play in HD, or **`Play Native.cmd`** anytime to return to native PS1 models.
-
-- **Full Player Guides:** [Install & Play](https://github.com/LOD-HD-Remaster/LOD-HD-Documentation/blob/main/PLAYER_INSTALL.md) · [Install Community Animation Fixes](https://github.com/LOD-HD-Remaster/LOD-HD-Documentation/blob/main/PLAYER_CORRECTION_ACTIVATION_GUIDE.md) · [Known Limitations](https://github.com/LOD-HD-Remaster/LOD-HD-Documentation/blob/main/KNOWN_LIMITATIONS.md)
-- **Want to Edit Animations?** [HD Pose Studio](https://github.com/LOD-HD-Remaster/HD-Pose-Studio) · [Contributor Assets](https://github.com/LOD-HD-Remaster/LOD-HD-Assets)
-- **Developers:** [Build & Package Guide](BUILD_AND_PACKAGE.md) · [Contributing](https://github.com/LOD-HD-Remaster/LOD-HD-Documentation/blob/main/CONTRIBUTING.md)
-- **Licensing & Notices:** [License](LICENSE) · [Credits](CREDITS) · [Third-Party Notices](THIRD_PARTY.md) · [Runtime Dependency Record](release-inputs/RUNTIME_DEPENDENCY_RECORD.json)
+See [SOURCE-README.md](SOURCE-README.md), [Studio First Steps](https://github.com/LOD-HD-Remaster/LOD-HD-Documentation/blob/main/STUDIO_FIRST_STEPS.md), [Live Game Guide](https://github.com/LOD-HD-Remaster/LOD-HD-Documentation/blob/main/LIVE_GAME.md), [License](LICENSE), [Credits](CREDITS), and [Third-Party Notices](THIRD_PARTY.md).

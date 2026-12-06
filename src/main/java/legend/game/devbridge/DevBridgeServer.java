@@ -420,6 +420,10 @@ public final class DevBridgeServer implements AutoCloseable {
           switch(type) {
             case "snapshot" -> {
               final JsonObject snap = DevBridgeServer.this.source.snapshot(DevBridgeServer.this.config.sessionId(), DevBridgeServer.this.config.engineId(), DevBridgeServer.this.snapshotSeq.incrementAndGet());
+              final var actorsRequested = req.get(NativeActorDiscovery.FIELD);
+              if(NativeActorDiscovery.available() && actorsRequested != null && actorsRequested.isJsonPrimitive() && actorsRequested.getAsJsonPrimitive().isBoolean() && actorsRequested.getAsBoolean()) {
+                snap.add(NativeActorDiscovery.FIELD, NativeActorDiscovery.snapshotJson());
+              }
               final JsonObject r = new JsonObject();
               r.addProperty("type", "snapshot");
               if(id != null) {
@@ -553,6 +557,9 @@ public final class DevBridgeServer implements AutoCloseable {
     r.addProperty("engine_id", this.config.engineId() == null ? "" : this.config.engineId());
     r.addProperty("read_only", this.preview == null);
     final JsonArray caps = BridgeProtocol.stringArray(BridgeProtocol.CAP_SNAPSHOT, BridgeProtocol.CAP_PING, BridgeProtocol.CAP_BATTLE);
+    if(NativeActorDiscovery.available()) {
+      caps.add(NativeActorDiscovery.CAPABILITY);
+    }
     if(this.preview != null) {
       caps.add(BridgeProtocol.CAP_PREVIEW);
       caps.add(BridgeProtocol.CAP_CAPTURE);

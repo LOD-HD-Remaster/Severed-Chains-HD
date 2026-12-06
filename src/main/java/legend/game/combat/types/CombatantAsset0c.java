@@ -24,6 +24,8 @@ public abstract class CombatantAsset0c {
   public boolean isLoaded_0b;
   /** Authoritative animation origin metadata (standard slot vs loaded Addition); null when unknown. */
   public CombatantAnimationOrigin origin;
+  /** Retail archive member used by the read-only actor explorer. Null for untraceable sources. */
+  public String nativeActorSource;
 
   /** Type 1/2 */
   public static class AnimType extends CombatantAsset0c {

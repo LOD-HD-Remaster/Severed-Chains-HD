@@ -794,6 +794,9 @@ public abstract class BattleEntity27c extends BattleObject {
         if(combatant.texture != null) {
           queue.texture(combatant.texture.vramTexture15, 1);
         }
+        if(legend.game.devbridge.NativeActorDiscovery.enabled()) {
+          legend.game.devbridge.NativeActorDiscovery.submitNative(model);
+        }
       }
     }
 

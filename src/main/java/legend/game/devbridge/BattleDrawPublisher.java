@@ -51,6 +51,9 @@ public final class BattleDrawPublisher {
 
   /** As above; {@code live} (nullable) is the body's Phase 11B preview target: it learns its instance id and the identity of this draw. */
   public static void publish(final int charId, final String label, final int rigVersion, final String nativeFingerprint, final int nativeParts, final Model124 model, final boolean hasProp, final boolean propRigid, final LiveTarget live) {
+    if(NativeActorDiscovery.enabled()) {
+      NativeActorDiscovery.submitHd(model);
+    }
     if(model.keyframes_90 == null || model.keyframes_90.length == 0) {
       return;   // no clip is playing on this model: nothing honest to report
     }

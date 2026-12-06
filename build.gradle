@@ -1204,7 +1204,7 @@ tasks.register('releaseInfrastructureTest', Test) {
   useJUnitPlatform()
   include '**/ReleaseInfrastructureTest.class'
   include '**/UserAnimationCorrectionsTest.class'
-  ['m32b.package', 'm32b.state', 'm32b.retail', 'm32b.java', 'm32b.development'].each { key ->
+  ['m32b.package', 'm32b.state', 'm32b.retail', 'm32b.java', 'm32b.development', 'm32b.runtimeLock'].each { key ->
     systemProperty key, System.getProperty(key, '')
   }
   testLogging { events 'passed', 'skipped', 'failed'; showStandardStreams = true }
@@ -1218,6 +1218,7 @@ tasks.register('devBridgeTest', Test) {
   include '**/DevBridgeProtocolTest.class'
   include '**/DevBridgeServerTest.class'
   include '**/DevBridgePreviewServerTest.class'
+  include '**/NativeActorDiscoveryTest.class'
   include '**/GameControlTest.class'
   include '**/LivePreviewTest.class'
   include '**/DartV2AndAuthoritativeIdentityTest.class'
@@ -1295,7 +1296,7 @@ tasks.register('roseFieldTrial', JavaExec) {
   systemProperty 'roseField.review', providers.gradleProperty('roseFieldReview').getOrElse('false')
   systemProperty 'roseField.4k', providers.gradleProperty('roseField4k').getOrElse('false')
   if(trio) {
-    def dart = file('X:/PSX/Overworld Characters/Dart')
+    def dart = file(providers.gradleProperty('dartFieldAssetRoot').getOrElse('../../AI_Models/Dart/Field'))
     systemProperty 'dartfield.rescue704', 'true'
     systemProperty 'dartfield.master', new File(dart, 'source/Dart_Overworld_Master.glb').absolutePath
     systemProperty 'dartfield.assetDir', new File(dart, 'derivatives/native-bind-v2').absolutePath

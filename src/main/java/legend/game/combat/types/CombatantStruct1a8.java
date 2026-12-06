@@ -19,6 +19,8 @@ public class CombatantStruct1a8 {
   public List<FileData> mrg_00;
   public List<FileData> mrg_04;
   public CContainer tmd_08;
+  public FileData nativeActorModelMember;
+  public legend.game.devbridge.NativeAssetIdentity.Source nativeActorModelSource;
 
   public ScriptFile scriptPtr_10;
   public final CombatantAsset0c[] assets_14 = new CombatantAsset0c[32];

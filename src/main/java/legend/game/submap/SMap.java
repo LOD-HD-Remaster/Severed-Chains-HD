@@ -264,6 +264,13 @@ public class SMap extends EngineState<SMap> {
     return this.currentSubmapScene_800caaf8;
   }
 
+  public boolean nativeActorSceneActive() {
+    return switch(this.smapLoadingStage_800cb430) {
+      case WAIT_FOR_FADE_IN, RENDER_SUBMAP_12, LOAD_MENU_13, RENDER_MENU_14, UNLOAD_MENU_15 -> true;
+      default -> false;
+    };
+  }
+
   private NewRootStruct newrootPtr_800cab04;
 
   private final MapTransitionData4c mapTransitionData_800cab24 = new MapTransitionData4c();
@@ -1309,6 +1316,9 @@ public class SMap extends EngineState<SMap> {
 
         if(texture != null) {
           queue.texture(texture);
+        }
+        if(legend.game.devbridge.NativeActorDiscovery.enabled()) {
+          legend.game.devbridge.NativeActorDiscovery.submitNative(model);
         }
       }
     }
