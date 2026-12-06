@@ -18,7 +18,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
 $utf8 = [Text.UTF8Encoding]::new($false, $true)
 $indexPin = '@INDEX_SHA256@'
-$releaseId = 'sc-hd-player-v0.1.1-beta'
+$releaseId = 'sc-hd-player-v0.1.2-beta'
 $front = @('distribution-index.json','Release-Manager.ps1','README.md','Setup.cmd','Play HD.cmd','Play Native.cmd','Repair or Verify.cmd','Uninstall.cmd')
 $discVolumes = @('SCUS94491','SCUS94584','SCUS94585','SCUS94586')
 
