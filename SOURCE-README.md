@@ -1,3 +1,7 @@
-# HD Pose Studio v0.2-beta engine corresponding source
-Qualified base: 98d8bd5026b3e84e838340eb10f4680f247c572e. Java source remediation: 4ce74ecaf83ee7ff4cd1ce3cd144a8ef147dfd5f. Source projection: 1d0ae799dc12497db84cb914d1ff1d04fc15778a.
-Shipped JAR SHA-256: b65d7fb11cb2f70cda2f3216dd6abfb78c39b9b305dcee5f9171f154dc87de2f. The affected Java files were compiled with Java 25 against the original qualified JAR and its pinned portable dependencies, then overlaid on that JAR. The development-only Gradle path changes do not alter shipped bytecode.
+# HD Pose Studio v0.3-beta companion Engine corresponding source
+
+Source checkpoint: `b88294668abc696413c0dd3a972d1fc55ac5892e`.
+
+Shipped game JAR SHA-256: `40efbf271dba0166a99c2176a266f3cbb06150ee86bd8061a1c978c426f82bc4`, built at `09d4f08fa47bc2486a4939b37b50d3cfecdca5c6`; later commits change documents only. Game data, HD assets, `gfx/` and `patches/replacements/` are not part of this source.
+
+Unofficial noncommercial community project. See LICENSE and CREDITS.

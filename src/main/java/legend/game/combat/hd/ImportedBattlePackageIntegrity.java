@@ -16,6 +16,10 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -25,23 +29,59 @@ public final class ImportedBattlePackageIntegrity {
   public static final String FORMAT = "hd-pose-studio-character-package";
   public static final int VERSION = 1;
   public static final String BASELINE = HdBattleFiles.BASELINE;
+  public static final String OPT_IN_PROPERTY = "imported.battle.package";
+  private static final String DART_NATIVE_SHA = "c8b7ebc75104ccc9fe00f38f51a044b90bdf45fff33d41980f520a41754e30be";
+  private static final String DART_NATIVE_FINGERPRINT = "e7d3a079f1398a89081bfdd4f25949638ca379772aa1bd5747ab89d74451b63a";
+  public static final String DART_FIELD_NATIVE_SHA = "0e4d55fa11640f416ff5d5ec339ce906bd0d67613f887d902f7dac86945d7cf8";
+  public static final String DART_FIELD_NATIVE_FINGERPRINT = "bea92e3789fb72133ef08cb0408aab9b258e25e62fc9663589e88b646395a1e8";
+  /** Dart's sword-equipped field form (SECT/DRGN21.BIN/725/66): same 15-part skeleton as the standing form, hand part 6 carries the native sword. */
+  public static final String DART_SWORD_NATIVE_SHA = "bc8f23c5162ac5c0980a0ad732fbf2e7c1d51387c07f4d7b264973207c8a3c98";
+  public static final String DART_SWORD_NATIVE_FINGERPRINT = "d09f951783ab87af941e4cac0568e707c5f7fc4ffbb120c0167378cee77ce209";
+  public static final int DART_SWORD_ANIMATION_MEMBER = 67;
 
   private static final Set<String> PAYLOAD = Set.of("basecolor.png", "bind.json", "mesh.trls", "native-weights.bin", "weight-derivative.json");
   private static final Set<String> WINDOWS_DEVICES = Set.of("con", "prn", "aux", "nul");
-  private record Target(int id, int parts) { }
+  private record Target(int id, int parts, String domain) { }
   private static final Map<String, Target> TARGETS = Map.of(
-    "lavitz", new Target(1, 16), "rose", new Target(3, 19), "haschel", new Target(4, 17),
-    "albert", new Target(5, 21), "meru", new Target(6, 22), "kongol", new Target(7, 18)
+    "dart", new Target(0, 17, "battle"),
+    "dart-native", new Target(0, 15, "field"),
+    "lavitz", new Target(1, 16, "battle"),
+    "rose", new Target(3, 19, "battle"),
+    "haschel", new Target(4, 17, "battle"),
+    "albert", new Target(5, 21, "battle"),
+    "meru", new Target(6, 22, "battle"),
+    "kongol", new Target(7, 18, "battle")
   );
 
-  public record Verified(Path root, JsonObject manifest, int charId, String character, String sourceSha, String packageId, boolean hasCorrections) { }
+  public record VerifiedCorrection(String file, String text, String sha256) { }
+
+  /** {@code forms} holds the field family form ids this package replaces; it is empty for battle packages. */
+  public record Verified(Path root, JsonObject manifest, int charId, String character, String sourceSha, String packageId,
+                         String manifestSha256, List<VerifiedCorrection> corrections, Set<String> forms) {
+    public boolean swordForm() {
+      return this.forms.contains("sword");
+    }
+
+    public boolean hasCorrections() {
+      return !this.corrections.isEmpty();
+    }
+
+    public String domain() {
+      return "dart-native".equals(this.character) ? "field" : "battle";
+    }
+
+    public boolean isField() {
+      return "field".equals(domain());
+    }
+  }
 
   private ImportedBattlePackageIntegrity() { }
 
   public static Verified verify(final Path folder) throws IOException {
     try {
       final Path root = directoryRoot(folder);
-      final JsonObject pkg = readJson(readRegular(root.resolve("package.json")), "package.json");
+      final byte[] packageBytes = readRegular(root.resolve("package.json"));
+      final JsonObject pkg = readJson(packageBytes, "package.json");
       if(!FORMAT.equals(string(pkg, "format")) || integer(pkg, "version") != VERSION) {
         throw new IOException("Not a version 1 character package");
       }
@@ -106,7 +146,8 @@ public final class ImportedBattlePackageIntegrity {
       final String character = string(pkg.getAsJsonObject("replaces"), "character");
       final Target target = TARGETS.get(character);
       final JsonObject replaces = pkg.getAsJsonObject("replaces");
-      if(target == null || integer(replaces, "char_id") != target.id() || !character.equals(string(manifest, "character"))) {
+      if(target == null || integer(replaces, "char_id") != target.id() || !character.equals(string(manifest, "character"))
+        || replaces.has("domain") && !target.domain().equals(string(replaces, "domain"))) {
         throw new IOException("The replaced character is not supported or the manifests disagree about it");
       }
       final String source = digest(pkg.getAsJsonObject("source"), "sha256");
@@ -114,13 +155,38 @@ public final class ImportedBattlePackageIntegrity {
         throw new IOException("Package, payload manifest and bind disagree about the imported model");
       }
       final String nativeModel = digest(replaces, "native_model_sha256");
+      final String nativeFingerprint = digest(replaces, "native_fingerprint");
       if(!nativeModel.equals(digest(manifest, "native_sha256")) || !nativeModel.equals(digest(bind, "native_sha256"))) {
         throw new IOException("Package, payload manifest and bind disagree about the replaced original character");
       }
       if(integer(bind, "version") != 3 || !"source_rig_preserve_lengths".equals(string(bind, "mode"))
         || integer(replaces, "native_parts") != target.parts() || integer(bind, "native_parts") != target.parts()
-        || !digest(replaces, "native_fingerprint").equals(digest(bind, "native_fingerprint"))) {
+        || !nativeFingerprint.equals(digest(bind, "native_fingerprint"))) {
         throw new IOException("Package and bind disagree about the native rig");
+      }
+      if("field".equals(target.domain())) {
+        if(!DART_FIELD_NATIVE_SHA.equals(nativeModel) || !DART_FIELD_NATIVE_FINGERPRINT.equals(nativeFingerprint)) {
+          throw new IOException("The package does not target the qualified retail Dart standing field model");
+        }
+      } else if(target.id() == 0 && (!DART_NATIVE_SHA.equals(nativeModel) || !DART_NATIVE_FINGERPRINT.equals(nativeFingerprint))) {
+        throw new IOException("The package does not target the qualified retail Dart battle model");
+      }
+      final FieldFamilyCatalog.Family family = "field".equals(target.domain()) ? FieldFamilyCatalog.forCharacter(character) : null;
+      final Set<String> forms = new LinkedHashSet<>();
+      if(family != null) {
+        forms.add(family.referenceFormId());
+      }
+      if(replaces.has("native_forms")) {
+        if(family == null) {
+          throw new IOException("Only the Dart field package may declare additional native forms");
+        }
+        final var declared = replaces.getAsJsonArray("native_forms");
+        if(declared.isEmpty()) {
+          throw new IOException("The package declares an unsupported set of native forms");
+        }
+        for(final JsonElement element : declared) {
+          verifyForm(element.getAsJsonObject(), family, forms);
+        }
       }
       final JsonObject identity = pkg.getAsJsonObject("identity");
       final JsonElement marker = manifest.get("studio_only_imported");
@@ -138,25 +204,42 @@ public final class ImportedBattlePackageIntegrity {
       }
 
       final String calibration = BattleCalibrationFingerprint.ofHashes(digest(files, "payload/bind.json"), digest(files, "payload/mesh.trls"), digest(files, "payload/native-weights.bin"));
+      final List<VerifiedCorrection> corrections = new ArrayList<>();
       for(final JsonElement entry : pkg.getAsJsonArray("corrections")) {
         final JsonObject item = entry.getAsJsonObject();
         final String file = string(item, "file");
         if(!digest(item, "sha256").equals(digest(files, file))) {
           throw new IOException("Correction hash declarations disagree: " + file);
         }
-        final JsonObject correction = readJson(readVerified(root, files, file), file);
-        verifyCorrection(correction, item, file, character, source, nativeModel, calibration);
+        final byte[] bytes = readVerified(root, files, file);
+        final JsonObject correction = readJson(bytes, file);
+        verifyCorrection(correction, item, file, target.domain(), character, source, nativeModel, calibration, family, forms);
+        corrections.add(new VerifiedCorrection(file, new String(bytes, StandardCharsets.UTF_8), digest(item, "sha256")));
       }
-      return new Verified(root, pkg, target.id(), character, source, string(identity, "package_id"), !correctionNames.isEmpty());
+      return new Verified(root, pkg, target.id(), character, source, string(identity, "package_id"),
+        BattleCalibrationFingerprint.sha256(packageBytes), List.copyOf(corrections), Collections.unmodifiableSet(forms));
     } catch(final RuntimeException e) {
       throw new IOException("Malformed package metadata: " + e.getMessage(), e);
     }
   }
 
-  private static void verifyCorrection(final JsonObject doc, final JsonObject item, final String file, final String character,
-                                       final String source, final String nativeModel, final String calibration) throws IOException {
-    if(!"hd-pose-studio-correction".equals(string(doc, "format")) || integer(doc, "version") != 1 || !"battle".equals(string(doc, "domain"))
-      || !character.equals(string(doc, "character")) || !source.equals(digest(doc, "source_sha256")) || !nativeModel.equals(digest(doc, "native_model_sha256"))) {
+  private static void verifyForm(final JsonObject declared, final FieldFamilyCatalog.Family family, final Set<String> forms) throws IOException {
+    final FieldFamilyCatalog.Form form = family.form(string(declared, "form"));
+    if(form == null || !forms.add(form.id()) || !form.modelSha256().equals(digest(declared, "native_model_sha256"))
+      || !form.fingerprint().equals(digest(declared, "native_fingerprint")) || integer(declared, "native_parts") != form.parts()
+      || (form.animationMember() >= 0 ? integer(declared, "animation_member") != form.animationMember() : declared.has("animation_member"))) {
+      throw new IOException("The package does not target a qualified retail Dart field form");
+    }
+  }
+
+  private static void verifyCorrection(final JsonObject doc, final JsonObject item, final String file, final String domain, final String character,
+                                       final String source, final String nativeModel, final String calibration, final FieldFamilyCatalog.Family family,
+                                       final Set<String> forms) throws IOException {
+    final String correctionModel = digest(doc, "native_model_sha256");
+    final FieldFamilyCatalog.Form authored = family == null ? null : family.formByModel(correctionModel);
+    if(!"hd-pose-studio-correction".equals(string(doc, "format")) || integer(doc, "version") != 1 || !domain.equals(string(doc, "domain"))
+      || !character.equals(string(doc, "character")) || !source.equals(digest(doc, "source_sha256"))
+      || !(family == null ? nativeModel.equals(correctionModel) : authored != null && forms.contains(authored.id()))) {
       throw new IOException("Packaged correction disagrees with its character or model identity: " + file);
     }
     if(!doc.has(BattleCalibrationFingerprint.KEY) || !calibration.equals(digest(doc, BattleCalibrationFingerprint.KEY))) {
@@ -165,9 +248,30 @@ public final class ImportedBattlePackageIntegrity {
     final String clip = digest(doc, "keyframe_fingerprint");
     final JsonObject activation = doc.has("activation") ? doc.getAsJsonObject("activation") : new JsonObject();
     if(!clip.equals(digest(item, "keyframe_fingerprint")) || activation.has("keyframe_fingerprint") && !clip.equals(digest(activation, "keyframe_fingerprint"))
-      || activation.has("domain") && !"battle".equals(string(activation, "domain"))
+      || activation.has("domain") && !domain.equals(string(activation, "domain"))
       || activation.has("clip_sha256") && doc.has("clip_sha256") && !string(activation, "clip_sha256").equals(string(doc, "clip_sha256"))) {
       throw new IOException("Packaged correction disagrees with its native animation identity: " + file);
+    }
+    if(activation.has("family") || activation.has("forms")) {
+      verifyScope(activation, file, family, forms, authored);
+    }
+  }
+
+  /** A scoped field correction names its family and forms; the forms must be packaged and hold the same weapon as the authored one. */
+  private static void verifyScope(final JsonObject activation, final String file, final FieldFamilyCatalog.Family family,
+                                  final Set<String> forms, final FieldFamilyCatalog.Form authored) throws IOException {
+    if(family == null || !family.id().equals(string(activation, "family")) || !activation.has("forms") || !activation.get("forms").isJsonArray()) {
+      throw new IOException("Packaged correction has an invalid field scope: " + file);
+    }
+    final Set<String> scope = new LinkedHashSet<>();
+    for(final JsonElement element : activation.getAsJsonArray("forms")) {
+      final FieldFamilyCatalog.Form form = element.isJsonPrimitive() ? family.form(element.getAsString()) : null;
+      if(form == null || !forms.contains(form.id()) || !form.weapon().equals(authored.weapon()) || !scope.add(form.id())) {
+        throw new IOException("Packaged correction scope names an unsupported form: " + file);
+      }
+    }
+    if(!scope.contains(authored.id())) {
+      throw new IOException("Packaged correction scope omits the form it was authored on: " + file);
     }
   }
 

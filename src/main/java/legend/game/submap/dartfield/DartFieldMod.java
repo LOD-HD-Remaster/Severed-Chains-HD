@@ -3,6 +3,7 @@ package legend.game.submap.dartfield;
 import legend.game.unpacker.DevelopmentAssetSource;
 import legend.game.release.ReleaseRuntime;
 
+import legend.game.combat.hd.UserFieldReplacement;
 import legend.game.modding.events.submap.SubmapLoadEvent;
 import legend.game.modding.events.RenderEvent;
 import legend.game.modding.events.engine.EngineStateChangeEvent;
@@ -33,6 +34,12 @@ import static legend.game.scripting.ScriptState.*;
 public final class DartFieldMod {
   public static volatile boolean enabled=true;
   public static volatile long created,deleted,fullFrames,swordFrames,visibilityFallbacks,identityRejections;
+  public static volatile long importedCreated,importedDeleted,importedFrames,importedCorrectionsApplied;
+  /** Sword-equipped field form (725/66) of the imported package: bodies created and deleted, frames drawn with the native sword. */
+  public static volatile long importedSwordCreated,importedSwordDeleted,importedSwordFrames;
+  /** Diagnostic handle to the most recently created imported body (sword attachment offsets); cleared when that body is deleted. */
+  public static volatile ImportedDartFieldModel lastImportedModel;
+  public static volatile String lastImportedPackageId;
   private static java.util.Map<String,String> globalFormsCache;
   /** Opt-in global canonical Dart matching (-Ddartfield.globalMatch=true): matches all verified Dart field layouts across any cut by full SHA-256 canonical TMD geometry fingerprint and part count. Legacy per-cut gating remains unchanged when false. */
   public static boolean isGlobalMatch(){return Boolean.getBoolean("dartfield.globalMatch");}
@@ -83,23 +90,38 @@ public final class DartFieldMod {
   static String swordFile(int cut){for(var e:System.getProperty("dartfield.swordFiles","").split(","))if(e.startsWith(cut+"="))return e.substring(e.indexOf('=')+1);return null;}
   public static volatile long lastSkinNanos,lastUploadNanos;
   public static volatile long axFrames;
-  private record Target(TmdObjTable1c[] tables,boolean sword,Path assets,String bodySha) { }
+  /** {@code importedForm} is the field family form an active imported package replaces here, or null. */
+  private record Target(TmdObjTable1c[] tables,boolean sword,Path assets,String bodySha,legend.game.combat.hd.FieldFamilyCatalog.Form importedForm) {
+    Target(TmdObjTable1c[] tables,boolean sword,Path assets,String bodySha){this(tables,sword,assets,bodySha,null);}
+  }
   private static final class Entry {
-    final SubmapObject210 owner;final Target target;final DartFieldModel mesh;
+    final SubmapObject210 owner;final Target target;final DartFieldModel mesh;final ImportedDartFieldModel importedMesh;
     long visibility;boolean replacing,wasHd;
-    Entry(SubmapObject210 owner,Target target,DartFieldModel mesh){this.owner=owner;this.target=target;this.mesh=mesh;}
+    Entry(SubmapObject210 owner,Target target,DartFieldModel mesh){this.owner=owner;this.target=target;this.mesh=mesh;this.importedMesh=null;}
+    Entry(SubmapObject210 owner,Target target,ImportedDartFieldModel importedMesh){this.owner=owner;this.target=target;this.mesh=null;this.importedMesh=importedMesh;}
   }
   private final Map<Integer,Entry> entries=new HashMap<>();
   private final List<Target> targets=new ArrayList<>();
   private final java.util.Set<String> maskLogged=new java.util.HashSet<>();
   private final Set<Target> failed=Collections.newSetFromMap(new IdentityHashMap<>());
+  private final Set<Target> importedFailed=Collections.newSetFromMap(new IdentityHashMap<>());
+  private ImportedFieldPackage importedPackage;
+  private boolean importedPackageChecked;
   private SMap smap;
   private static DartFieldMod active;
   public DartFieldMod(){
     // Native return-to-title reboots mods without script deallocation events.
     // Dispose the previous manager before the event bus replaces its listeners.
     if(active!=null)active.clear();active=this;
-    if(isGlobalMatch()||System.getProperty("dartfield.assetDir")!=null||System.getProperty("dartfield.cut12AssetDir")!=null||System.getProperty("dartfield.lowDetailAssetDir")!=null||System.getProperty("dartfield.detailedAssetDir")!=null||System.getProperty("dartfield.cut227AssetDir")!=null||System.getProperty("dartfield.cut112AssetDir")!=null||System.getProperty("dartfield.cut113AssetDir")!=null||System.getProperty("dartfield.cut460AssetDir")!=null||System.getProperty("dartfield.cut462AssetDir")!=null||System.getProperty("dartfield.cut459AssetDir")!=null||System.getProperty("dartfield.cut457AssetDir")!=null||System.getProperty("dartfield.cut11AssetDir")!=null||System.getProperty("dartfield.cut13AssetDir")!=null||System.getProperty("dartfield.cut14AssetDir")!=null||System.getProperty("dartfield.cut17AssetDir")!=null||System.getProperty("dartfield.cut22AssetDir")!=null||System.getProperty("dartfield.cut38AssetDir")!=null||System.getProperty("dartfield.cut39AssetDir")!=null||System.getProperty("dartfield.cut40AssetDir")!=null||System.getProperty("dartfield.cut42AssetDir")!=null||System.getProperty("dartfield.axAssetDir")!=null||System.getProperty("dartfield.cut43AssetDir")!=null)EVENTS.register(this);
+    if(ReleaseRuntime.fieldReplacement()!=null||System.getProperty(UserFieldReplacement.OPT_IN_PROPERTY)!=null||isGlobalMatch()||System.getProperty("dartfield.assetDir")!=null||System.getProperty("dartfield.cut12AssetDir")!=null||System.getProperty("dartfield.lowDetailAssetDir")!=null||System.getProperty("dartfield.detailedAssetDir")!=null||System.getProperty("dartfield.cut227AssetDir")!=null||System.getProperty("dartfield.cut112AssetDir")!=null||System.getProperty("dartfield.cut113AssetDir")!=null||System.getProperty("dartfield.cut460AssetDir")!=null||System.getProperty("dartfield.cut462AssetDir")!=null||System.getProperty("dartfield.cut459AssetDir")!=null||System.getProperty("dartfield.cut457AssetDir")!=null||System.getProperty("dartfield.cut11AssetDir")!=null||System.getProperty("dartfield.cut13AssetDir")!=null||System.getProperty("dartfield.cut14AssetDir")!=null||System.getProperty("dartfield.cut17AssetDir")!=null||System.getProperty("dartfield.cut22AssetDir")!=null||System.getProperty("dartfield.cut38AssetDir")!=null||System.getProperty("dartfield.cut39AssetDir")!=null||System.getProperty("dartfield.cut40AssetDir")!=null||System.getProperty("dartfield.cut42AssetDir")!=null||System.getProperty("dartfield.axAssetDir")!=null||System.getProperty("dartfield.cut43AssetDir")!=null)EVENTS.register(this);
+  }
+
+  private ImportedFieldPackage activeImportedPackage() {
+    if(!importedPackageChecked) {
+      importedPackageChecked=true;
+      importedPackage=ImportedFieldPackage.forLaunch();
+    }
+    return importedPackage;
   }
   @EventListener public void rendering(RenderEvent event) {
     if(smap==null)return;
@@ -142,7 +164,7 @@ public final class DartFieldMod {
   }
 
   @EventListener public void loaded(SubmapLoadEvent event) {
-    clear();targets.clear();failed.clear();smap=null;
+    clear();targets.clear();failed.clear();importedFailed.clear();smap=null;
     if(!(event.getSubmap() instanceof RetailSubmap retail))return;
     if(isGlobalMatch()) {
       loadGlobal(event, retail);
@@ -210,7 +232,9 @@ public final class DartFieldMod {
     boolean cut115=Boolean.getBoolean("dartfield.cut115")&&retail.cut==115; // cut 115 Dart is the detailed model c98e332e (DRGN21/350 file 0), bind = dartfield.detailedAssetDir
     boolean detailed=cut115||listDetailed||cut726||rescue704||Boolean.getBoolean("dartfield.detailed")&&retail.cut==5
       ||Boolean.getBoolean("dartfield.forestRoutes")&&(retail.cut==5||retail.cut==625||retail.cut==6)||forest7||cut9||cut10||cut11||cut13||cut14||cut17||cut22||cut38||cut39||cut40||cut43;
-    if(retail.cut!=725&&retail.cut!=12&&!cut627&&!cut97&&!cut674&&!cut657&&!later&&!bale&&!detailed&&!cut227&&!cut112&&!cut121&&!cut122&&!listNative&&!listCut12&&!listLow&&!cut123&&!cut120&&!cut119&&!cut118&&!cut117&&!cut116&&!cut114&&!cut113&&!cut460&&!cut461&&!cut462&&!cut459&&!cut457&&!cut42&&!cut41)return;
+      boolean devFieldOnly=activeImportedPackage()!=null&&System.getProperty("dartfield.assetDir")==null&&System.getProperty("dartfield.cut12AssetDir")==null&&System.getProperty("dartfield.lowDetailAssetDir")==null&&System.getProperty("dartfield.detailedAssetDir")==null&&System.getProperty("dartfield.cut227AssetDir")==null&&System.getProperty("dartfield.cut112AssetDir")==null&&System.getProperty("dartfield.cut113AssetDir")==null&&System.getProperty("dartfield.cut460AssetDir")==null&&System.getProperty("dartfield.cut462AssetDir")==null&&System.getProperty("dartfield.cut459AssetDir")==null&&System.getProperty("dartfield.cut457AssetDir")==null&&System.getProperty("dartfield.cut11AssetDir")==null&&System.getProperty("dartfield.cut13AssetDir")==null&&System.getProperty("dartfield.cut14AssetDir")==null&&System.getProperty("dartfield.cut17AssetDir")==null&&System.getProperty("dartfield.cut22AssetDir")==null&&System.getProperty("dartfield.cut38AssetDir")==null&&System.getProperty("dartfield.cut39AssetDir")==null&&System.getProperty("dartfield.cut40AssetDir")==null&&System.getProperty("dartfield.cut42AssetDir")==null&&System.getProperty("dartfield.axAssetDir")==null&&System.getProperty("dartfield.cut43AssetDir")==null;
+      if(devFieldOnly){loadGlobal(event,retail);return;}
+      if(retail.cut!=725&&retail.cut!=12&&!cut627&&!cut97&&!cut674&&!cut657&&!later&&!bale&&!detailed&&!cut227&&!cut112&&!cut121&&!cut122&&!listNative&&!listCut12&&!listLow&&!cut123&&!cut120&&!cut119&&!cut118&&!cut117&&!cut116&&!cut114&&!cut113&&!cut460&&!cut461&&!cut462&&!cut459&&!cut457&&!cut42&&!cut41)return;
     boolean cut12=retail.cut==12||cut121||listCut12,lowDetail=retail.cut==15||bale||cut674||cut97||cut627||cut118||listLow;
     String assetDir=System.getProperty(cut43?"dartfield.cut43AssetDir":cut41?"dartfield.axAssetDir":cut42?"dartfield.cut42AssetDir":cut40?"dartfield.cut40AssetDir":cut39?"dartfield.cut39AssetDir":cut38?"dartfield.cut38AssetDir":cut22?"dartfield.cut22AssetDir":cut17?"dartfield.cut17AssetDir":cut14?"dartfield.cut14AssetDir":cut13?"dartfield.cut13AssetDir":cut11?"dartfield.cut11AssetDir":cut457?"dartfield.cut457AssetDir":cut459?"dartfield.cut459AssetDir":cut462?"dartfield.cut462AssetDir":cut460?"dartfield.cut460AssetDir":cut113?"dartfield.cut113AssetDir":cut112?"dartfield.cut112AssetDir":cut227?"dartfield.cut227AssetDir":detailed?"dartfield.detailedAssetDir":lowDetail?"dartfield.lowDetailAssetDir":cut12?"dartfield.cut12AssetDir":"dartfield.assetDir");
     if(assetDir==null)return;
@@ -276,12 +300,23 @@ public final class DartFieldMod {
         String id=fingerprint(tables);
         var v=variants.get(id);
         if(v==null||tables.length!=v.partCount())continue;
+        final var imported=activeImportedPackage()==null?null:activeImportedPackage().formFor(v.canonicalSha(),tables);
         String dir=System.getProperty(v.assetProp());
-        if(dir==null||dir.isBlank())continue;
-        var assets=Path.of(dir);
-        DartFieldModel.verifiedData(assets,master,v.bodySha());
-        targets.add(new Target(tables,v.sword(),assets,v.bodySha()));
-        org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).info("DartField global match cut {} variant={} parts={} sword={}",retail.cut,v.name(),tables.length,v.sword());
+        if((dir==null||dir.isBlank())&&imported==null)continue;
+        Path assets=null;
+        if(dir!=null&&!dir.isBlank()) {
+          try {
+            assets=Path.of(dir);
+            DartFieldModel.verifiedData(assets,master,v.bodySha());
+          } catch(Exception e) {
+            if(imported==null)throw e;
+            // The imported body does not depend on the V2 assets; only the V2 fallback is lost.
+            assets=null;
+            org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).warn("Dart V2 {} assets unavailable on cut {}; native is the fallback: {}",v.name(),retail.cut,e.toString());
+          }
+        }
+        targets.add(new Target(tables,v.sword(),assets,v.bodySha(),imported));
+        org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).info("DartField global match cut {} variant={} parts={} sword={} importedForm={}",retail.cut,v.name(),tables.length,v.sword(),imported==null?"none":imported.id());
       } catch(Exception e) {
         org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).warn("DartField global candidate unavailable on cut {}; native fallback: {}",retail.cut,e.toString());
       }
@@ -317,13 +352,24 @@ public final class DartFieldMod {
     if(event.getLifecycle()==ScriptLifecycleEvent.Lifecycle.POST_RENDER_CALLBACK) {
       if(entry!=null&&entry.replacing) {
         entry.owner.model_00.partInvisible_f4=entry.visibility;entry.replacing=false;
-        entry.mesh.queue(entry.owner.model_00,entry.owner.texture);entry.wasHd=true;
-        if(legend.game.devbridge.NativeActorDiscovery.enabled()) {
-          legend.game.devbridge.NativeActorDiscovery.submitHd(entry.owner.model_00);
+        if(entry.importedMesh!=null) {
+          entry.importedMesh.queue(entry.owner.model_00,entry.owner.texture);entry.wasHd=true;
+          if(entry.importedMesh.hasSword())importedSwordFrames++;
+          if(legend.game.devbridge.NativeActorDiscovery.enabled()) {
+            legend.game.devbridge.NativeActorDiscovery.submitHd(entry.owner.model_00);
+          }
+          importedFrames++;
+          if(entry.importedMesh.lastCorrectionApplied)importedCorrectionsApplied++;
+          lastSkinNanos=entry.importedMesh.lastSkinNanos;lastUploadNanos=entry.importedMesh.lastUploadNanos;
+        } else {
+          entry.mesh.queue(entry.owner.model_00,entry.owner.texture);entry.wasHd=true;
+          if(legend.game.devbridge.NativeActorDiscovery.enabled()) {
+            legend.game.devbridge.NativeActorDiscovery.submitHd(entry.owner.model_00);
+          }
+          if(DartFieldModel.AX_SHA.equals(entry.target.bodySha))axFrames++;
+          if(entry.target.sword)swordFrames++;else fullFrames++;
+          lastSkinNanos=entry.mesh.lastSkinNanos;lastUploadNanos=entry.mesh.lastUploadNanos;
         }
-        if(DartFieldModel.AX_SHA.equals(entry.target.bodySha))axFrames++;
-        if(entry.target.sword)swordFrames++;else fullFrames++;
-        lastSkinNanos=entry.mesh.lastSkinNanos;lastUploadNanos=entry.mesh.lastUploadNanos;
       }
       return;
     }
@@ -373,26 +419,64 @@ public final class DartFieldMod {
     // Preserve scripted part hiding through native fallback until mixed-triangle
     // visibility mapping has its own validation. Keep the normal native shadow.
     if(owner.model_00.partInvisible_f4!=0){if(entry!=null&&entry.wasHd){invalidateNativeCoordinates(owner.model_00);entry.wasHd=false;}visibilityFallbacks++;if(smap.submap instanceof RetailSubmap rv&&inPlan(rv.cut)&&maskLogged.add(rv.cut+":"+Long.toHexString(owner.model_00.partInvisible_f4)))org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).info("DartField visibility fallback cut {} mask 0x{} parts {}",rv.cut,Long.toHexString(owner.model_00.partInvisible_f4),owner.model_00.modelParts_00.length);return;}
-    if(entry==null&&!failed.contains(target)) {
-      try {
-        var master=ReleaseRuntime.enabled()?null:Path.of(System.getProperty("dartfield.master"));
-        var mesh=new DartFieldModel(target.assets,master,target.sword,target.bodySha);
-        entry=new Entry(owner,target,mesh);entries.put(index,entry);created++;if(legend.game.submap.fieldparty.PoseCorrections.path()!=null)legend.game.submap.fieldparty.PoseEditorLauncher.openOnce();if(smap.submap instanceof RetailSubmap rc&&inPlan(rc.cut))org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).info("DartField HD created cut {} script {}",rc.cut,index);
-      } catch(Exception e){failed.add(target);org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).error("Dart field mesh failed; retaining native model",e);}
+    if(entry==null) {
+      final var form=target.importedForm();
+      final ImportedFieldPackage imp=form!=null?activeImportedPackage():null;
+      if(imp!=null&&!importedFailed.contains(target)) {
+        try {
+          var imported=imp.createModel(form);
+          if(legend.game.combat.hd.FieldFamilyCatalog.WEAPON_SWORD.equals(form.weapon())) {
+            try{imported.attachSword(new DartFieldSword(DevelopmentAssetSource.fieldPath("SECT/DRGN21.BIN/725/66")));}
+            catch(Exception|Error swordFailure){imported.delete();throw swordFailure;}
+            importedSwordCreated++;
+          }
+          entry=new Entry(owner,target,imported);
+          entries.put(index,entry);
+          importedCreated++;lastImportedModel=imported;
+          lastImportedPackageId=imported.packageId();
+          org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).info("DartField imported package {} active on cut {} script {} form {}",imported.packageId(),smap.submap instanceof RetailSubmap r?r.cut:-1,index,form.id());
+        } catch(Exception e) {
+          importedFailed.add(target);
+          org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).error("Imported Dart field package rejected; falling back to production Dart V2",e);
+        }
+      }
+      if(entry==null&&!failed.contains(target)&&target.assets()!=null) {
+        try {
+          var master=ReleaseRuntime.enabled()?null:Path.of(System.getProperty("dartfield.master"));
+          var mesh=new DartFieldModel(target.assets,master,target.sword,target.bodySha);
+          entry=new Entry(owner,target,mesh);entries.put(index,entry);created++;if(legend.game.submap.fieldparty.PoseCorrections.path()!=null)legend.game.submap.fieldparty.PoseEditorLauncher.openOnce();if(smap.submap instanceof RetailSubmap rc&&inPlan(rc.cut))org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).info("DartField HD created cut {} script {}",rc.cut,index);
+        } catch(Exception e){failed.add(target);org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).error("Dart field mesh failed; retaining native model",e);}
+      }
     }
     if(entry==null)return;
     try {
-      entry.mesh.update(owner.model_00,owner.animIndex_132);entry.visibility=owner.model_00.partInvisible_f4;
+      if(entry.importedMesh!=null) {
+        int cut=smap.submap instanceof RetailSubmap r?r.cut:-1;
+        int scene=legend.game.Scus94491BpeSegment_8005.submapScene_80052c34;
+        entry.importedMesh.update(owner.model_00,cut,scene,owner.animIndex_132);
+      } else {
+        entry.mesh.update(owner.model_00,owner.animIndex_132);
+      }
+      entry.visibility=owner.model_00.partInvisible_f4;
       // The ax stays in the native render path with its original texture,
       // local transform, lighting and depth; only the15 body parts are skipped.
       owner.model_00.partInvisible_f4=DartFieldModel.AX_SHA.equals(target.bodySha)?~(1L<<2):-1L;entry.replacing=true;
-    } catch(Exception e) {failed.add(target);remove(index);org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).error("Dart field pose failed; retaining native model",e);}
+    } catch(Exception e) {
+      if(entry.importedMesh!=null)importedFailed.add(target);else failed.add(target);
+      remove(index);
+      org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).error("Dart field pose failed; retaining native/production model",e);
+    }
   }
   /** Skipped native draws may leave cached child world transforms, especially while paused. */
   public static void invalidateNativeCoordinates(Model124 model){model.coord2_14.flg=0;for(var part:model.modelParts_00)part.coord2_04.flg=0;}
   private void remove(int index) {
     var entry=entries.remove(index);
-    if(entry!=null){if(entry.replacing)entry.owner.model_00.partInvisible_f4=entry.visibility;invalidateNativeCoordinates(entry.owner.model_00);entry.mesh.delete();deleted++;}
+    if(entry!=null){
+      if(entry.replacing)entry.owner.model_00.partInvisible_f4=entry.visibility;
+      invalidateNativeCoordinates(entry.owner.model_00);
+      if(entry.importedMesh!=null){if(lastImportedModel==entry.importedMesh)lastImportedModel=null;if(entry.importedMesh.hasSword())importedSwordDeleted++;entry.importedMesh.delete();importedDeleted++;}
+      else{entry.mesh.delete();deleted++;}
+    }
   }
   private void clear(){for(int index:entries.keySet().toArray(Integer[]::new))remove(index);}
 }

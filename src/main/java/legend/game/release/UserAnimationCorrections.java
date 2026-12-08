@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.Strictness;
+import legend.game.combat.hd.ImportedBattlePackageIntegrity;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -45,6 +46,12 @@ public final class UserAnimationCorrections {
 
   public List<Candidate> forCharacter(final String character) {
     return this.byCharacter.getOrDefault(character, List.of());
+  }
+
+  public static List<Candidate> packaged(final ImportedBattlePackageIntegrity.Verified pkg) {
+    return pkg.corrections().stream()
+      .map(c -> new Candidate(pkg.packageId() + "/" + c.file(), c.text(), c.sha256()))
+      .toList();
   }
 
   public static final class Candidate {

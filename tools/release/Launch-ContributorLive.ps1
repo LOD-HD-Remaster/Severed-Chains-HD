@@ -1,4 +1,4 @@
-#requires -Version 7.0
+#requires -Version 5.1
 <#
 .SYNOPSIS
   Explicit contributor Live Game launcher for Legend of Dragoon HD Remaster (M3-4B.1).
@@ -18,9 +18,14 @@ param(
   [string]$CorrectionsDir,
   [string]$SessionFile,
   [string]$EngineId = 'm3-4b-contributor',
+  # HD assets of a separately installed Player runtime (published v0.2 companion behaviour).
+  [string]$HdAssets,
+  [switch]$Native,
+  [switch]$DisableSessionRegistry,
   [switch]$VerifyOnly
 )
 $ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression
 
 function Get-OrdinaryPath([string]$InputPath, [bool]$Directory) {
   if ($InputPath -match '[\x00-\x1f]' -or ($InputPath -split '[\\/]') -contains '..') {
@@ -59,7 +64,7 @@ function Write-ClasspathJar([string]$Path, [string[]]$Urls) {
     $zip = [IO.Compression.ZipArchive]::new($file, [IO.Compression.ZipArchiveMode]::Create, $true)
     try {
       $stream = $zip.CreateEntry('META-INF/MANIFEST.MF').Open()
-      try { $stream.Write($manifest) } finally { $stream.Dispose() }
+      try { $stream.Write($manifest, 0, $manifest.Length) } finally { $stream.Dispose() }
     } finally { $zip.Dispose() }
   } finally { $file.Dispose() }
 }
@@ -74,7 +79,10 @@ function Encode-Path([string]$Value) {
 }
 
 try {
-  if (!$IsWindows -or ![Environment]::Is64BitProcess) { throw 'Use a Windows x64 PowerShell 7 process.' }
+  if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT -or
+      [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64' -or ![Environment]::Is64BitProcess) {
+    throw 'Use 64-bit Windows PowerShell on Windows x64.'
+  }
   Write-Host 'Preparing the contributor runtime...'
   $root = Get-OrdinaryPath $PackageRoot $true
   $stateRoot = Get-OrdinaryPath $State $true
@@ -86,8 +94,14 @@ try {
   Assert-Disjoint $stateRoot $javaRoot
   Assert-Disjoint $root $sourceRoot
   Assert-Disjoint $stateRoot $sourceRoot
+  $payloadRoot = $root
+  if ($HdAssets) {
+    $payloadRoot = Get-OrdinaryPath $HdAssets $true
+    Assert-Disjoint $payloadRoot $stateRoot
+    Assert-Disjoint $payloadRoot $sourceRoot
+  }
 
-  $java = Get-OrdinaryPath (Join-Path $javaRoot 'bin/java.exe') $false
+  $java =Get-OrdinaryPath (Join-Path $javaRoot 'bin/java.exe') $false
   $javaRelease = Get-OrdinaryPath (Join-Path $javaRoot 'release') $false
   $javaIdentity = Get-Content -LiteralPath $javaRelease -Raw
   if ($javaIdentity -cnotmatch '(?m)^JAVA_VERSION="25(?:[.+-][^"]*)?"\r?$' -or $javaIdentity -cnotmatch '(?m)^OS_ARCH="(?:amd64|x86_64)"\r?$') {
@@ -139,8 +153,22 @@ try {
     }
     throw
   }
+  $externalTemp = $null
   try {
     $temp = Join-Path $scratch 'tmp'
+    $javaTemp = '.launch/tmp'
+    if ($temp -match '[^\x20-\x7e]') {
+      # JNA and LWJGL can fail to load DLLs extracted to paths outside the Windows code page.
+      $parent = Get-OrdinaryPath ([IO.Path]::GetTempPath()) $true
+      if ($parent -match '[^\x20-\x7e]') {
+        throw 'Set TEMP to a writable folder with an ASCII path before launching from this directory.'
+      }
+      Assert-Disjoint $parent $root
+      Assert-Disjoint $parent $stateRoot
+      $externalTemp = Join-Path $parent ('lod-hd-' + [Guid]::NewGuid().ToString('N'))
+      $temp = $externalTemp
+      $javaTemp = $externalTemp
+    }
     if (!(Test-Path -LiteralPath $temp)) { [void][IO.Directory]::CreateDirectory($temp) }
     $temp = Get-OrdinaryPath $temp $true
     $nonce = [Guid]::NewGuid().ToString('N')
@@ -155,27 +183,29 @@ try {
         '--add-opens=java.base/java.util=ALL-UNNAMED',
         '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED',
         '--enable-native-access=ALL-UNNAMED',
+        '-Djoml.nounsafe=true',
         '-Xmx3g',
-        '-Djava.io.tmpdir=.launch/tmp',
+        "-Djava.io.tmpdir=$javaTemp",
         '-Ddevbridge.enable=true',
         "-Ddevbridge.sessionFile=$sessionOut",
         "-Ddevbridge.engineId=$EngineId"
       )) { $arguments.Add($a) }
+      if ($DisableSessionRegistry) { $arguments.Add('-Ddevbridge.registryDir=off') }
       foreach ($cp in $corrProps) { $arguments.Add($cp) }
       foreach ($a in @(
         '-cp', $classpath,
         'legend.game.release.ReleaseRuntime',
-        (Encode-Path $root),
+        (Encode-Path $payloadRoot),
         (Encode-Path $stateRoot),
         (Encode-Path $filesRoot),
-        'hd'
+        $(if ($Native) { 'native' } else { 'hd' })
       )) { $arguments.Add($a) }
       if ($VerifyOnly) { $arguments.Add('--verify-only') }
 
       $argstream = [IO.File]::Open($argfilePath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
       try {
         $encoded = [Text.Encoding]::ASCII.GetBytes((($arguments | ForEach-Object { Protect-Arg $_ }) -join "`n") + "`n")
-        $argstream.Write($encoded)
+        $argstream.Write($encoded, 0, $encoded.Length)
       } finally { $argstream.Dispose() }
 
       Write-Host "Contributor Live Game session file: $sessionOut"
@@ -186,10 +216,11 @@ try {
       $start = [Diagnostics.ProcessStartInfo]::new($java)
       $start.UseShellExecute = $false
       $start.WorkingDirectory = $stateRoot
-      foreach ($key in 'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS', 'CLASSPATH') { [void]$start.Environment.Remove($key) }
-      $start.Environment['TEMP'] = $temp
-      $start.Environment['TMP'] = $temp
-      $start.ArgumentList.Add('@' + $argfile)
+      foreach ($key in 'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS', 'CLASSPATH') { $start.EnvironmentVariables.Remove($key) }
+      $start.EnvironmentVariables['TEMP'] = $temp
+      $start.EnvironmentVariables['TMP'] = $temp
+      # The only process argument is a relative, ASCII filename generated above.
+      $start.Arguments = '@' + $argfile
       $process = [Diagnostics.Process]::Start($start)
       try { $process.WaitForExit(); $exitCode = $process.ExitCode } finally { $process.Dispose() }
       if ($exitCode -ne 0) { throw "Java exited $exitCode. Review the preflight message or debug.log in $stateRoot." }
@@ -197,7 +228,16 @@ try {
       if ([IO.File]::Exists($argfilePath)) { [IO.File]::Delete($argfilePath) }
       if ([IO.File]::Exists($classpathPath)) { [IO.File]::Delete($classpathPath) }
     }
-  } finally { $session.Dispose() }
+  } finally {
+    try {
+      if ($externalTemp -and [IO.Directory]::Exists($externalTemp)) {
+        $cleanup = Get-OrdinaryPath $externalTemp $true
+        if ([IO.Path]::GetDirectoryName($cleanup) -ieq $parent -and [IO.Path]::GetFileName($cleanup) -match '^lod-hd-[0-9a-f]{32}$') {
+          Remove-Item -LiteralPath $cleanup -Recurse -Force
+        }
+      }
+    } finally { $session.Dispose() }
+  }
 } catch {
   [Console]::Error.WriteLine("LOD HD Contributor Live launcher failure: $($_.Exception.Message)")
   exit 2

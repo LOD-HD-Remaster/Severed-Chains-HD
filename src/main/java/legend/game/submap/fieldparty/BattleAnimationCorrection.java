@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -1653,8 +1654,13 @@ public final class BattleAnimationCorrection {
 
   /** As above; {@code rootAllowed} (Phase 8.1F.4) lets the body replay a visual root offset (RigBattleHdModel only; bows and everything else reject root keys). */
   public static Replay installReplay(final FieldPartyRigSkin skin, final String label, final String sourceSha, final String nativeModelSha, final WeaponIdentity weapon, final boolean rootAllowed) {
+    return installReplay(skin, label, sourceSha, nativeModelSha, weapon, rootAllowed, List.of());
+  }
+
+  public static Replay installReplay(final FieldPartyRigSkin skin, final String label, final String sourceSha, final String nativeModelSha, final WeaponIdentity weapon,
+                                    final boolean rootAllowed, final List<UserAnimationCorrections.Candidate> packaged) {
     try {
-      final List<BattleAnimationCorrection> list = loadForBody(RigSchema.forV3(skin), label, sourceSha, nativeModelSha, weapon, rootAllowed);
+      final List<BattleAnimationCorrection> list = loadForBody(RigSchema.forV3(skin), label, sourceSha, nativeModelSha, weapon, rootAllowed, packaged);
       if(list.isEmpty()) {
         return null;
       }
@@ -1683,7 +1689,7 @@ public final class BattleAnimationCorrection {
   /** Opt-in persistent correction install for Dart V2 ({@code -Ddart.battle.animCorrection=<file-or-folder>}). */
   public static Replay installV2Replay(final legend.game.submap.dartfield.DartFieldSkin skin, final String label, final String sourceSha, final String nativeModelSha, final WeaponIdentity weapon, final boolean rootAllowed) {
     try {
-      final List<BattleAnimationCorrection> list = loadForBody(RigSchema.forV2(skin), label, sourceSha, nativeModelSha, weapon, rootAllowed);
+      final List<BattleAnimationCorrection> list = loadForBody(RigSchema.forV2(skin), label, sourceSha, nativeModelSha, weapon, rootAllowed, List.of());
       if(list.isEmpty()) {
         return null;
       }
@@ -1696,15 +1702,42 @@ public final class BattleAnimationCorrection {
     }
   }
 
-  private static List<BattleAnimationCorrection> loadForBody(final RigSchema rig, final String label, final String sourceSha, final String nativeModelSha, final WeaponIdentity weapon, final boolean rootAllowed) throws IOException {
+  private static List<BattleAnimationCorrection> loadForBody(final RigSchema rig, final String label, final String sourceSha, final String nativeModelSha, final WeaponIdentity weapon,
+                                                            final boolean rootAllowed, final List<UserAnimationCorrections.Candidate> packaged) throws IOException {
     final String character = label.toLowerCase(Locale.ROOT);
     final UserAnimationCorrections user = ReleaseRuntime.userCorrections();
-    if(user == null) {
+    if(user == null && packaged.isEmpty()) {
       return loadConfigured(propertyName(label), rig, character, sourceSha, nativeModelSha, weapon, rootAllowed);
     }
 
+    final var byFingerprint = compatibleCandidates(user == null ? List.of() : user.forCharacter(character), rig, character, sourceSha, nativeModelSha, weapon, rootAllowed);
+    final var packageMatches = compatibleCandidates(packaged, rig, character, sourceSha, nativeModelSha, weapon, rootAllowed);
+    packageMatches.forEach((fingerprint, matching) -> {
+      final var shadowed = byFingerprint.put(fingerprint, matching);
+      if(shadowed != null) {
+        shadowed.forEach(c -> c.userCandidate.reportRejected("The selected Dart package supplies this animation correction."));
+      }
+    });
+
+    final List<BattleAnimationCorrection> accepted = new ArrayList<>();
+    for(final List<BattleAnimationCorrection> matching : byFingerprint.values()) {
+      if(matching.size() == 1) {
+        final BattleAnimationCorrection correction = matching.getFirst();
+        correction.userCandidate.reportValidated();
+        accepted.add(correction);
+      } else {
+        for(final BattleAnimationCorrection correction : matching) {
+          correction.userCandidate.reportRejected("Multiple corrections in this source target the same native animation. Keep one correction for this scope and restart. The original animation is kept for this scope.");
+        }
+      }
+    }
+    return List.copyOf(accepted);
+  }
+
+  private static Map<String, List<BattleAnimationCorrection>> compatibleCandidates(final List<UserAnimationCorrections.Candidate> candidates,
+      final RigSchema rig, final String character, final String sourceSha, final String nativeModelSha, final WeaponIdentity weapon, final boolean rootAllowed) {
     final var byFingerprint = new LinkedHashMap<String, List<BattleAnimationCorrection>>();
-    for(final UserAnimationCorrections.Candidate candidate : user.forCharacter(character)) {
+    for(final UserAnimationCorrections.Candidate candidate : candidates) {
       try {
         final BattleAnimationCorrection correction = loadText(candidate.text(), candidate.name(), rig, character, sourceSha, nativeModelSha, weapon, rootAllowed);
         correction.originName = candidate.name();
@@ -1717,19 +1750,7 @@ public final class BattleAnimationCorrection {
       }
     }
 
-    final List<BattleAnimationCorrection> accepted = new ArrayList<>();
-    for(final List<BattleAnimationCorrection> matching : byFingerprint.values()) {
-      if(matching.size() == 1) {
-        final BattleAnimationCorrection correction = matching.getFirst();
-        correction.userCandidate.reportValidated();
-        accepted.add(correction);
-      } else {
-        for(final BattleAnimationCorrection correction : matching) {
-          correction.userCandidate.reportRejected("Multiple corrections target the same native animation. Move conflicting files outside the corrections directory and restart. Production animation is kept for this scope.");
-        }
-      }
-    }
-    return List.copyOf(accepted);
+    return byFingerprint;
   }
 
   private static String userRejectionReason(final String message) {

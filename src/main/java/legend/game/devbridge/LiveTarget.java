@@ -33,6 +33,7 @@ public final class LiveTarget {
   public final boolean hasProp, propRigid;
   final BattleAnimationCorrection.RigSchema rigSchema;
   final BattleAnimationCorrection.WeaponIdentity weapon;
+  final String importedPackageId;
   private final BattleAnimationCorrection.Replay replay;
   private final Supplier<JsonObject> poser;
 
@@ -59,6 +60,12 @@ public final class LiveTarget {
 
   public LiveTarget(final String label, final int charId, final int rigVersion, final String nativeFingerprint, final int nativeParts, final String sourceSha, final String nativeModelSha, final boolean hasProp,
     final boolean propRigid, final BattleAnimationCorrection.RigSchema rigSchema, final BattleAnimationCorrection.WeaponIdentity weapon, final BattleAnimationCorrection.Replay replay, final Supplier<JsonObject> poser) {
+    this(label, charId, rigVersion, nativeFingerprint, nativeParts, sourceSha, nativeModelSha, hasProp, propRigid, rigSchema, weapon, replay, poser, "");
+  }
+
+  public LiveTarget(final String label, final int charId, final int rigVersion, final String nativeFingerprint, final int nativeParts, final String sourceSha, final String nativeModelSha, final boolean hasProp,
+    final boolean propRigid, final BattleAnimationCorrection.RigSchema rigSchema, final BattleAnimationCorrection.WeaponIdentity weapon, final BattleAnimationCorrection.Replay replay, final Supplier<JsonObject> poser,
+    final String importedPackageId) {
     this.label = label;
     this.charId = charId;
     this.rigVersion = rigVersion;
@@ -70,6 +77,7 @@ public final class LiveTarget {
     this.propRigid = propRigid;
     this.rigSchema = rigSchema;
     this.weapon = weapon;
+    this.importedPackageId = importedPackageId;
     this.replay = replay;
     this.poser = poser;
     LivePreview.register(this);
@@ -211,6 +219,15 @@ public final class LiveTarget {
     o.addProperty("rejected_revision", this.rejectedRevision);
     o.addProperty("rejection_code", this.rejectionCode);
     o.addProperty("request_owner", this.submittedLease == null ? "" : this.submittedLease.owner());
+    if(!this.importedPackageId.isBlank()) {
+      final JsonObject identity = new JsonObject();
+      identity.addProperty("package_id", this.importedPackageId);
+      identity.addProperty("source_sha256", this.sourceSha);
+      identity.addProperty("calibration_fingerprint", this.rigSchema.calibrationFingerprint());
+      identity.addProperty("native_model_sha256", this.nativeModelSha);
+      identity.addProperty("correction_version", BattleAnimationCorrection.VERSION);
+      o.add("imported_target", identity);
+    }
     return o;
   }
 

@@ -757,9 +757,20 @@ tasks.register('hdBattleTest', Test) {
     }
   }
   systemProperty 'hdbattle.evidenceDir', file(providers.gradleProperty('hdBattleEvidence').getOrElse('trellis-evidence/skinned/hd-battle-v1')).absolutePath
-  systemProperty 'dart.dev.readOnlyFiles', providers.gradleProperty('readOnlyFiles').getOrElse('MISSING_FILES_PATH')
+  def releasePackage = providers.gradleProperty('hdBattleReleasePackage').orNull
+  if(releasePackage != null) {
+    workingDir = file(providers.gradleProperty('hdBattleReleaseState').get())
+    systemProperty 'hdbattle.releasePackage', file(releasePackage).absolutePath
+    systemProperty 'hdbattle.releaseRetailB64', providers.gradleProperty('hdBattleReleaseRetailB64').get()
+  } else {
+    systemProperty 'dart.dev.readOnlyFiles', providers.gradleProperty('readOnlyFiles').getOrElse('MISSING_FILES_PATH')
+    doFirst { file('files').mkdirs() }
+  }
+  def dartRig = providers.gradleProperty('hdBattleExpectedDartRig').orNull
+  if(dartRig != null) {
+    systemProperty 'hdbattle.expectedDartRig', dartRig
+  }
   outputs.upToDateWhen { false }
-  doFirst { file('files').mkdirs() }
 }
 
 // Pose Lab (test only): field models and their native field poses in an isolated spot of the battle scene, six-angle review, corrections through the live PoseCorrections file.
@@ -1204,10 +1215,280 @@ tasks.register('releaseInfrastructureTest', Test) {
   useJUnitPlatform()
   include '**/ReleaseInfrastructureTest.class'
   include '**/UserAnimationCorrectionsTest.class'
+  include '**/ImportedFieldPackageTest.class'
+  include '**/TextureBuilderLifetimeTest.class'
   ['m32b.package', 'm32b.state', 'm32b.retail', 'm32b.java', 'm32b.development', 'm32b.runtimeLock'].each { key ->
     systemProperty key, System.getProperty(key, '')
   }
   testLogging { events 'passed', 'skipped', 'failed'; showStandardStreams = true }
+}
+
+tasks.register('hdFieldTest', Test) {
+  dependsOn 'trellisTestResources'
+  testClassesDirs = sourceSets.test.output.classesDirs
+  classpath = sourceSets.test.runtimeClasspath
+  useJUnitPlatform()
+  include '**/DartFieldReplacementTest.class'
+  maxHeapSize = '3g'
+  jvmArgs '--add-opens=java.base/java.util=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED', '--enable-native-access=ALL-UNNAMED'
+  doFirst {
+    ['JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS', '_JAVA_OPTIONS'].each { environment.remove(it) }
+  }
+  def releaseState = providers.gradleProperty('hdFieldReleaseState').orNull
+  if(releaseState != null) {
+    workingDir = file(releaseState)
+  }
+  ['hdFieldReleasePackage': 'hdfield.releasePackage',
+   'hdFieldReleaseRetailB64': 'hdfield.releaseRetailB64',
+   'hdFieldScenario': 'hdfield.scenario',
+   'hdFieldNative': 'hdfield.expectNative'].each { gradleKey, sysKey ->
+    def v = providers.gradleProperty(gradleKey).orNull
+    if(v != null) systemProperty sysKey, v
+  }
+  systemProperty 'hdfield.evidenceDir', file(providers.gradleProperty('hdFieldEvidence').getOrElse('trellis-evidence/post-beta/hd-field-v1')).absolutePath
+  testLogging { events 'passed', 'skipped', 'failed'; showStandardStreams = true }
+  outputs.upToDateWhen { false }
+}
+
+tasks.register('verifySharedContracts') {
+  group = 'verification'
+  description = 'Verifies all ten shared Engine-Studio contract files match the pinned manifest and optional peer checkout.'
+  doLast {
+    def manifestFile = file('tools/contracts/shared-contracts-v1.json')
+    if(!manifestFile.isFile()) {
+      throw new GradleException("Missing shared contracts manifest: ${manifestFile}")
+    }
+    def manifest = new groovy.json.JsonSlurper().parse(manifestFile)
+    if(manifest.version != 1 || !manifest.files || manifest.files.size() != 10) {
+      throw new GradleException('Invalid shared contracts manifest: expected version 1 with 10 files.')
+    }
+    def lfSha256 = { File f ->
+      if(!f.isFile()) {
+        throw new GradleException("Missing shared contract file: ${f}")
+      }
+      byte[] raw = java.nio.file.Files.readAllBytes(f.toPath())
+      def digest = java.security.MessageDigest.getInstance('SHA-256')
+      def buf = new ByteArrayOutputStream(raw.length)
+      for(byte b : raw) {
+        if(b != 13) buf.write(b)
+      }
+      return java.util.HexFormat.of().formatHex(digest.digest(buf.toByteArray()))
+    }
+    def peerDirProp = providers.gradleProperty('contractPeerDir').orNull
+    def peerRoot = peerDirProp ? file(peerDirProp) : null
+    if(peerRoot != null && !peerRoot.isDirectory()) {
+      throw new GradleException("contractPeerDir does not exist: ${peerRoot}")
+    }
+    manifest.files.each { entry ->
+      def localFile = projectDir.toPath().resolve(entry.path).normalize().toFile()
+      def actual = lfSha256(localFile)
+      if(actual != entry.sha256) {
+        throw new GradleException("Shared contract drift in ${projectDir} for ${entry.path}: expected ${entry.sha256}, actual ${actual}")
+      }
+      if(peerRoot != null) {
+        def peerFile = peerRoot.toPath().resolve(entry.path).normalize().toFile()
+        def peerActual = lfSha256(peerFile)
+        if(peerActual != entry.sha256) {
+          throw new GradleException("Peer contract mismatch in ${peerRoot} for ${entry.path}: expected ${entry.sha256}, actual ${peerActual}")
+        }
+      }
+    }
+    logger.lifecycle("SHARED_CONTRACTS_VERIFIED=${manifest.files.size()}/10")
+  }
+}
+
+tasks.register('generateDependencyInventory') {
+  group = 'verification'
+  description = 'Generates deterministic CycloneDX 1.5 dependency inventory for the Engine runtime classpath.'
+  doLast {
+    def platformTag = "${operatingSystem.familyName}-${architecture}"
+    def sha256Hex = { File f ->
+      def md = java.security.MessageDigest.getInstance('SHA-256')
+      f.withInputStream { stream ->
+        new java.security.DigestInputStream(stream, md).transferTo(OutputStream.nullOutputStream())
+      }
+      java.util.HexFormat.of().formatHex(md.digest())
+    }
+    def artifacts = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts
+      .findAll { it.file != null && it.file.isFile() }
+      .sort { a, b ->
+        def ka = "${a.moduleVersion.id.group}:${a.moduleVersion.id.name}:${a.moduleVersion.id.version}:${a.classifier ?: ''}:${a.file.name}"
+        def kb = "${b.moduleVersion.id.group}:${b.moduleVersion.id.name}:${b.moduleVersion.id.version}:${b.classifier ?: ''}:${b.file.name}"
+        ka <=> kb
+      }
+    def components = artifacts.collect { art ->
+      def id = art.moduleVersion.id
+      def clf = art.classifier ?: ''
+      def purl = "pkg:maven/${id.group}/${id.name}@${id.version}" + (clf ? "?classifier=${clf}" : '')
+      def ref = clf ? "${id.group}:${id.name}:${id.version}:${clf}" : "${id.group}:${id.name}:${id.version}"
+      [
+        'bom-ref': ref,
+        group: id.group,
+        hashes: [[alg: 'SHA-256', content: sha256Hex(art.file)]],
+        name: id.name,
+        properties: [
+          [name: 'artifactFile', value: art.file.name],
+          [name: 'bytes', value: String.valueOf(art.file.length())],
+          [name: 'targetPlatform', value: platformTag]
+        ],
+        purl: purl,
+        type: 'library',
+        version: id.version
+      ]
+    }
+    def bom = [
+      bomFormat: 'CycloneDX',
+      components: components,
+      metadata: [
+        component: [
+          group: project.group.toString(),
+          name: 'severed-chains-hd-engine-runtime',
+          properties: [[name: 'targetPlatform', value: platformTag]],
+          type: 'application',
+          version: project.version.toString()
+        ]
+      ],
+      specVersion: '1.5',
+      version: 1
+    ]
+    def outFile = file('tools/dependencies/engine-runtime-sbom-v1.cdx.json')
+    outFile.parentFile.mkdirs()
+    outFile.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(bom)).replace('\r\n', '\n') + '\n', 'UTF-8')
+    logger.lifecycle("ENGINE_SBOM_GENERATED components=${components.size()} path=${outFile}")
+  }
+}
+
+tasks.register('generatePackagedPlayerInventory') {
+  group = 'verification'
+  description = 'Generates deterministic CycloneDX 1.5 dependency inventory directly from an actual packaged Player runtime directory verified against runtime-lock.json.'
+  doLast {
+    def runtimeDirProp = providers.gradleProperty('playerRuntimeDir').orNull
+    if(!runtimeDirProp) {
+      throw new GradleException('Specify -PplayerRuntimeDir=<path-to-packaged-player-runtime> pointing to a directory with runtime-lock.json.')
+    }
+    def runtimeDir = file(runtimeDirProp).canonicalFile
+    def lockFile = new File(runtimeDir, 'runtime-lock.json')
+    if(!lockFile.isFile()) {
+      throw new GradleException("Missing runtime-lock.json in ${runtimeDir}")
+    }
+    def sha256Hex = { File f ->
+      def md = java.security.MessageDigest.getInstance('SHA-256')
+      f.withInputStream { stream ->
+        new java.security.DigestInputStream(stream, md).transferTo(OutputStream.nullOutputStream())
+      }
+      java.util.HexFormat.of().formatHex(md.digest())
+    }
+    def lockSha256 = sha256Hex(lockFile)
+    def lock = new groovy.json.JsonSlurper().parse(lockFile)
+    def platformTag = lock.arch ?: "${operatingSystem.familyName}-${architecture}"
+    def sourceCheckpoint = providers.gradleProperty('playerSourceCheckpoint').getOrElse('52a5c4ccb0aa5b58f6ce1e106a730c076d736ce1')
+
+    def runtimeMetaByFile = [:]
+    configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts.each { art ->
+      if(art.file != null) {
+        runtimeMetaByFile[art.file.name] = [
+          group: art.moduleVersion.id.group,
+          name: art.moduleVersion.id.name,
+          version: art.moduleVersion.id.version,
+          classifier: art.classifier ?: ''
+        ]
+      }
+    }
+
+    def components = lock.classpath.collect { entry ->
+      def actualFile = new File(runtimeDir, entry.path as String)
+      if(!actualFile.isFile()) {
+        throw new GradleException("Missing packaged Player artifact: ${actualFile}")
+      }
+      if(actualFile.length() != (entry.bytes as long)) {
+        throw new GradleException("Size mismatch for ${entry.path}: lock=${entry.bytes}, actual=${actualFile.length()}")
+      }
+      def actualSha = sha256Hex(actualFile)
+      if(actualSha != (entry.sha256 as String)) {
+        throw new GradleException("SHA-256 mismatch for ${entry.path}: lock=${entry.sha256}, actual=${actualSha}")
+      }
+      if(entry.role == 'engine') {
+        return [
+          'bom-ref': "org.legendofdragoon:lod-game:${entry.component}",
+          group: project.group.toString(),
+          hashes: [[alg: 'SHA-256', content: actualSha]],
+          name: 'lod-game',
+          properties: [
+            [name: 'artifactFile', value: entry.file],
+            [name: 'binaryProvenance', value: entry.component],
+            [name: 'bytes', value: String.valueOf(actualFile.length())],
+            [name: 'lockPath', value: entry.path],
+            [name: 'sourceCheckpoint', value: sourceCheckpoint],
+            [name: 'targetPlatform', value: platformTag]
+          ],
+          type: 'application',
+          version: entry.component
+        ]
+      }
+      def meta = runtimeMetaByFile[entry.file]
+      def parts = (entry.component as String).split(':')
+      def grp = meta ? meta.group : parts[0]
+      def nam = meta ? meta.name : parts[1]
+      def ver = meta ? meta.version : parts[2]
+      def clf = meta ? meta.classifier : ''
+      def purl = "pkg:maven/${grp}/${nam}@${ver}" + (clf ? "?classifier=${clf}" : '')
+      def ref = clf ? "${grp}:${nam}:${ver}:${clf}" : "${grp}:${nam}:${ver}"
+      [
+        'bom-ref': ref,
+        group: grp,
+        hashes: [[alg: 'SHA-256', content: actualSha]],
+        name: nam,
+        properties: [
+          [name: 'artifactFile', value: entry.file],
+          [name: 'bytes', value: String.valueOf(actualFile.length())],
+          [name: 'lockPath', value: entry.path],
+          [name: 'targetPlatform', value: platformTag]
+        ],
+        purl: purl,
+        type: 'library',
+        version: ver
+      ]
+    }.sort { a, b ->
+      def ka = "${a['bom-ref']}:${a.properties.find { it.name == 'artifactFile' }?.value ?: ''}"
+      def kb = "${b['bom-ref']}:${b.properties.find { it.name == 'artifactFile' }?.value ?: ''}"
+      ka <=> kb
+    }
+
+    def bom = [
+      bomFormat: 'CycloneDX',
+      components: components,
+      metadata: [
+        component: [
+          group: project.group.toString(),
+          name: 'severed-chains-hd-player-packaged-distribution',
+          properties: [
+            [name: 'externalLauncher', value: 'Launch-HDRelease.ps1 (PowerShell 5.1, outside runtime-lock.json)'],
+            [name: 'externalRuntime', value: "Java ${lock.java_feature} (external read-only JDK)"],
+            [name: 'runtimeLockSchema', value: lock.schema],
+            [name: 'runtimeLockSha256', value: lockSha256],
+            [name: 'sourceCheckpoint', value: sourceCheckpoint],
+            [name: 'targetPlatform', value: platformTag]
+          ],
+          type: 'application',
+          version: project.version.toString()
+        ]
+      ],
+      specVersion: '1.5',
+      version: 1
+    ]
+    def outFile = file('tools/dependencies/player-packaged-sbom-v1.cdx.json')
+    outFile.parentFile.mkdirs()
+    outFile.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(bom)).replace('\r\n', '\n') + '\n', 'UTF-8')
+    logger.lifecycle("PLAYER_PACKAGED_SBOM_GENERATED components=${components.size()} lockSha256=${lockSha256} path=${outFile}")
+  }
+}
+
+tasks.withType(Test).configureEach {
+  systemProperty 'joml.nounsafe', 'true'
+}
+
+tasks.withType(JavaExec).configureEach {
+  systemProperty 'joml.nounsafe', 'true'
 }
 
 // Phase 11A: read-only development bridge (protocol, authentication, lifecycle, snapshots). No game launch.
@@ -1248,6 +1529,7 @@ tasks.register('battleCorrectionLoaderTest', Test) {
   include '**/BattleAnimationTimingTest.class'
   include '**/BattleRigidWeaponGenericTest.class'
   include '**/ExportProductionPreviewTest.class'
+  include '**/ExportProductionPreviewGuardTest.class'
   include '**/BattleVisualRootReplayTest.class'
   include '**/SpearUpDemoFixtureTest.class'
   testLogging { events 'passed', 'skipped', 'failed'; showStandardStreams = true }

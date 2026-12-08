@@ -1,45 +1,74 @@
-# Dart Remaster HD Beta · Private Windows qualification candidate
+# HD Pose Studio v0.3-beta companion game runtime
 
-This is an unofficial, noncommercial modification for Severed Chains. Keep this candidate and its corresponding source review archive private.
+This Windows x64 package is the game that HD Pose Studio v0.3 works with. It plays the packages and corrections you
+make in Studio. It is separate from the LOD HD Player and never changes it.
 
-## What you need
+## Limits of this beta
 
-- Windows x64, [PowerShell 7 x64](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows), and a Windows x64 Java 25 installation. None is bundled. Ordinary setup uses a folder you can write to without elevation.
-- Your original NTSC-U game media, or an existing qualified extracted version-5 `files` folder. Fresh setup takes four raw 2352-byte-sector BIN images, one per disc. It reads the images in place and creates a separate local extraction. Keep the original installation and discs outside the new install folder.
-- The official [Severed Chains 3.0.0 Windows x64 ZIP](https://github.com/Legend-of-Dragoon-Modding/Severed-Chains/releases/tag/release-3.0.0) supplies the required `gfx/intro.mp4` and `patches/replacements/chester.tim`. Unpack that ZIP in its own folder and give setup that folder as `-LocalSupport`, or select it when prompted. Setup verifies and copies both files by their expected relative paths. Keep the HD installation and any new native extraction outside the support folder.
+- Replacement packages are for **Dart only**.
+- Studio does not find a running game by itself; connect it by hand (see "Use with Studio").
+- A packaged end-to-end run covered one Dart field form, with no battle, live preview editing or visual assessment.
+  Battle gameplay was not rerun. See the release notes for the full list.
 
-## Setup and play
+## You need
 
-Extract the candidate into a download folder separate from the install folder. Run `Setup.cmd`, then `Play HD.cmd` or `Play Native.cmd`. The default install directory is per-user under `%LOCALAPPDATA%`. Use the same `-InstallRoot` with every command if you select a different folder. Retain the download or the archive for repairs. Each play verifies the full native profile before enabling the game. `Play Native.cmd` uses zero HD properties.
+- Windows x64 and a Java 25 installation.
+- Your own extracted NTSC-U `files` folder, or your four original disc images.
+- The extracted official Severed Chains 3.0.0 Windows x64 folder (two support files are copied from it).
+- For HD: an installed **LOD HD Player v0.1.0-beta**. See below. Without it you can still play Native.
 
-To stream the objects from the ZIP, extract only the command files and `Release-Manager.ps1` to the download folder, then pass the full archive path to `Setup.cmd -Archive <path>` or to the PowerShell manager. Keep source and output roots disjoint.
+## HD needs Player v0.1.0-beta, not a later version
 
-For fresh extraction, use PowerShell 7 from the download folder. Change the example paths to your own. Quote paths that contain spaces.
+The companion reads HD character assets from your installed Player and accepts only the **v0.1.0-beta** files.
+Player v0.1.1-beta and v0.1.2-beta use different asset files, so Setup refuses them. This is expected: keep the
+newer Player for playing, and install v0.1.0-beta as well for the companion.
 
-```powershell
-.\Release-Manager.ps1 -Action Setup -JavaHome 'D:\Java\jdk25' `
-  -LocalSupport 'D:\Local Severed Chains' -NativeDestination 'D:\Dart Retail Data' `
-  -DiscImages @('D:\Discs\disc1.bin','D:\Discs\disc2.bin','D:\Discs\disc3.bin','D:\Discs\disc4.bin')
+1. Download `M3-4B2_FINAL_PLAYER_CANDIDATE.zip` from
+   <https://github.com/LOD-HD-Remaster/Severed-Chains-HD/releases/tag/v0.1.0-beta>.
+2. Install it by its own README. That installer needs **PowerShell 7**.
+3. By default it installs to `%LOCALAPPDATA%\Dart Remaster HD M3-2C`, separate from a newer Player.
+4. When the companion's Setup asks, give it that installation's `runtime` folder. Type your real folder in place of
+   `%LOCALAPPDATA%`: `%LOCALAPPDATA%\Dart Remaster HD M3-2C\runtime`.
+
+The HD assets stay in that folder. Keep it installed while you use the companion.
+
+## Install
+
+Unzip into a temporary folder and run `Setup.cmd`. It installs to `%LOCALAPPDATA%\LOD HD Studio Companion`.
+Keep the unzipped folder: the commands below are in it.
+
+| Command | Does |
+|---|---|
+| `Play HD.cmd` | Plays with HD assets, your active replacement packages and corrections |
+| `Play Native.cmd` | Plays the original models |
+| `Live Game.cmd` | Same as Play HD, with the local-only bridge that Studio connects to |
+| `Repair or Verify.cmd` | Checks the installed files |
+| `Uninstall.cmd` | Removes installed files and keeps your saves, packages and corrections |
+
+To restore missing files run `Setup.cmd` again. A file you changed is never overwritten; move it aside first.
+
+## Use with Studio
+
+In Studio's Package tab choose the `state` folder of this installation
+(`%LOCALAPPDATA%\LOD HD Studio Companion\state`) when you activate a package.
+
+Before you export corrections, choose **File → Set Game Corrections Folder…** in Studio and select a `corrections`
+folder inside that `state` folder (create it if needed). Otherwise the Package list stays empty.
+
+To connect Studio to a running game, start `Live Game.cmd`. In Studio set View to **Advanced**, open the **Live Game**
+tab and expand **Live Game diagnostics**. Paste this into the **Session file (optional)** box, press Enter, then choose
+**Connect** (the downloaded Studio does not find the game by itself):
+
+```
+%LOCALAPPDATA%\LOD HD Studio Companion\state\.launch\live-session.json
 ```
 
-Fresh extraction requires at least 5 GiB free at the destination volume after allowing for the package and hydrated files. Budget about 7.3 GiB if the HD ZIP, installation and fresh extraction share a volume and you stream the objects from the ZIP. Existing-data intake needs the ZIP and approximately 2 GiB for hydration. Keep extra space for external prerequisites, player data and logs. Use shorter absolute paths if Windows rejects the selected locations.
+Type your real folder in place of `%LOCALAPPDATA%`. The bridge listens on this computer only. Keep the session file
+private.
 
-## Use a battle animation correction
+Saves are separate from your Player. Copy one across with the command below. Write the destination with a forward
+slash; a backslash is refused.
 
-1. Download a compatible `.animcorr.json` or export one from HD Pose Studio.
-2. Create `state/corrections` inside your install folder and place the file there. You can also use a single character subfolder, such as `state/corrections/albert`. The folder supports up to 512 correction files of up to 1 MiB each.
-3. Run `Play HD.cmd`. The launcher reports how many files it discovered. The game logs whether a correction passed validation when its HD battle body loads and whether the matching animation applied it.
-
-Restart Play HD after adding, replacing or moving corrections. The game matches corrections by character, calibrated HD body and decoded native animation. Additions that share the same native animation share its correction. When two compatible files target the same animation, the game uses the production animation for that scope. Move the extra file outside `state/corrections` and restart. Other compatible corrections can still apply.
-
-To disable all user corrections, close the game and rename `state/corrections` to `state/corrections.disabled` (or create an empty file named `state/corrections.disabled` beside `state/corrections`), then restart Play HD. Rename the folder back (or remove the empty marker file) and restart to re-enable them. Play Native ignores user corrections.
-
-## Verify, repair and remove
-
-`Repair or Verify.cmd` verifies the active installation and the native-data profile without starting gameplay. For repair, run the manager with `-Action Repair` and the original archive or the extracted download. Repair restores missing managed files. If it reports a changed file, move that file aside yourself before retrying. The installer preserves modified or unknown files. If setup is interrupted, rerun Setup against the same install folder and media. Failed fresh extractions stay in the displayed scratch directory for diagnosis. Choose a new native destination for a subsequent fresh setup.
-
-`Uninstall.cmd` removes only unchanged files recorded as owned by the installer. Saves, configuration, mods, user corrections, modified files, logs, external extracted data, Java and original media remain available. The local control folder may remain for recovery. For a new release installed alongside an older one, copy compatible corrections into the new installation's `state/corrections` directory.
-
-Copy saves explicitly using `-Action ImportSave` or `-Action ExportSave`. For import, give `-SaveSource` a full path to an external `.dsav` and `-SaveDestination` a relative campaign path such as `My Campaign/start.dsav`. For export, pass that relative path as `-SaveSource` and a new full `.dsav` path as `-SaveDestination`. Existing destinations are preserved.
-
-Diagnostics stay local. Report the release ID, scenario and steps to the HD project maintainer after reviewing your logs for private information. Read `runtime/notices` in the installed files for upstream license and attribution texts and the embedded third-party notices collected from the runtime dependencies.
+```powershell
+.\Release-Manager.ps1 -Action ImportSave -SaveSource "C:\path\to\save.dsav" -SaveDestination "My Campaign/save.dsav"
+```

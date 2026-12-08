@@ -2,6 +2,7 @@ package legend.game.combat.hd;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import legend.game.tmd.TmdObjTable1c;
 import legend.game.types.Model124;
 import org.joml.Vector3f;
 
@@ -14,7 +15,7 @@ import java.util.HexFormat;
 import java.util.Set;
 
 /** Shared payload verification for the battle HD replacements. */
-final class HdBattleFiles {
+public final class HdBattleFiles {
   static final String BASELINE = "affcef0cba71819515fdf05521c1fedb1d7a92f0";
 
   private HdBattleFiles() { }
@@ -49,19 +50,31 @@ final class HdBattleFiles {
   }
 
   /** SHA-256 over the decoded vertex arrays of every native part; the payload must have been fitted to exactly this model. */
-  static String fingerprint(final Model124 model) throws Exception {
+  public static String fingerprint(final Model124 model) throws Exception {
     final MessageDigest h = MessageDigest.getInstance("SHA-256");
     for(final var part : model.modelParts_00) {
-      final var v = part.tmd_08.vert_top_00;
-      final StringBuilder sb = new StringBuilder();
-      for(int i = 0; i < v.length; i++) {
-        if(i != 0) {
-          sb.append(';');
-        }
-        sb.append((int)v[i].get(0)).append(',').append((int)v[i].get(1)).append(',').append((int)v[i].get(2));
-      }
-      h.update(sb.append('|').toString().getBytes(StandardCharsets.US_ASCII));
+      updatePartVertices(h, part.tmd_08.vert_top_00);
     }
     return HexFormat.of().formatHex(h.digest());
+  }
+
+  /** SHA-256 over the decoded vertex arrays of every native TMD object table. */
+  public static String fingerprint(final TmdObjTable1c[] tables) throws Exception {
+    final MessageDigest h = MessageDigest.getInstance("SHA-256");
+    for(final var table : tables) {
+      updatePartVertices(h, table.vert_top_00);
+    }
+    return HexFormat.of().formatHex(h.digest());
+  }
+
+  private static void updatePartVertices(final MessageDigest h, final org.joml.Vector3f[] v) {
+    final StringBuilder sb = new StringBuilder();
+    for(int i = 0; i < v.length; i++) {
+      if(i != 0) {
+        sb.append(';');
+      }
+      sb.append((int)v[i].get(0)).append(',').append((int)v[i].get(1)).append(',').append((int)v[i].get(2));
+    }
+    h.update(sb.append('|').toString().getBytes(StandardCharsets.US_ASCII));
   }
 }

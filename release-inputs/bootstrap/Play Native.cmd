@@ -1,5 +1,8 @@
 @echo off
-where pwsh.exe >nul 2>nul
-if errorlevel 1 (echo Install Windows x64 PowerShell 7 and reopen this command. & pause & exit /b 2)
-pwsh.exe -NoProfile -File "%~dp0Release-Manager.ps1" -Action PlayNative %*
-if errorlevel 1 (pause & exit /b 2)
+setlocal
+set "PS51=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
+if defined PROCESSOR_ARCHITEW6432 set "PS51=%SystemRoot%\SysNative\WindowsPowerShell\v1.0\powershell.exe"
+"%PS51%" -NoProfile -ExecutionPolicy Bypass -File "%~dp0Release-Manager.ps1" -Action PlayNative %*
+set "PLAYER_EXIT=%ERRORLEVEL%"
+if not "%PLAYER_EXIT%"=="0" pause
+exit /b %PLAYER_EXIT%

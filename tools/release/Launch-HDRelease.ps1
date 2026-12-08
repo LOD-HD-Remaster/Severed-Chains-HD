@@ -1,4 +1,4 @@
-#requires -Version 7.0
+#requires -Version 5.1
 [CmdletBinding(DefaultParameterSetName='Play')]
 param(
   [Parameter(Mandatory)][string]$JavaHome,
@@ -7,10 +7,13 @@ param(
   [Parameter(Mandatory, ParameterSetName='Play')][string]$RetailFiles,
   [Parameter(ParameterSetName='Play')][switch]$Native,
   [Parameter(ParameterSetName='Play')][switch]$VerifyOnly,
+  # HD assets of a separately installed Player runtime. The classpath still comes from this folder.
+  [Parameter(ParameterSetName='Play')][string]$HdAssets,
   [Parameter(Mandatory, ParameterSetName='Extract')][string]$ExtractionRoot,
   [Parameter(Mandatory, ParameterSetName='Extract')][ValidateCount(4,4)][string[]]$DiscImages
 )
 $ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression
 
 function Get-OrdinaryPath([string]$InputPath, [bool]$Directory) {
   if ($InputPath -match '[\x00-\x1f]' -or ($InputPath -split '[\\/]') -contains '..') {
@@ -37,7 +40,9 @@ function Assert-Disjoint([string]$Left, [string]$Right) {
 function Get-Classpath([string]$Root) {
   $lockPath = Get-OrdinaryPath (Join-Path $Root 'runtime-lock.json') $false
   $encoded = [IO.File]::ReadAllBytes($lockPath)
-  $actual = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($encoded)).ToLowerInvariant()
+  $sha = [Security.Cryptography.SHA256]::Create()
+  try { $actual = [BitConverter]::ToString($sha.ComputeHash($encoded)).Replace('-','').ToLowerInvariant() }
+  finally { $sha.Dispose() }
   if ($actual -cne $TrustedRuntimeLockSha256) { throw 'Untrusted runtime-lock.json. Use Repair or restore the original release media.' }
   $lock = [Text.Encoding]::UTF8.GetString($encoded) | ConvertFrom-Json
   if ($lock.schema -cne 'sc-hd-m3-2b-runtime-lock-v1' -or $lock.arch -cne 'windows-x64' -or $lock.java_feature -ne 25) {
@@ -51,7 +56,13 @@ function Get-Classpath([string]$Root) {
       throw "Invalid classpath member in runtime lock: $($entry.path)"
     }
     $path = Get-OrdinaryPath (Join-Path $Root $entry.path) $false
-    if ((Get-Item -LiteralPath $path).Length -ne $entry.bytes -or (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ine $entry.sha256) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+      $stream = [IO.File]::OpenRead($path)
+      try { $actual = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','') }
+      finally { $stream.Dispose() }
+    } finally { $sha.Dispose() }
+    if ((Get-Item -LiteralPath $path).Length -ne $entry.bytes -or $actual -ine $entry.sha256) {
       throw "Restore the approved release JAR: $path"
     }
     [Uri]::new($path).AbsoluteUri
@@ -75,7 +86,7 @@ function Write-ClasspathJar([string]$Path, [string[]]$Urls) {
     $zip = [IO.Compression.ZipArchive]::new($file, [IO.Compression.ZipArchiveMode]::Create, $true)
     try {
       $stream = $zip.CreateEntry('META-INF/MANIFEST.MF').Open()
-      try { $stream.Write($manifest) } finally { $stream.Dispose() }
+      try { $stream.Write($manifest, 0, $manifest.Length) } finally { $stream.Dispose() }
     } finally { $zip.Dispose() }
   } finally { $file.Dispose() }
 }
@@ -90,7 +101,10 @@ function Encode-Path([string]$Value) {
 }
 
 try {
-  if (!$IsWindows -or ![Environment]::Is64BitProcess) { throw 'Use a Windows x64 PowerShell 7 process.' }
+  if ([Environment]::OSVersion.Platform -ne 'Win32NT' -or
+      [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64' -or ![Environment]::Is64BitProcess) {
+    throw 'Use 64-bit Windows PowerShell on Windows x64.'
+  }
   $root = Get-OrdinaryPath $PSScriptRoot $true
   $stateRoot = Get-OrdinaryPath $State $true
   $javaRoot = Get-OrdinaryPath $JavaHome $true
@@ -111,6 +125,12 @@ try {
     $sourceRoot = [IO.Path]::GetDirectoryName($filesRoot)
     Assert-Disjoint $root $sourceRoot
     Assert-Disjoint $stateRoot $sourceRoot
+    $payloadRoot = $root
+    if ($HdAssets) {
+      $payloadRoot = Get-OrdinaryPath $HdAssets $true
+      Assert-Disjoint $payloadRoot $stateRoot
+      Assert-Disjoint $payloadRoot $sourceRoot
+    }
   }
   $java = Get-OrdinaryPath (Join-Path $javaRoot 'bin/java.exe') $false
   $javaRelease = Get-OrdinaryPath (Join-Path $javaRoot 'release') $false
@@ -131,8 +151,22 @@ try {
   $lockPath = Join-Path $scratch 'session.lock'
   if (Test-Path -LiteralPath $lockPath) { [void](Get-OrdinaryPath $lockPath $false) }
   $session = [IO.File]::Open($lockPath, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+  $externalTemp = $null
   try {
     $temp = Join-Path $scratch 'tmp'
+    $javaTemp = '.launch/tmp'
+    if ($temp -match '[^\x20-\x7e]') {
+      # JNA and LWJGL can fail to load DLLs extracted to paths outside the Windows code page.
+      $parent = Get-OrdinaryPath ([IO.Path]::GetTempPath()) $true
+      if ($parent -match '[^\x20-\x7e]') {
+        throw 'Set TEMP to a writable folder with an ASCII path before launching from this installation.'
+      }
+      Assert-Disjoint $parent $root
+      Assert-Disjoint $parent $stateRoot
+      $externalTemp = Join-Path $parent ('lod-hd-' + [Guid]::NewGuid().ToString('N'))
+      $temp = $externalTemp
+      $javaTemp = $externalTemp
+    }
     if (!(Test-Path -LiteralPath $temp)) { [void][IO.Directory]::CreateDirectory($temp) }
     $temp = Get-OrdinaryPath $temp $true
     $nonce = [Guid]::NewGuid().ToString('N')
@@ -147,29 +181,31 @@ try {
         '--add-opens=java.base/java.util=ALL-UNNAMED',
         '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED',
         '--enable-native-access=ALL-UNNAMED',
-        '-Xmx3g', '-Djava.io.tmpdir=.launch/tmp',
+        '-Djoml.nounsafe=true',
+        '-Xmx3g', "-Djava.io.tmpdir=$javaTemp",
         '-cp', $classpath
       )
       if ($extract) {
         $arguments += @('legend.game.release.ReleaseExtraction', (Encode-Path $working))
         $arguments += @($discs | ForEach-Object { Encode-Path $_ })
       } else {
-        $arguments += @('legend.game.release.ReleaseRuntime', (Encode-Path $root), (Encode-Path $stateRoot), (Encode-Path $filesRoot), $mode)
+        $arguments += @('legend.game.release.ReleaseRuntime', (Encode-Path $payloadRoot), (Encode-Path $stateRoot), (Encode-Path $filesRoot), $mode)
         if ($VerifyOnly) { $arguments += '--verify-only' }
       }
       $argstream = [IO.File]::Open($argfilePath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
       try {
         $encoded = [Text.Encoding]::ASCII.GetBytes((($arguments | ForEach-Object { Protect-Arg $_ }) -join "`n") + "`n")
-        $argstream.Write($encoded)
+        $argstream.Write($encoded, 0, $encoded.Length)
       } finally { $argstream.Dispose() }
 
       $start = [Diagnostics.ProcessStartInfo]::new($java)
       $start.UseShellExecute = $false
       $start.WorkingDirectory = $working
-      foreach ($key in 'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS', 'CLASSPATH') { [void]$start.Environment.Remove($key) }
-      $start.Environment['TEMP'] = $temp
-      $start.Environment['TMP'] = $temp
-      $start.ArgumentList.Add('@' + $argfile)
+      foreach ($key in 'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS', 'CLASSPATH') { $start.EnvironmentVariables.Remove($key) }
+      $start.EnvironmentVariables['TEMP'] = $temp
+      $start.EnvironmentVariables['TMP'] = $temp
+      # The only process argument is a relative, ASCII filename generated above.
+      $start.Arguments = '@' + $argfile
       $process = [Diagnostics.Process]::Start($start)
       try { $process.WaitForExit(); $exitCode = $process.ExitCode } finally { $process.Dispose() }
       if ($exitCode -ne 0) { throw "Java exited $exitCode. Review the preflight message or debug.log in $working." }
@@ -177,7 +213,16 @@ try {
       if ([IO.File]::Exists($argfilePath)) { [IO.File]::Delete($argfilePath) }
       if ([IO.File]::Exists($classpathPath)) { [IO.File]::Delete($classpathPath) }
     }
-  } finally { $session.Dispose() }
+  } finally {
+    try {
+      if ($externalTemp -and [IO.Directory]::Exists($externalTemp)) {
+        $cleanup = Get-OrdinaryPath $externalTemp $true
+        if ([IO.Path]::GetDirectoryName($cleanup) -ieq $parent -and [IO.Path]::GetFileName($cleanup) -match '^lod-hd-[0-9a-f]{32}$') {
+          Remove-Item -LiteralPath $cleanup -Recurse -Force
+        }
+      }
+    } finally { $session.Dispose() }
+  }
 } catch {
   [Console]::Error.WriteLine("Dart Remaster HD Beta launcher failure: $($_.Exception.Message)")
   exit 2

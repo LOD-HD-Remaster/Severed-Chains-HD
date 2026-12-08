@@ -5,6 +5,8 @@ import legend.core.gpu.Rect4i;
 import legend.core.gte.MV;
 import legend.core.renderer.*;
 import legend.game.combat.trellis.TrellisMeshData;
+import legend.game.release.ReleaseRuntime;
+import legend.game.release.UserAnimationCorrections;
 import legend.game.submap.fieldparty.BattleAnimationCorrection;
 import legend.game.submap.fieldparty.FieldPartyRigSkin;
 import org.apache.logging.log4j.LogManager;
@@ -20,6 +22,7 @@ import org.joml.Vector3f;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 
 import static legend.core.GameEngine.RENDERER;
@@ -94,6 +97,8 @@ final class RigBattleHdModel implements HdBattleBody {
   private final int charId;
   /** Capture metadata (default off): body label and the identity of the production anatomy corrections payload ("none" without one). */
   private final String label, correctionsIdentity;
+  private final String importedPackageId;
+  private boolean reportedImportedDraw;
   private Keyframe0c[][] capturedKeys;
   private String capturedClipFingerprint = "";
 
@@ -120,11 +125,17 @@ final class RigBattleHdModel implements HdBattleBody {
 
   RigBattleHdModel(final Path body, final Path spearDir, final String label, final String sourceSha, final int nativeParts, final int charId, final int propPart, final int rightHandPart, final int leftHandPart,
     final boolean fists) throws Exception {
+    this(body, spearDir, label, sourceSha, nativeParts, charId, propPart, rightHandPart, leftHandPart, fists, "", List.of());
+  }
+
+  RigBattleHdModel(final Path body, final Path spearDir, final String label, final String sourceSha, final int nativeParts, final int charId, final int propPart, final int rightHandPart, final int leftHandPart,
+    final boolean fists, final String importedPackageId, final List<UserAnimationCorrections.Candidate> packaged) throws Exception {
     this.nativeParts = nativeParts;
     this.propPart = propPart;
     this.nativeHandPart = new int[] {rightHandPart, leftHandPart};
     this.fists = fists;
     this.charId = charId;
+    this.importedPackageId = importedPackageId;
     final var manifest = JsonParser.parseString(Files.readString(body.resolve("manifest.json"))).getAsJsonObject();
     HdBattleFiles.verify(body, manifest, Set.of("mesh.trls", "basecolor.png", "native-weights.bin", "bind.json"));
     if(!sourceSha.equals(manifest.get("source_sha256").getAsString())) {
@@ -158,7 +169,8 @@ final class RigBattleHdModel implements HdBattleBody {
       }
       this.edges = list.stream().mapToInt(Integer::intValue).toArray();
     }
-    for(int side = 0; side < 2; side++) {
+    // Native-prop-only bodies use the mapped skeleton without Mixamo hand or finger names.
+    for(int side = 0; (spearDir != null || fists) && side < 2; side++) {
       for(int i = 0; i < HOLD_SUFFIX.length; i++) {
         final String name = SIDES[side] + HOLD_SUFFIX[i];
         this.holdJoints[side][i] = this.skin.jointIndex(name);
@@ -220,12 +232,13 @@ final class RigBattleHdModel implements HdBattleBody {
     // grip stages. Weapon (WORLD/NATIVE/HAND_RELATIVE) replay is accepted for the rigid props with a declared shaft frame (hammer, spears, axe, rapier; Phase 8.1F.2/3B) and validated against the
     // prop's name and manifest hash; a body without such a prop (bare-handed, bows use another class) rejects weapon data. Any problem keeps the production HD body, corrections and weapon unchanged.
     final BattleAnimationCorrection.WeaponIdentity weaponIdentity = this.spear != null && this.spear.isRigid() ? new BattleAnimationCorrection.WeaponIdentity(this.spear.propName(), this.spear.manifestSha()) : null;
-    BattleAnimationCorrection.Replay installed = BattleAnimationCorrection.installReplay(this.skin, label, sourceSha, manifest.get("native_sha256").getAsString(), weaponIdentity, true);   // visual root offset replay (Phase 8.1F.4): skinned pose only, never the model's entity transform
+    BattleAnimationCorrection.Replay installed = BattleAnimationCorrection.installReplay(this.skin, label, sourceSha, manifest.get("native_sha256").getAsString(), weaponIdentity, true, packaged);
     if(legend.game.devbridge.DevBridge.ON) {
       // Phase 11B (development bridge only): every body gets a replay so a validated live preview can be installed on it later; with nothing submitted it behaves exactly like production.
       installed = (installed == null ? BattleAnimationCorrection.Replay.empty() : installed).enableLive(this.skin);
-      this.live = new legend.game.devbridge.LiveTarget(label, charId, 3, this.fingerprint, nativeParts, sourceSha, manifest.get("native_sha256").getAsString(), this.spear != null, this.spear != null && this.spear.isRigid(), this.skin, weaponIdentity, installed,
-        new legend.game.submap.fieldparty.LivePoseCapture(this.skin, bind));
+      this.live = new legend.game.devbridge.LiveTarget(label, charId, 3, this.fingerprint, nativeParts, sourceSha, manifest.get("native_sha256").getAsString(), this.spear != null, this.spear != null && this.spear.isRigid(),
+        BattleAnimationCorrection.RigSchema.forV3(this.skin), weaponIdentity, installed,
+        new legend.game.submap.fieldparty.LivePoseCapture(this.skin, bind)::capture, importedPackageId);
     } else {
       this.live = null;
     }
@@ -307,6 +320,11 @@ final class RigBattleHdModel implements HdBattleBody {
     final var queued = RENDERER.queueModel(this.object, this.world, QueuedModelStandard.class).texture(this.texture, 0).depthOffset(model.zOffset_a0 * 4);
     if(useScissor) {
       queued.scissor(scissor);
+    }
+    if(!this.reportedImportedDraw && !this.importedPackageId.isEmpty()) {
+      this.reportedImportedDraw = true;
+      LOGGER.info("Dart battle replacement verified on a submitted HD frame: {}; native sword visible={}", this.importedPackageId, propVisible);
+      ReleaseRuntime.recordBattleReplacementDraw(this.importedPackageId);
     }
     if(this.spear != null && propVisible) {
       // Weapon replay runs after the skeleton is final; native script visibility (propVisible) is never overridden.

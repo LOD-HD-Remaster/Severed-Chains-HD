@@ -1,22 +1,28 @@
-#requires -Version 7.0
+#requires -Version 5.1
 [CmdletBinding()]
 param(
-  [Parameter(Mandatory)][ValidateSet('Setup','PlayHD','PlayNative','Verify','Repair','Uninstall','ImportSave','ExportSave')][string]$Action,
-  [string]$InstallRoot = (Join-Path $env:LOCALAPPDATA 'Dart Remaster HD M3-2C'),
+  [Parameter(Mandatory)][ValidateSet('Setup','PlayHD','PlayNative','LiveGame','Verify','Repair','Uninstall','ImportSave','ExportSave')][string]$Action,
+  [string]$InstallRoot = (Join-Path $env:LOCALAPPDATA 'LOD HD Studio Companion'),
   [string]$Archive,
   [string]$JavaHome,
   [string]$RetailFiles,
   [string]$LocalSupport,
   [string[]]$DiscImages,
+  [string]$DiscFolder,
   [string]$NativeDestination,
   [string]$SaveSource,
   [string]$SaveDestination,
+  [string]$HdAssets,
+  [switch]$NativeOnly,
   [switch]$VerifyOnly
 )
 $ErrorActionPreference = 'Stop'
-$indexPin = '15aa2f261bf0557199c4ee1f740aca1c4c387b2348f9b2df5afe65753ed7f63e'
-$releaseId = 'sc-hd-m3-2c-private-v1'
-$front = @('distribution-index.json','Release-Manager.ps1','README.md','Setup.cmd','Play HD.cmd','Play Native.cmd','Repair or Verify.cmd','Uninstall.cmd')
+Add-Type -AssemblyName System.IO.Compression
+$utf8 = [Text.UTF8Encoding]::new($false, $true)
+$indexPin = '06482d79f7d0ddc1ee0f74a6aa6f5023198066b5c87832a9c7927504c45333c6'
+$releaseId = 'sc-hd-studio-companion-v0.3'
+$front = @('distribution-index.json','Release-Manager.ps1','README.md','Setup.cmd','Play HD.cmd','Play Native.cmd','Live Game.cmd','Repair or Verify.cmd','Uninstall.cmd')
+$discVolumes = @('SCUS94491','SCUS94584','SCUS94585','SCUS94586')
 
 function Assert-Relative([string]$Name) {
   if (!$Name -or $Name -match '[\\:\x00-\x1f<>"?*|]' -or $Name -cne $Name.Normalize()) { throw "Unsafe member: $Name" }
@@ -59,7 +65,12 @@ function Get-Member([string]$Root, [string]$Relative) {
 }
 
 function Get-Sha([string]$Path) {
-  (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+  $sha = [Security.Cryptography.SHA256]::Create()
+  try {
+    $stream = [IO.File]::OpenRead($Path)
+    try { return [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','').ToLowerInvariant() }
+    finally { $stream.Dispose() }
+  } finally { $sha.Dispose() }
 }
 
 function Test-Exact([string]$Path, $Record) {
@@ -69,25 +80,32 @@ function Test-Exact([string]$Path, $Record) {
 function Write-Atomic([string]$Path, [byte[]]$Bytes) {
   $temp = "$Path-$([Guid]::NewGuid().ToString('N')).pending"
   $writer = [IO.File]::Open($temp, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
-  try { $writer.Write($Bytes); $writer.Flush($true) } finally { $writer.Dispose() }
-  [IO.File]::Move($temp, $Path, $true)
+  try {
+    try { $writer.Write($Bytes, 0, $Bytes.Length); $writer.Flush($true) } finally { $writer.Dispose() }
+    if ([IO.File]::Exists($Path)) { [IO.File]::Replace($temp, $Path, [NullString]::Value) }
+    else { [IO.File]::Move($temp, $Path) }
+  } finally {
+    if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) }
+  }
 }
 
 function Write-Record([string]$Path, $Data) {
-  Write-Atomic $Path ([Text.Encoding]::UTF8.GetBytes(($Data | ConvertTo-Json -Depth 12) + "`n"))
+  Write-Atomic $Path ($utf8.GetBytes(($Data | ConvertTo-Json -Depth 12) + "`n"))
 }
 
 function Read-Index([byte[]]$Bytes) {
-  $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($Bytes)).ToLowerInvariant()
-  if ($hash -cne $indexPin) { throw 'Untrusted distribution index. Restore the index from your approved private candidate.' }
-  $value = [Text.Encoding]::UTF8.GetString($Bytes) | ConvertFrom-Json -AsHashtable
+  $sha = [Security.Cryptography.SHA256]::Create()
+  try { $hash = [BitConverter]::ToString($sha.ComputeHash($Bytes)).Replace('-','').ToLowerInvariant() }
+  finally { $sha.Dispose() }
+  if ($hash -cne $indexPin) { throw 'Untrusted distribution index. Restore it from the matching companion download.' }
+  $value = $utf8.GetString($Bytes) | ConvertFrom-Json
   if ($value.schema -cne 'sc-hd-content-addressed-v1' -or $value.release -cne $releaseId) { throw 'Unsupported release index.' }
   $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
   $objects = @{}
   foreach ($entry in $value.files) {
     Assert-Relative $entry.path
-    if ($entry.path -imatch '^state/(corrections|corrections\.disabled)(/|$)') {
-      throw 'The distribution may not claim the player corrections directory or disable marker.'
+    if ($entry.path -imatch '^state/(corrections|corrections\.disabled|user-packages)(/|$)') {
+      throw 'The distribution may not claim player corrections or replacement packages.'
     }
     if (!$seen.Add($entry.path) -or $entry.path -cnotmatch '^(runtime|state)/.+' -or
         $entry.sha256 -cnotmatch '^[0-9a-f]{64}$' -or $entry.bytes -lt 0 -or $entry.kind -cnotin 'object','local') {
@@ -110,7 +128,7 @@ function Read-Index([byte[]]$Bytes) {
   }
   $lock = @($value.files | Where-Object path -CEQ 'runtime/runtime-lock.json')
   if ($lock.Count -ne 1 -or $lock[0].sha256 -cne $value.runtime_lock_sha256 -or $lock[0].kind -cne 'object') { throw 'Missing trusted runtime lock.' }
-  $value.objects = $objects
+  $value | Add-Member -NotePropertyName objects -NotePropertyValue $objects
   return $value
 }
 
@@ -120,7 +138,8 @@ function Get-ZipMembers($Zip) {
   $members = [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::OrdinalIgnoreCase)
   foreach ($entry in $Zip.Entries) {
     Assert-Relative $entry.FullName
-    if (!$members.TryAdd($entry.FullName,$entry)) { throw "Duplicate or case-colliding ZIP member: $($entry.FullName)" }
+    if ($members.ContainsKey($entry.FullName)) { throw "Duplicate or case-colliding ZIP member: $($entry.FullName)" }
+    $members.Add($entry.FullName,$entry)
   }
   return $members
 }
@@ -151,7 +170,9 @@ function Assert-Media($Index, $Members, [string]$Root) {
   foreach ($item in $items) {
     [void](Get-Ordinary $item.FullName)
     if ($item.PSIsContainer) { continue }
-    $name = [IO.Path]::GetRelativePath($Root,$item.FullName).Replace('\','/')
+    $prefix = $Root.TrimEnd('\') + '\'
+    if (!$item.FullName.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { throw "Media path escaped its root: $($item.FullName)" }
+    $name = $item.FullName.Substring($prefix.Length).Replace('\','/')
     if (!$Index.objects.ContainsKey($name) -or $item.Length -ne $Index.objects[$name].bytes -or
         $name -cnotmatch '^objects/sha256/[a-f0-9]{2}/[a-f0-9]{64}$') { throw "Unexpected unpacked object: $name" }
     $count++
@@ -191,7 +212,7 @@ function Add-StageFile($Entry, [string]$Path, [string]$Media, $Members, [string]
 
 function Get-InstallationRecord([string]$Path) {
   if (![IO.File]::Exists($Path)) { return $null }
-  $value = Get-Content -LiteralPath (Get-Ordinary $Path) -Raw | ConvertFrom-Json -AsHashtable
+  $value = [IO.File]::ReadAllText((Get-Ordinary $Path), $utf8) | ConvertFrom-Json
   if ($value.release -cne $releaseId -or $value.index -cne $indexPin) { throw "Unrecognized install receipt: $Path" }
   return $value
 }
@@ -259,6 +280,46 @@ function Assert-Java([string]$Jdk) {
   }
 }
 
+function Read-DiscVolume([string]$Path) {
+  $stream = [IO.File]::OpenRead($Path)
+  try {
+    $stream.Position = 16 * 2352 + 24
+    $header = [byte[]]::new(72)
+    $offset = 0
+    while ($offset -lt $header.Length) {
+      $count = $stream.Read($header, $offset, $header.Length - $offset)
+      if ($count -eq 0) { return }
+      $offset += $count
+    }
+    if ($header[0] -eq 1 -and $header[6] -eq 1 -and [Text.Encoding]::ASCII.GetString($header,1,5) -ceq 'CD001' -and
+        [Text.Encoding]::ASCII.GetString($header,8,32).Trim() -ceq 'PLAYSTATION') {
+      return [Text.Encoding]::ASCII.GetString($header,40,32).Trim()
+    }
+  } finally { $stream.Dispose() }
+}
+
+function Find-DiscImages([string]$Folder) {
+  $folderPath = Get-Ordinary $Folder
+  if (![IO.Directory]::Exists($folderPath)) { throw 'Select a folder containing your original BIN disc images.' }
+  $found = @{}
+  foreach ($file in Get-ChildItem -LiteralPath $folderPath -File -Filter '*.bin') {
+    $path = Get-Ordinary $file.FullName
+    $volume = Read-DiscVolume $path
+    if ($volume -cnotin $discVolumes) { continue }
+    if ($found.ContainsKey($volume)) { throw "More than one BIN represents $volume. Choose a folder with one copy per disc." }
+    $found.Add($volume, $path)
+  }
+  $missing = @($discVolumes | Where-Object { !$found.ContainsKey($_) })
+  if ($missing.Count) { throw "Missing NTSC-U disc images: $($missing -join ', '). Select a folder containing all four original BINs." }
+  foreach ($volume in $discVolumes) { $found[$volume] }
+}
+
+function Read-RequiredPath([string]$Prompt) {
+  $value = (Read-Host $Prompt).Trim().Trim('"')
+  if (!$value) { throw 'Setup cancelled before installation.' }
+  return $value
+}
+
 function Get-DiscSelection([string[]]$Images, [string]$Destination, [string]$Root, [string[]]$ExternalRoots) {
   if ($Images.Count -ne 4 -or !$Destination) { throw 'Fresh setup requires four original NTSC-U BIN images and a new NativeDestination.' }
   $target = Get-Ordinary $Destination -MayBeMissing
@@ -270,19 +331,10 @@ function Get-DiscSelection([string[]]$Images, [string]$Destination, [string]$Roo
     $discRoot = [IO.Path]::GetDirectoryName($path)
     Assert-Separate $Root $discRoot
     Assert-Separate $target $discRoot
-    $inputStream = [IO.File]::OpenRead($path)
-    try {
-      $inputStream.Position = 16 * 2352 + 24
-      $header = [byte[]]::new(72)
-      $inputStream.ReadExactly($header)
-      $tag = [Text.Encoding]::ASCII.GetString($header,1,5)
-      $system = [Text.Encoding]::ASCII.GetString($header,8,32).Trim()
-      $volume = [Text.Encoding]::ASCII.GetString($header,40,32).Trim()
-      if ($header[0] -ne 1 -or $tag -cne 'CD001' -or $header[6] -ne 1 -or $system -cne 'PLAYSTATION' -or
-          $volume -cnotin 'SCUS94491','SCUS94584','SCUS94585','SCUS94586' -or !$volumes.Add($volume)) {
-        throw "Expected four different NTSC-U discs in raw 2352-byte sector format: $path"
-      }
-    } finally { $inputStream.Dispose() }
+    $volume = Read-DiscVolume $path
+    if ($volume -cnotin $discVolumes -or !$volumes.Add($volume)) {
+      throw "Expected four different NTSC-U discs in raw 2352-byte sector format: $path"
+    }
     $path
   }
   Assert-Free ([IO.Path]::GetDirectoryName($target)) 5GB
@@ -355,8 +407,9 @@ $zip = $null
 $mediaStream = $null
 $lock = $null
 try {
-  if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64' -or ![Environment]::Is64BitProcess) {
-    throw 'Use Windows x64 and a 64-bit PowerShell 7 installation.'
+  if ([Environment]::OSVersion.Platform -ne 'Win32NT' -or
+      [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64' -or ![Environment]::Is64BitProcess) {
+    throw 'Use 64-bit Windows PowerShell on Windows x64.'
   }
   $media = Get-Ordinary $PSScriptRoot
   $root = Get-Ordinary $InstallRoot -MayBeMissing
@@ -384,20 +437,58 @@ try {
     $receipt = Get-InstallationRecord $activePath
     $preflightReceipt = $receipt | ConvertTo-Json -Compress -Depth 12
     if ($Action -eq 'Repair' -and !$receipt) { throw 'Run Setup to resume an incomplete installation.' }
-    if (!$JavaHome) { $JavaHome = if ($receipt) { $receipt.java } else { $env:JAVA_HOME } }
-    if (!$JavaHome) { $JavaHome = Read-Host 'Full path to a Windows x64 Java 25 installation' }
-    $jdk = Get-Ordinary $JavaHome
-    Assert-Separate $root $jdk
-    Assert-Java $jdk
-    if (!$LocalSupport -and !$receipt) { $LocalSupport = Read-Host 'Full path to your local installation supplying the two support files' }
+    if (!$LocalSupport -and !$receipt) { $LocalSupport = Read-RequiredPath 'Folder containing Severed Chains 3.0.0' }
     $support = if ($LocalSupport) { Get-Ordinary $LocalSupport } else { '' }
     if ($support) {
       Assert-Separate $root $support
       if (![IO.Directory]::Exists($support)) { throw 'Select the local support installation directory.' }
     }
+    if (!$JavaHome -and $receipt) { $JavaHome = $receipt.java }
+    if (!$JavaHome) {
+      $javaCandidates = @()
+      if ($support) { $javaCandidates += (Join-Path $support 'jdk25') }
+      if ($env:JAVA_HOME) { $javaCandidates += $env:JAVA_HOME }
+      foreach ($candidate in $javaCandidates) {
+        try {
+          $checked = Get-Ordinary $candidate
+          Assert-Separate $root $checked
+          Assert-Java $checked
+          $JavaHome = $checked
+          break
+        } catch { Write-Host "Java 25 is unavailable at $candidate." }
+      }
+    }
+    if (!$JavaHome) { $JavaHome = Read-RequiredPath 'Folder containing Windows x64 Java 25' }
+    $jdk = Get-Ordinary $JavaHome
+    Assert-Separate $root $jdk
+    Assert-Java $jdk
+    if ($DiscFolder) {
+      if ($DiscImages -or $RetailFiles) { throw 'Use DiscFolder, DiscImages, or RetailFiles by itself.' }
+      $DiscImages = @(Find-DiscImages $DiscFolder)
+      if (!$NativeDestination) { $NativeDestination = "$root Retail Data" }
+    }
     if ($DiscImages -and $RetailFiles) { throw 'Choose either existing retail data or four original images.' }
     if (!$DiscImages -and !$RetailFiles -and $receipt) { $RetailFiles = $receipt.native }
-    if (!$DiscImages -and !$RetailFiles) { $RetailFiles = Read-Host 'Full path to the existing version-5 NTSC-U files folder' }
+    if (!$DiscImages -and !$RetailFiles) {
+      $suggestedFiles = if ($support) { Join-Path $support 'files' }
+      $hasExtracted = $suggestedFiles -and [IO.File]::Exists((Join-Path $suggestedFiles 'version')) -and
+          [IO.File]::ReadAllText((Get-Ordinary (Join-Path $suggestedFiles 'version'))).Trim() -ceq '5'
+      $prompt = 'Choose 1 for an existing files folder, 2 for four BIN images, or Enter to cancel'
+      if ($hasExtracted) { $prompt = "Choose 1 to use $suggestedFiles, 2 for four BIN images, 3 to enter another files folder, or Enter to cancel" }
+      switch (Read-Host $prompt) {
+        '1' { $RetailFiles = if ($hasExtracted) { $suggestedFiles } else { Read-RequiredPath 'Existing NTSC-U files folder' } }
+        '2' {
+          $DiscImages = @(Find-DiscImages (Read-RequiredPath 'Folder containing the four original BIN images'))
+          if (!$NativeDestination) {
+            $defaultDestination = "$root Retail Data"
+            $entered = (Read-Host "New extraction folder, Enter for $defaultDestination").Trim().Trim('"')
+            $NativeDestination = if ($entered) { $entered } else { $defaultDestination }
+          }
+        }
+        '3' { $RetailFiles = Read-RequiredPath 'Existing NTSC-U files folder' }
+        default { throw 'Setup cancelled before installation.' }
+      }
+    }
     if ($DiscImages) {
       $selection = Get-DiscSelection $DiscImages $NativeDestination $root @($root,$jdk,$media,$support,$archivePath)
     } else {
@@ -408,6 +499,17 @@ try {
       }
       $version = Get-Ordinary (Join-Path $RetailFiles 'version')
       if ([IO.File]::ReadAllText($version).Trim() -cne '5') { throw 'An extraction version-5 files folder is required.' }
+    }
+    if ($NativeOnly -and $HdAssets) { throw 'Use HdAssets or NativeOnly, not both.' }
+    if (!$NativeOnly -and !$HdAssets -and $receipt) { $HdAssets = $receipt.hdassets }
+    if (!$NativeOnly -and !$HdAssets -and !$receipt) {
+      $HdAssets = (Read-Host 'Runtime folder of your installed LOD HD Player v0.1.0-beta, or Enter for Native only').Trim().Trim('"')
+    }
+    $assets = ''
+    if ($HdAssets) {
+      $assets = Get-Ordinary $HdAssets
+      Assert-Separate $root $assets
+      if (![IO.Directory]::Exists($assets)) { throw 'Select the runtime folder of the installed Player.' }
     }
     foreach ($entry in $index.files) {
       if ($entry.kind -cne 'local') { continue }
@@ -422,7 +524,11 @@ try {
       if ([IO.Directory]::Exists($root) -and @(Get-ChildItem -LiteralPath $root -Force).Count -ne 0) { throw 'Select a new or empty installation directory.' }
       [void][IO.Directory]::CreateDirectory($control)
       $first = [IO.File]::Open($marker,[IO.FileMode]::CreateNew)
-      try { $first.Write([Text.Encoding]::ASCII.GetBytes($releaseId)); $first.Flush($true) } finally { $first.Dispose() }
+      try {
+        $identityBytes = [Text.Encoding]::ASCII.GetBytes($releaseId)
+        $first.Write($identityBytes, 0, $identityBytes.Length)
+        $first.Flush($true)
+      } finally { $first.Dispose() }
     }
   } else {
     $index = Read-Index ([IO.File]::ReadAllBytes((Get-Ordinary $indexPath)))
@@ -440,11 +546,11 @@ try {
       if ($DiscImages) {
         $RetailFiles = Invoke-Fresh $index $root $jdk $selection
       } else {
-        Invoke-Release $index $root $jdk @{RetailFiles=$RetailFiles; VerifyOnly=$true}
+        Invoke-Release $index $root $jdk @{RetailFiles=$RetailFiles; VerifyOnly=$true; Native=!$assets; HdAssets=$assets}
       }
-      Write-Record $activePath @{release=$releaseId;index=$indexPin;owned=$owned;java=$jdk;native=$RetailFiles}
+      Write-Record $activePath @{release=$releaseId;index=$indexPin;owned=$owned;java=$jdk;native=$RetailFiles;hdassets=$assets}
       if ([IO.File]::Exists($journalPath)) { [IO.File]::Delete($journalPath) }
-      Write-Host "Active private release: $root"
+      Write-Host "Studio companion installed at: $root"
       break
     }
     { $_ -in 'PlayHD','PlayNative','Verify' } {
@@ -452,8 +558,32 @@ try {
       $native = Get-Ordinary $receipt.native
       Assert-Separate $root $jdk
       Assert-Separate $root ([IO.Path]::GetDirectoryName($native))
-      $mode = @{RetailFiles=$native; VerifyOnly=($VerifyOnly -or $Action -eq 'Verify'); Native=($Action -eq 'PlayNative')}
+      $assets = [string]$receipt.hdassets
+      if ($Action -eq 'PlayHD' -and !$assets) { throw 'HD play needs the installed Player v0.1.0-beta assets. Run Setup again with -HdAssets.' }
+      $useNative = $Action -eq 'PlayNative' -or !$assets
+      $mode = @{RetailFiles=$native; VerifyOnly=($VerifyOnly -or $Action -eq 'Verify'); Native=$useNative; HdAssets=$assets}
       Invoke-Release $index $root $jdk $mode
+      break
+    }
+    'LiveGame' {
+      $jdk = Get-Ordinary $receipt.java
+      $native = Get-Ordinary $receipt.native
+      Assert-Separate $root $jdk
+      Assert-Separate $root ([IO.Path]::GetDirectoryName($native))
+      foreach ($entry in $index.files) {
+        if ($entry.path -cmatch '^runtime/' -and !(Test-Exact (Get-Member $root $entry.path) $entry)) {
+          throw "A runtime file is missing or changed. Run Repair: $($entry.path)"
+        }
+      }
+      $state = Join-Path $root 'state'
+      $live = @{JavaHome=$jdk; PackageRoot=(Join-Path $root 'runtime'); State=$state; RetailFiles=$native
+                EngineId=$index.built_commit; VerifyOnly=$VerifyOnly}
+      if ($receipt.hdassets) { $live.HdAssets = [string]$receipt.hdassets } else { $live.Native = $true }
+      $corrections = Join-Path $state 'corrections'
+      if (Test-Path -LiteralPath $corrections -PathType Container) { $live.CorrectionsDir = $corrections }
+      $global:LASTEXITCODE = 0
+      & (Join-Path $root 'runtime/Launch-ContributorLive.ps1') @live
+      if ($LASTEXITCODE -ne 0) { throw "Live Game launcher exited $LASTEXITCODE." }
       break
     }
     'Uninstall' {
@@ -466,7 +596,7 @@ try {
     'ExportSave' { Copy-Save $root $SaveSource $SaveDestination $false }
   }
 } catch {
-  [Console]::Error.WriteLine("Dart Remaster private release: $($_.Exception.Message)")
+  [Console]::Error.WriteLine("Studio companion: $($_.Exception.Message)")
   exit 2
 } finally {
   if ($lock) { $lock.Dispose() }

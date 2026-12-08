@@ -51,14 +51,15 @@ public final class FieldAnimationCorrection {
     "native_model_sha256", "clip_sha256", "native_anim_file",
     "total_frames", "keyframe_count", "fps", "activation",
     "weapon_name", "hand_joint", "scope",
-    "corrected_joints", "corrected_regions", "blend", "keyframes", "domain", "weapon_sha256"
+    "corrected_joints", "corrected_regions", "blend", "keyframes", "domain", "weapon_sha256",
+    "calibration_fingerprint", "keyframe_fingerprint", "runtime_replay_supported", "drgn_dir", "rig_fingerprint", "addition_id"
   );
   private static final Set<String> BLEND_KEYS = Set.of(
     "blend_range_enabled", "blend_in_start", "blend_in_end",
     "blend_out_start", "blend_out_end", "strength", "easing", "hold_pose"
   );
   private static final Set<String> ACTIVATION_KEYS = Set.of(
-    "clip_sha256", "cut", "scene", "slot", "actor_slot", "domain"
+    "clip_sha256", "cut", "scene", "slot", "actor_slot", "domain", "keyframe_fingerprint", "drgn_dir", "addition_id", "family", "forms"
   );
   private static final Set<String> KEYFRAME_KEYS = Set.of(
     "key_pos", "active_joints", "has_root_offset", "has_weapon_pos", "has_weapon_rot",
@@ -141,6 +142,8 @@ public final class FieldAnimationCorrection {
   public final String sourceSha;
   public final String nativeModelSha;
   public final String clipSha;
+  public final String calibrationFingerprint;
+  public final String activationKeyframeFingerprint;
   public final int totalFrames;
   public final int keyframeCount;
   public final float fps;
@@ -148,6 +151,8 @@ public final class FieldAnimationCorrection {
   public final int activationScene;
   public final int activationSlot;
   public final int activationActorSlot;
+  /** Field family forms this correction applies to; empty for corrections authored before form scoping. */
+  public final Set<String> scopeForms;
   public final String weaponName;
   public final String weaponSha;
   public final String handJointName;
@@ -175,12 +180,16 @@ public final class FieldAnimationCorrection {
   private final Quaternionf qNat = new Quaternionf();
   private final Vector3f tmpRootOffset = new Vector3f();
   private final WeaponEval weaponEval = new WeaponEval();
+  private legend.game.types.Keyframe0c[][] lastCheckedKeyframes;
+  private boolean lastCheckedKeyframeMatch;
 
   private FieldAnimationCorrection(
     final String character,
     final String sourceSha,
     final String nativeModelSha,
     final String clipSha,
+    final String calibrationFingerprint,
+    final String activationKeyframeFingerprint,
     final int totalFrames,
     final int keyframeCount,
     final float fps,
@@ -202,12 +211,16 @@ public final class FieldAnimationCorrection {
     final Easing easing,
     final boolean holdPose,
     final List<Keyframe> keyframes,
-    final int jointCount
+    final int jointCount,
+    final Set<String> scopeForms
   ) {
+    this.scopeForms = Set.copyOf(scopeForms);
     this.character = character;
     this.sourceSha = sourceSha;
     this.nativeModelSha = nativeModelSha;
     this.clipSha = clipSha;
+    this.calibrationFingerprint = calibrationFingerprint;
+    this.activationKeyframeFingerprint = activationKeyframeFingerprint;
     this.totalFrames = totalFrames;
     this.keyframeCount = keyframeCount;
     this.fps = fps;
@@ -242,25 +255,56 @@ public final class FieldAnimationCorrection {
     final FieldPartyRigSkin rig,
     final String expectedSourceSha
   ) throws IOException {
-    final JsonObject o;
+    final String text;
     try {
-      o = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+      text = Files.readString(file);
     } catch(final Exception e) {
       throw new IOException("Malformed animation correction JSON: " + file, e);
+    }
+    return parseDocument(file.toString(), text, rig, expectedSourceSha, null);
+  }
+
+  public static FieldAnimationCorrection loadFromString(
+    final String label,
+    final String jsonText,
+    final FieldPartyRigSkin rig,
+    final String expectedSourceSha,
+    final String expectedCalibrationFingerprint
+  ) throws IOException {
+    return parseDocument(label, jsonText, rig, expectedSourceSha, expectedCalibrationFingerprint);
+  }
+
+  private static FieldAnimationCorrection parseDocument(
+    final String label,
+    final String jsonText,
+    final FieldPartyRigSkin rig,
+    final String expectedSourceSha,
+    final String expectedCalibrationFingerprint
+  ) throws IOException {
+    final JsonObject o;
+    try {
+      o = JsonParser.parseString(jsonText).getAsJsonObject();
+    } catch(final Exception e) {
+      throw new IOException("Malformed animation correction JSON: " + label, e);
     }
     checkSupportedKeys(o, TOP_KEYS, "top-level");
     requireFieldDomain(o);
     if(!o.has("version") || o.get("version").getAsInt() != VERSION
       || !o.has("format") || !FORMAT.equals(o.get("format").getAsString())) {
-      throw new IOException("Not an hd-pose-studio-correction v1 file: " + file);
+      throw new IOException("Not an hd-pose-studio-correction v1 file: " + label);
     }
     final String sourceSha = reqString(o, "source_sha256");
     if(!expectedSourceSha.equals(sourceSha)) {
       throw new IOException("Correction source_sha256 mismatch: expected " + expectedSourceSha + " got " + sourceSha);
     }
+    final String calFp = optString(o, "calibration_fingerprint", "");
+    if(expectedCalibrationFingerprint != null && !expectedCalibrationFingerprint.equals(calFp)) {
+      throw new IOException("Correction calibration_fingerprint mismatch in " + label);
+    }
     final String character = optString(o, "character", "");
     final String nativeModelSha = optString(o, "native_model_sha256", "");
     String clipSha = optString(o, "clip_sha256", "");
+    String kfFp = optString(o, "keyframe_fingerprint", "");
     final int totalFrames = optInt(o, "total_frames", -1);
     final int keyframeCount = optInt(o, "keyframe_count", -1);
     final float fps = optFloat(o, "fps", 15f);
@@ -280,6 +324,13 @@ public final class FieldAnimationCorrection {
         }
         clipSha = actClipSha;
       }
+      final String actKfFp = optString(act, "keyframe_fingerprint", "");
+      if(!actKfFp.isEmpty()) {
+        if(!kfFp.isEmpty() && !kfFp.equals(actKfFp)) {
+          throw new IOException("Conflicting keyframe_fingerprint in activation block");
+        }
+        kfFp = actKfFp;
+      }
       actCut = optInt(act, "cut", -1);
       actScene = optInt(act, "scene", -1);
       actSlot = optInt(act, "slot", -1);
@@ -295,6 +346,10 @@ public final class FieldAnimationCorrection {
           throw new IOException("Invalid field correction actor_slot");
         }
       }
+    }
+    final Set<String> scopeForms = parseScopeForms(o);
+    if(!scopeForms.isEmpty() && (kfFp.isEmpty() || actorSlot >= 0)) {
+      throw new IOException("A form-scoped field correction needs an exact keyframe fingerprint and no actor slot");
     }
 
     final String weaponName = optString(o, "weapon_name", "");
@@ -358,11 +413,34 @@ public final class FieldAnimationCorrection {
     }
 
     return new FieldAnimationCorrection(
-      character, sourceSha, nativeModelSha, clipSha, totalFrames, keyframeCount, fps,
+      character, sourceSha, nativeModelSha, clipSha, calFp, kfFp, totalFrames, keyframeCount, fps,
       actCut, actScene, actSlot, actorSlot, weaponName, weaponSha, handJointName, handJointIndex, scope,
       blendRangeEnabled, blendInStart, blendInEnd, blendOutStart, blendOutEnd,
-      strength, easing, holdPose, keyframes, rig.joints()
+      strength, easing, holdPose, keyframes, rig.joints(), scopeForms
     );
+  }
+
+  /** The activation block's {@code family} and {@code forms}, checked against the bundled catalog. */
+  private static Set<String> parseScopeForms(final JsonObject o) throws IOException {
+    final JsonObject activation = o.has("activation") ? o.getAsJsonObject("activation") : null;
+    if(activation == null || !activation.has("family") && !activation.has("forms")) {
+      return Set.of();
+    }
+    final var family = legend.game.combat.hd.FieldFamilyCatalog.forCharacter(optString(o, "character", ""));
+    if(family == null || !family.id().equals(optString(activation, "family", ""))
+      || !activation.has("forms") || !activation.get("forms").isJsonArray()) {
+      throw new IOException("Invalid field correction family scope");
+    }
+    final Set<String> forms = new java.util.HashSet<>();
+    for(final JsonElement form : activation.getAsJsonArray("forms")) {
+      if(!form.isJsonPrimitive() || family.form(form.getAsString()) == null || !forms.add(form.getAsString())) {
+        throw new IOException("Invalid field correction form scope");
+      }
+    }
+    if(forms.isEmpty()) {
+      throw new IOException("Field correction form scope is empty");
+    }
+    return forms;
   }
 
   private static Keyframe parseKeyframe(
@@ -499,8 +577,27 @@ public final class FieldAnimationCorrection {
     return true;
   }
 
-  /** Runtime activation guard checked per-frame before evaluating. */
+  /**
+   * Runtime activation guard checked per-frame before evaluating. A form-scoped correction never matches here, because
+   * this caller cannot say which native form is live.
+   */
   public boolean matchesActivation(final int cut, final int scene, final int actor, final int slot, final Model124 model) {
+    return this.scopeForms.isEmpty() && this.matches(cut, scene, actor, slot, model);
+  }
+
+  /**
+   * Activation guard for an imported field body replacing {@code formId}. A scoped correction applies by exact animation
+   * content within its forms, in whatever slot a cut keeps it. An unscoped one keeps its slot gate and stays on the
+   * standing and sword forms it was written for.
+   */
+  public boolean matchesImportedForm(final int cut, final int scene, final int slot, final Model124 model, final String formId) {
+    if(this.scopeForms.isEmpty()) {
+      return ("standing".equals(formId) || "sword".equals(formId)) && this.matches(cut, scene, -1, slot, model);
+    }
+    return this.scopeForms.contains(formId) && this.matches(cut, scene, -1, -1, model);
+  }
+
+  private boolean matches(final int cut, final int scene, final int actor, final int slot, final Model124 model) {
     if(this.keyframes.isEmpty()) {
       return false;
     }
@@ -513,7 +610,8 @@ public final class FieldAnimationCorrection {
     if(this.activationActorSlot >= 0 && actor != this.activationActorSlot) {
       return false;
     }
-    if(this.activationSlot >= 0 && slot != this.activationSlot) {
+    // slot -1 here means a form-scoped match, where the slot is informational only.
+    if(this.activationSlot >= 0 && slot >= 0 && slot != this.activationSlot) {
       return false;
     }
     if(this.keyframeCount > 0 && model != null && model.keyframes_90 != null
@@ -524,9 +622,27 @@ public final class FieldAnimationCorrection {
       && model.totalFrames_9a != this.totalFrames) {
       return false;
     }
-    if(!this.clipSha.isEmpty() && (model == null || !(model.anim_08 instanceof Model124.StandardAnim nativeAnim)
-      || model.keyframes_90 != nativeAnim.anim.partTransforms_10 || !this.clipSha.equalsIgnoreCase(nativeAnim.anim.sourceHash()))) {
-      return false;
+    if(!this.clipSha.isEmpty()) {
+      if(model == null || !(model.anim_08 instanceof Model124.StandardAnim nativeAnim) || model.keyframes_90 != nativeAnim.anim.partTransforms_10) {
+        return false;
+      }
+      final String liveHash = nativeAnim.anim.sourceHash();
+      // Field animations are not source-identified when loaded; an exact keyframe fingerprint is then the required identity.
+      if(liveHash.isEmpty() ? this.activationKeyframeFingerprint.isEmpty() : !this.clipSha.equalsIgnoreCase(liveHash)) {
+        return false;
+      }
+    }
+    if(!this.activationKeyframeFingerprint.isEmpty()) {
+      if(model == null || model.keyframes_90 == null) {
+        return false;
+      }
+      if(this.lastCheckedKeyframes != model.keyframes_90) {
+        this.lastCheckedKeyframes = model.keyframes_90;
+        this.lastCheckedKeyframeMatch = this.activationKeyframeFingerprint.equalsIgnoreCase(BattleAnimationCorrection.fingerprint(model.keyframes_90));
+      }
+      if(!this.lastCheckedKeyframeMatch) {
+        return false;
+      }
     }
     return true;
   }
