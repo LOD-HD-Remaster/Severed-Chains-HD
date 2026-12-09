@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
   [Parameter(Mandatory)][ValidateSet('Setup','PlayHD','PlayNative','LiveGame','Verify','Repair','Uninstall','ImportSave','ExportSave')][string]$Action,
-  [string]$InstallRoot = (Join-Path $env:LOCALAPPDATA 'LOD HD Studio Companion'),
+  [string]$InstallRoot = (Join-Path $env:LOCALAPPDATA 'LOD HD Studio Companion 0.3.1'),
   [string]$Archive,
   [string]$JavaHome,
   [string]$RetailFiles,
@@ -14,13 +14,15 @@ param(
   [string]$SaveDestination,
   [string]$HdAssets,
   [switch]$NativeOnly,
+  [string]$UpgradeFrom,
+  [switch]$NoUpgrade,
   [switch]$VerifyOnly
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
 $utf8 = [Text.UTF8Encoding]::new($false, $true)
-$indexPin = '06482d79f7d0ddc1ee0f74a6aa6f5023198066b5c87832a9c7927504c45333c6'
-$releaseId = 'sc-hd-studio-companion-v0.3'
+$indexPin = 'fefb55416d4d80a6ad8cbde18c3bab50571e89de11aefbd350d09bdecb9271d7'
+$releaseId = 'sc-hd-studio-companion-v0.3.1'
 $front = @('distribution-index.json','Release-Manager.ps1','README.md','Setup.cmd','Play HD.cmd','Play Native.cmd','Live Game.cmd','Repair or Verify.cmd','Uninstall.cmd')
 $discVolumes = @('SCUS94491','SCUS94584','SCUS94585','SCUS94586')
 
@@ -403,6 +405,63 @@ function Copy-Save([string]$Root, [string]$Source, [string]$Destination, [bool]$
   Write-Host "Copied save: $to"
 }
 
+function Get-PreviousCompanion([string]$Requested, [string]$Root) {
+  $candidate = if ($Requested) { $Requested } else { Join-Path $env:LOCALAPPDATA 'LOD HD Studio Companion' }
+  $identity = Join-Path $candidate '.hd-control\identity'
+  if (![IO.File]::Exists($identity) -or [IO.File]::ReadAllText($identity) -cne 'sc-hd-studio-companion-v0.3') {
+    if ($Requested) { throw "No v0.3 companion installation is at: $Requested" }
+    return ''
+  }
+  $full = Get-Ordinary $candidate
+  Assert-Separate $Root $full
+  return $full
+}
+
+function Copy-UserData([string]$Previous, [string]$Root) {
+  $oldState = Get-Ordinary (Join-Path $Previous 'state')
+  $held = [Collections.Generic.List[object]]::new()
+  try {
+    foreach ($name in 'session.lock','contributor-session.lock') {
+      $path = Join-Path $oldState ".launch\$name"
+      if ([IO.File]::Exists($path)) {
+        try { $held.Add([IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::None)) }
+        catch { throw 'Close the v0.3 companion game, then run Setup again.' }
+      }
+    }
+    $sources = [Collections.Generic.List[string]]::new()
+    foreach ($name in 'config.conf','corrections.disabled') {
+      $path = Join-Path $oldState $name
+      if ([IO.File]::Exists($path)) { $sources.Add($path) }
+    }
+    foreach ($name in 'saves','corrections','user-packages','mods') {
+      $folder = Join-Path $oldState $name
+      if (![IO.Directory]::Exists($folder)) { continue }
+      foreach ($item in Get-ChildItem -LiteralPath $folder -Recurse -Force) {
+        [void](Get-Ordinary $item.FullName)
+        if (!$item.PSIsContainer -and $item.Name -notmatch '(\.lock|\.publish-lock|-draw-v1\.txt)$') { $sources.Add($item.FullName) }
+      }
+    }
+    $copied = 0
+    $kept = 0
+    foreach ($from in $sources) {
+      $from = Get-Ordinary $from
+      $relative = $from.Substring($oldState.TrimEnd('\').Length + 1).Replace('\','/')
+      $to = Get-Member $Root "state/$relative"
+      if ([IO.File]::Exists($to)) {
+        if ((Get-Sha $from) -cne (Get-Sha $to)) { $kept++; Write-Host "Kept the file already in the new installation: $to" }
+        continue
+      }
+      [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to))
+      [IO.File]::Copy($from,$to,$false)
+      if ((Get-Sha $from) -cne (Get-Sha $to)) { throw "Copy failed integrity verification: $to" }
+      $copied++
+    }
+    Write-Host "Copied $copied of your files from the v0.3 companion ($kept left as they were). The v0.3 installation was not changed."
+  } finally {
+    foreach ($stream in $held) { $stream.Dispose() }
+  }
+}
+
 $zip = $null
 $mediaStream = $null
 $lock = $null
@@ -437,6 +496,20 @@ try {
     $receipt = Get-InstallationRecord $activePath
     $preflightReceipt = $receipt | ConvertTo-Json -Compress -Depth 12
     if ($Action -eq 'Repair' -and !$receipt) { throw 'Run Setup to resume an incomplete installation.' }
+    $previousRoot = ''
+    if (!$receipt -and !$NoUpgrade) { $previousRoot = Get-PreviousCompanion $UpgradeFrom $root }
+    if ($previousRoot) {
+      Write-Host "Found your v0.3 companion at $previousRoot. Your saves, corrections, packages and settings will be copied."
+      $previousState = Join-Path $previousRoot 'state'
+      if (!$LocalSupport -and [IO.File]::Exists((Join-Path $previousState 'gfx\intro.mp4')) -and
+          [IO.File]::Exists((Join-Path $previousState 'patches\replacements\chester.tim'))) { $LocalSupport = $previousState }
+      $record = Join-Path $previousRoot '.hd-control\active.json'
+      if ([IO.File]::Exists($record)) {
+        $old = [IO.File]::ReadAllText((Get-Ordinary $record), $utf8) | ConvertFrom-Json
+        if (!$JavaHome -and $old.java -and [IO.Directory]::Exists($old.java)) { $JavaHome = $old.java }
+        if (!$RetailFiles -and !$DiscImages -and !$DiscFolder -and $old.native -and [IO.Directory]::Exists($old.native)) { $RetailFiles = $old.native }
+      }
+    }
     if (!$LocalSupport -and !$receipt) { $LocalSupport = Read-RequiredPath 'Folder containing Severed Chains 3.0.0' }
     $support = if ($LocalSupport) { Get-Ordinary $LocalSupport } else { '' }
     if ($support) {
@@ -503,7 +576,13 @@ try {
     if ($NativeOnly -and $HdAssets) { throw 'Use HdAssets or NativeOnly, not both.' }
     if (!$NativeOnly -and !$HdAssets -and $receipt) { $HdAssets = $receipt.hdassets }
     if (!$NativeOnly -and !$HdAssets -and !$receipt) {
-      $HdAssets = (Read-Host 'Runtime folder of your installed LOD HD Player v0.1.0-beta, or Enter for Native only').Trim().Trim('"')
+      $detected = Join-Path $env:LOCALAPPDATA 'LOD HD Player Beta\runtime'
+      if ([IO.Directory]::Exists((Join-Path $detected 'assets'))) {
+        $answer = (Read-Host "HD assets: press Enter to use $detected, type another v0.1.2-beta runtime folder, or N for Native only").Trim().Trim('"')
+        $HdAssets = if (!$answer) { $detected } elseif ($answer -ine 'N') { $answer } else { '' }
+      } else {
+        $HdAssets = (Read-Host 'Runtime folder of your installed LOD HD Player v0.1.2-beta, or Enter for Native only').Trim().Trim('"')
+      }
     }
     $assets = ''
     if ($HdAssets) {
@@ -543,10 +622,15 @@ try {
       if (($receipt | ConvertTo-Json -Compress -Depth 12) -cne $preflightReceipt) { throw 'Installation changed during preflight. Retry the operation.' }
       Write-Atomic $indexPath $indexBytes
       $owned = @(Install-Managed $index $root $control $media $members $support $receipt)
+      if ($previousRoot) { Copy-UserData $previousRoot $root }
       if ($DiscImages) {
         $RetailFiles = Invoke-Fresh $index $root $jdk $selection
       } else {
-        Invoke-Release $index $root $jdk @{RetailFiles=$RetailFiles; VerifyOnly=$true; Native=!$assets; HdAssets=$assets}
+        try { Invoke-Release $index $root $jdk @{RetailFiles=$RetailFiles; VerifyOnly=$true; Native=!$assets; HdAssets=$assets} }
+        catch {
+          if ($assets) { Write-Host 'HD assets must come from LOD HD Player v0.1.2-beta. Assets of other Player versions are not accepted.' }
+          throw
+        }
       }
       Write-Record $activePath @{release=$releaseId;index=$indexPin;owned=$owned;java=$jdk;native=$RetailFiles;hdassets=$assets}
       if ([IO.File]::Exists($journalPath)) { [IO.File]::Delete($journalPath) }
@@ -559,7 +643,7 @@ try {
       Assert-Separate $root $jdk
       Assert-Separate $root ([IO.Path]::GetDirectoryName($native))
       $assets = [string]$receipt.hdassets
-      if ($Action -eq 'PlayHD' -and !$assets) { throw 'HD play needs the installed Player v0.1.0-beta assets. Run Setup again with -HdAssets.' }
+      if ($Action -eq 'PlayHD' -and !$assets) { throw 'HD play needs the installed Player v0.1.2-beta assets. Run Setup again with -HdAssets.' }
       $useNative = $Action -eq 'PlayNative' -or !$assets
       $mode = @{RetailFiles=$native; VerifyOnly=($VerifyOnly -or $Action -eq 'Verify'); Native=$useNative; HdAssets=$assets}
       Invoke-Release $index $root $jdk $mode

@@ -1,9 +1,9 @@
 {
   "schema": "sc-hd-content-addressed-v1",
-  "release": "sc-hd-studio-companion-v0.3",
-  "built_commit": "09d4f08fa47bc2486a4939b37b50d3cfecdca5c6",
-  "runtime_lock_sha256": "ec13dcebba0f1057451693a61d5a1e1cd543b29021e8e709632827eddb89b709",
-  "catalog_sha256": "c0f36fca39b038f2f1b6c8f91bf73be9ed4818662685df3105a7d6835ca61356",
+  "release": "sc-hd-studio-companion-v0.3.1",
+  "built_commit": "afb6245958f896e8e0efb1124ffc9effc3a2cd52",
+  "runtime_lock_sha256": "2da90e494272daf78976ce32d0e41975f8b85dbe5f6d83e22fe3f0a2ef5fa3bb",
+  "catalog_sha256": "08577f34f690b61e7db7d61b344b23d6d322944a30bd7ea5da465acd08a01cd9",
   "files": [
     {
       "path": "runtime/Launch-ContributorLive.ps1",
@@ -552,21 +552,351 @@
       "kind": "object"
     },
     {
-      "path": "runtime/lod-game-09d4f08fa47bc2486a4939b37b50d3cfecdca5c6.jar",
-      "sha256": "40efbf271dba0166a99c2176a266f3cbb06150ee86bd8061a1c978c426f82bc4",
-      "bytes": 3946592,
+      "path": "runtime/lod-game-afb6245958f896e8e0efb1124ffc9effc3a2cd52.jar",
+      "sha256": "1e694a1ed98e6dc6c11dc1cb826d3565073003530a790c8f58e2b859595fa2f7",
+      "bytes": 3946569,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/AGPL-3.0.txt",
+      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+      "bytes": 34523,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/Apache-2.0.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/LGPL-2.0.txt",
+      "sha256": "cc535c21133c895b56b374c8a1dc1eb948d99003ed2b47372069456b62f42b24",
+      "bytes": 25270,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/LGPL-2.1.txt",
+      "sha256": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+      "bytes": 26419,
       "kind": "object"
     },
     {
       "path": "runtime/notices/PROJECT.txt",
-      "sha256": "23205783174b31b6dfe4bdc662c6366b6ce5a64c3fd4df4966ed96423ed14582",
-      "bytes": 285,
+      "sha256": "9ff9fe95ae2e519804a123298b4c995fc62ad25e523369165c2a9f1344beaec6",
+      "bytes": 298,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/SDL-3.4.14.txt",
+      "sha256": "1c040b8271b37e5076359f8fd54240e371114112924d2df81ef87c7d6a1dfdfd",
+      "bytes": 884,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/SPIRV-Cross.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/SPIRV-Headers.txt",
+      "sha256": "ea43b1de38a6f90c488800d66dec1ed671e68cda530266bc96951fb5b6307613",
+      "bytes": 23503,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/SPIRV-Tools.txt",
+      "sha256": "7d52847928f607914a1218a7afd40d8d0fe1570dcf094205c276c8aa52d5a816",
+      "bytes": 12900,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/SVT-AV1-3.1.2-PATENTS.txt",
+      "sha256": "20678ab10402659106dc4c147c97b2a6e94b5c0695415e15a8f195ebc3547922",
+      "bytes": 5767,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/SVT-AV1-3.1.2.txt",
+      "sha256": "0acc2fcb27472bdc9aaf8b71f37055bbdac4f54671b7d922f241bd7fcd0dd3e6",
+      "bytes": 1709,
       "kind": "object"
     },
     {
       "path": "runtime/notices/THIRD-PARTY-INDEX.json",
       "sha256": "ce9fc12e20d2c4693c1c30714c6321d357e8920a790499100a80e93c9788fcca",
       "bytes": 5228,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/THIRD-PARTY-NOTICES.txt",
+      "sha256": "bed5b1f6570b95cb258c07401e07b1481b19136e3c2e9ed543e45c9f3f14b1a2",
+      "bytes": 5346,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/antlr3-3.5.3.txt",
+      "sha256": "95fc87cbe29814a32fc97f6f8eb7ae55e4816d4b75143635c4db736e7e374fa2",
+      "bytes": 1419,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/antlr4-4.13.2.txt",
+      "sha256": "3db1fb3ee79a4b4f9918fc4d0f6133bf18a3cf787f126cd22f8aa9b862281c0c",
+      "bytes": 1480,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/assimp.txt",
+      "sha256": "adc9534e8626ff1055c048f3ba3648c3b325032d7e1d642df064bc2a3642790e",
+      "bytes": 3170,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/discord-game-sdk4j.txt",
+      "sha256": "b69bc7cfc0a81e03924619af9215a486b725d7dc61a199a9eeb9cf4943fe621a",
+      "bytes": 1060,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/draco.txt",
+      "sha256": "ada704ca37d9a48332e3890cbd985fa5d0898922ca42a29abaae3e1eb622d7d7",
+      "bytes": 11453,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/ffmpeg-8.0.1-COPYING.GPLv3.txt",
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "bytes": 35147,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/ffmpeg-8.0.1-COPYING.LGPLv2.1.txt",
+      "sha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30",
+      "bytes": 26517,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/ffmpeg-8.0.1-COPYING.LGPLv3.txt",
+      "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+      "bytes": 7651,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/ffmpeg-8.0.1-LICENSE.md",
+      "sha256": "2e1d16c72fd74e12063776371da757322f8b77589386532f4fd8634bde7de1af",
+      "bytes": 4346,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/freetype-2.14.1-FTL.txt",
+      "sha256": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f",
+      "bytes": 6743,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/freetype-2.14.1.txt",
+      "sha256": "bd36c8b474855fa294c2ec5c184544478ef3720aad37d65a6296a4f264fd2d3b",
+      "bytes": 2149,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/glfw-3.4.txt",
+      "sha256": "149704059b5d0bf551637e50042dd4de9c2cae921021f6636298911e3a5f9462",
+      "bytes": 904,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/glslang.txt",
+      "sha256": "17e70c676e1521ff3e4686f04a2053d93a7e28a33be8de7ec37ab0ff72feb677",
+      "bytes": 54615,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/harfbuzz-12.3.0.txt",
+      "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+      "bytes": 1971,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/joml-1.10.8.txt",
+      "sha256": "c48b908c4d3d0b2b83c21dd7b236f98d10c12721bcf7965d12c68a2814ae787d",
+      "bytes": 1076,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/libaom-3.9.1-PATENTS.txt",
+      "sha256": "661fb8e504744e95587b556b94a58343448300606a41bea8c7a9b97125696e61",
+      "bytes": 5701,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/libaom-3.9.1.txt",
+      "sha256": "4764a286d8b2faeaf42f4418e7d7a28d58fc8fd4d00a3d0a7f44b0a4099de7f2",
+      "bytes": 1316,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/libvpx-1.15.2-PATENTS.txt",
+      "sha256": "cc3273e0694ea5896145e0677699b53471b03ea43021ddc50e7923fbb9f5023c",
+      "bytes": 1436,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/libvpx-1.15.2.txt",
+      "sha256": "8267348d5af1262c11d1a08de2f5afc77457755f1ac658627dd9acf71011d615",
+      "bytes": 1537,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/libwebp-1.6.0-PATENTS.txt",
+      "sha256": "cc3273e0694ea5896145e0677699b53471b03ea43021ddc50e7923fbb9f5023c",
+      "bytes": 1436,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/libwebp-1.6.0.txt",
+      "sha256": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf",
+      "bytes": 1496,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/libxml2-2.9.12.txt",
+      "sha256": "c5c63674f8a83c4d2e385d96d1c670a03cb871ba2927755467017317878574bd",
+      "bytes": 1289,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/lwjgl-3.4.3.txt",
+      "sha256": "4c2f770897d0cfda4d9a65bb4d6d6983dccfd57d4c7eb74ea5ded0762cbc0e75",
+      "bytes": 1518,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/mfx_dispatch-1.35.1.txt",
+      "sha256": "f03bff2bd2f916104d12d50caeaab41875086943ea8b88983eafa5d84890593c",
+      "bytes": 1463,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/mimalloc.txt",
+      "sha256": "82ade5d7d9b029044b5fbbc326207fc47c2d44ee4dd71e8a559c36d728217de9",
+      "bytes": 1096,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/nv-codec-headers-13.0.19.0.txt",
+      "sha256": "6f0d5ad2609c6fda3e0fb07fa286e7b46c2ea7b87ab12d926ab7a82c69ffe09d",
+      "bytes": 1175,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/openal-soft-1.25.2-BSD-3Clause.txt",
+      "sha256": "b5a08cf98996dd83aa906a72c163600f6cb17a65ce546a553815a1267abd43ff",
+      "bytes": 1652,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/openal-soft-1.25.2-LGPL.txt",
+      "sha256": "d808ce217e5b611854da622b57ec29fe545584c48bc5352fae72a4b6e5074a15",
+      "bytes": 23330,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/openal-soft-1.25.2-fmt.txt",
+      "sha256": "07580f2a3b35709ce703d523f447b242f6dfec7582a8c0df102c7fa2849375f8",
+      "bytes": 1431,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/openal-soft-1.25.2-gsl.txt",
+      "sha256": "4c21dc82a1c7186ea754fd59d504c00947953a3401fe8e24eaa44109ef8e2555",
+      "bytes": 1157,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/openal-soft-1.25.2-pffft.txt",
+      "sha256": "64056328b3e7bc104e24ef96accc1a7abead156f0c02d1b87c97e3f3a28030de",
+      "bytes": 1669,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/openh264-2.6.0.txt",
+      "sha256": "dd5c1c9668512530fa5a96e4c29ac4033d70a7eeb0eed7a42fddb6dd794ebdbb",
+      "bytes": 1295,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/openjfx-21.0.1-ADDITIONAL.txt",
+      "sha256": "a69bce275ba7a3570af6579cb0f55682cd75fedfcd49e0e8e9022270c447c916",
+      "bytes": 2114,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/openjfx-21.0.1-LICENSE.txt",
+      "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726",
+      "bytes": 19274,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/openjfx-21.0.1-jpeg_fx.md",
+      "sha256": "a7bb58d9ed7f118480aaad20c318d1e5d4693ba6a4db5101903065ec5552c8b5",
+      "bytes": 2158,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/openjfx-21.0.1-mesa3d.md",
+      "sha256": "63f4e6f75caebbccb95d903fb43e46ac7111b3624d0a34f146b276d7d9e7b152",
+      "bytes": 5732,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/openssl-3.5.5.txt",
+      "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+      "bytes": 10175,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/opus-1.3.1.txt",
+      "sha256": "8338ce8d922bb4416ce3dd1e5680173332435e3f0755007ac7801ccd674fe682",
+      "bytes": 1928,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/semver4j-3.1.0.txt",
+      "sha256": "f2648977a7ce48a6a48962a11ff33b3c754fc23780ac1c4c388d40a96b0815b9",
+      "bytes": 1111,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/shaderc.txt",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/speex-1.2.1.txt",
+      "sha256": "2654a4264b2bfe298dedc508748d140111840c315cc8eb646a3a68c13fa75b01",
+      "bytes": 1773,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/srt-1.5.4.txt",
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+      "bytes": 16726,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/stb.txt",
+      "sha256": "3a064020cc977e1625042344e0be492155a6e6afdbae21bac68d2f7f504bdcf4",
+      "bytes": 1140,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/stringtemplate4-4.3.4.txt",
+      "sha256": "022bdae9c4f408d375f8c3c16b7695c22a2152c56535af180059e3ab92adffb0",
+      "bytes": 1424,
       "kind": "object"
     },
     {
@@ -714,6 +1044,12 @@
       "kind": "object"
     },
     {
+      "path": "runtime/notices/treelayout-1.0.3.txt",
+      "sha256": "b6fcaaa79c777ccd16e7493a0451eeaca22d7166782d1b962b49af410ed09e4f",
+      "bytes": 1577,
+      "kind": "object"
+    },
+    {
       "path": "runtime/notices/upstream-CREDITS",
       "sha256": "dc6db42e72b8bad76dd8f81fad0ef190805811c444856f55495461bee368165b",
       "bytes": 193,
@@ -732,8 +1068,20 @@
       "kind": "object"
     },
     {
+      "path": "runtime/notices/zimg-3.0.6.txt",
+      "sha256": "7637386b5f81e8a719ca336233149005e5fa28b5e6054ea7b67de49355b0ad40",
+      "bytes": 484,
+      "kind": "object"
+    },
+    {
+      "path": "runtime/notices/zlib-1.3.2.txt",
+      "sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
+      "bytes": 1002,
+      "kind": "object"
+    },
+    {
       "path": "runtime/runtime-lock.json",
-      "sha256": "ec13dcebba0f1057451693a61d5a1e1cd543b29021e8e709632827eddb89b709",
+      "sha256": "2da90e494272daf78976ce32d0e41975f8b85dbe5f6d83e22fe3f0a2ef5fa3bb",
       "bytes": 26193,
       "kind": "object"
     },

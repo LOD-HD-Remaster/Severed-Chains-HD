@@ -1,8 +1,8 @@
 """Build the HD Pose Studio companion game runtime from the established Player installer and launchers.
 
 The companion carries the v0.3 Engine, its locked libraries and the writable state template. It carries no HD
-character assets and no game data: HD assets stay in the user's installed v0.1.0-beta Player. The published
-Player is only read.
+character assets and no game data: HD assets stay in the user's installed v0.1.2-beta Player. The published
+Player is only read. Setup copies user data from a v0.3 companion and only reads that installation.
 """
 
 import argparse
@@ -14,17 +14,93 @@ import zipfile
 
 import build_private_distribution as player
 
-RELEASE = 'sc-hd-studio-companion-v0.3'
+RELEASE = 'sc-hd-studio-companion-v0.3.1'
 TOOL = Path(__file__).resolve().parent
 REPO = TOOL.parents[1]
 COMMANDS = [('Setup', 'Setup'), ('Play HD', 'PlayHD'), ('Play Native', 'PlayNative'), ('Live Game', 'LiveGame'),
             ('Repair or Verify', 'Verify'), ('Uninstall', 'Uninstall')]
 
+# Side-by-side upgrade: the v0.3 companion is only read. Nothing in it is moved, changed or removed.
+UPGRADE_FUNCTIONS = r'''function Get-PreviousCompanion([string]$Requested, [string]$Root) {
+  $candidate = if ($Requested) { $Requested } else { Join-Path $env:LOCALAPPDATA 'LOD HD Studio Companion' }
+  $identity = Join-Path $candidate '.hd-control\identity'
+  if (![IO.File]::Exists($identity) -or [IO.File]::ReadAllText($identity) -cne 'sc-hd-studio-companion-v0.3') {
+    if ($Requested) { throw "No v0.3 companion installation is at: $Requested" }
+    return ''
+  }
+  $full = Get-Ordinary $candidate
+  Assert-Separate $Root $full
+  return $full
+}
+
+function Copy-UserData([string]$Previous, [string]$Root) {
+  $oldState = Get-Ordinary (Join-Path $Previous 'state')
+  $held = [Collections.Generic.List[object]]::new()
+  try {
+    foreach ($name in 'session.lock','contributor-session.lock') {
+      $path = Join-Path $oldState ".launch\$name"
+      if ([IO.File]::Exists($path)) {
+        try { $held.Add([IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::None)) }
+        catch { throw 'Close the v0.3 companion game, then run Setup again.' }
+      }
+    }
+    $sources = [Collections.Generic.List[string]]::new()
+    foreach ($name in 'config.conf','corrections.disabled') {
+      $path = Join-Path $oldState $name
+      if ([IO.File]::Exists($path)) { $sources.Add($path) }
+    }
+    foreach ($name in 'saves','corrections','user-packages','mods') {
+      $folder = Join-Path $oldState $name
+      if (![IO.Directory]::Exists($folder)) { continue }
+      foreach ($item in Get-ChildItem -LiteralPath $folder -Recurse -Force) {
+        [void](Get-Ordinary $item.FullName)
+        if (!$item.PSIsContainer -and $item.Name -notmatch '(\.lock|\.publish-lock|-draw-v1\.txt)$') { $sources.Add($item.FullName) }
+      }
+    }
+    $copied = 0
+    $kept = 0
+    foreach ($from in $sources) {
+      $from = Get-Ordinary $from
+      $relative = $from.Substring($oldState.TrimEnd('\').Length + 1).Replace('\','/')
+      $to = Get-Member $Root "state/$relative"
+      if ([IO.File]::Exists($to)) {
+        if ((Get-Sha $from) -cne (Get-Sha $to)) { $kept++; Write-Host "Kept the file already in the new installation: $to" }
+        continue
+      }
+      [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to))
+      [IO.File]::Copy($from,$to,$false)
+      if ((Get-Sha $from) -cne (Get-Sha $to)) { throw "Copy failed integrity verification: $to" }
+      $copied++
+    }
+    Write-Host "Copied $copied of your files from the v0.3 companion ($kept left as they were). The v0.3 installation was not changed."
+  } finally {
+    foreach ($stream in $held) { $stream.Dispose() }
+  }
+}
+
+'''
+
+UPGRADE_DEFAULTS = r'''    $previousRoot = ''
+    if (!$receipt -and !$NoUpgrade) { $previousRoot = Get-PreviousCompanion $UpgradeFrom $root }
+    if ($previousRoot) {
+      Write-Host "Found your v0.3 companion at $previousRoot. Your saves, corrections, packages and settings will be copied."
+      $previousState = Join-Path $previousRoot 'state'
+      if (!$LocalSupport -and [IO.File]::Exists((Join-Path $previousState 'gfx\intro.mp4')) -and
+          [IO.File]::Exists((Join-Path $previousState 'patches\replacements\chester.tim'))) { $LocalSupport = $previousState }
+      $record = Join-Path $previousRoot '.hd-control\active.json'
+      if ([IO.File]::Exists($record)) {
+        $old = [IO.File]::ReadAllText((Get-Ordinary $record), $utf8) | ConvertFrom-Json
+        if (!$JavaHome -and $old.java -and [IO.Directory]::Exists($old.java)) { $JavaHome = $old.java }
+        if (!$RetailFiles -and !$DiscImages -and !$DiscFolder -and $old.native -and [IO.Directory]::Exists($old.native)) { $RetailFiles = $old.native }
+      }
+    }
+'''
+
 # Each pair must match the Player manager template exactly once, so a changed template stops the build.
 MANAGER = [
     ("ValidateSet('Setup','PlayHD','PlayNative','Verify',", "ValidateSet('Setup','PlayHD','PlayNative','LiveGame','Verify',"),
-    ("Join-Path $env:LOCALAPPDATA 'LOD HD Player Beta'),", "Join-Path $env:LOCALAPPDATA 'LOD HD Studio Companion'),"),
-    ("  [switch]$VerifyOnly\n)", "  [string]$HdAssets,\n  [switch]$NativeOnly,\n  [switch]$VerifyOnly\n)"),
+    ("Join-Path $env:LOCALAPPDATA 'LOD HD Player Beta'),", "Join-Path $env:LOCALAPPDATA 'LOD HD Studio Companion 0.3.1'),"),
+    ("  [switch]$VerifyOnly\n)", "  [string]$HdAssets,\n  [switch]$NativeOnly,\n  [string]$UpgradeFrom,\n  [switch]$NoUpgrade,\n  [switch]$VerifyOnly\n)"),
     ("$releaseId = 'sc-hd-player-v0.1.1-beta'", f"$releaseId = '{RELEASE}'"),
     ("'Play Native.cmd','Repair or Verify.cmd'", "'Play Native.cmd','Live Game.cmd','Repair or Verify.cmd'"),
     ("Restore it from the matching Player download.", "Restore it from the matching companion download."),
@@ -32,7 +108,13 @@ MANAGER = [
      """    if ($NativeOnly -and $HdAssets) { throw 'Use HdAssets or NativeOnly, not both.' }
     if (!$NativeOnly -and !$HdAssets -and $receipt) { $HdAssets = $receipt.hdassets }
     if (!$NativeOnly -and !$HdAssets -and !$receipt) {
-      $HdAssets = (Read-Host 'Runtime folder of your installed LOD HD Player v0.1.0-beta, or Enter for Native only').Trim().Trim('"')
+      $detected = Join-Path $env:LOCALAPPDATA 'LOD HD Player Beta\\runtime'
+      if ([IO.Directory]::Exists((Join-Path $detected 'assets'))) {
+        $answer = (Read-Host "HD assets: press Enter to use $detected, type another v0.1.2-beta runtime folder, or N for Native only").Trim().Trim('"')
+        $HdAssets = if (!$answer) { $detected } elseif ($answer -ine 'N') { $answer } else { '' }
+      } else {
+        $HdAssets = (Read-Host 'Runtime folder of your installed LOD HD Player v0.1.2-beta, or Enter for Native only').Trim().Trim('"')
+      }
     }
     $assets = ''
     if ($HdAssets) {
@@ -43,12 +125,16 @@ MANAGER = [
     foreach ($entry in $index.files) {
       if ($entry.kind -cne 'local') { continue }"""),
     ("Invoke-Release $index $root $jdk @{RetailFiles=$RetailFiles; VerifyOnly=$true}",
-     "Invoke-Release $index $root $jdk @{RetailFiles=$RetailFiles; VerifyOnly=$true; Native=!$assets; HdAssets=$assets}"),
+     """try { Invoke-Release $index $root $jdk @{RetailFiles=$RetailFiles; VerifyOnly=$true; Native=!$assets; HdAssets=$assets} }
+        catch {
+          if ($assets) { Write-Host 'HD assets must come from LOD HD Player v0.1.2-beta. Assets of other Player versions are not accepted.' }
+          throw
+        }"""),
     ("java=$jdk;native=$RetailFiles}", "java=$jdk;native=$RetailFiles;hdassets=$assets}"),
     ('Write-Host "Player installed at: $root"', 'Write-Host "Studio companion installed at: $root"'),
     ("      $mode = @{RetailFiles=$native; VerifyOnly=($VerifyOnly -or $Action -eq 'Verify'); Native=($Action -eq 'PlayNative')}\n",
      """      $assets = [string]$receipt.hdassets
-      if ($Action -eq 'PlayHD' -and !$assets) { throw 'HD play needs the installed Player v0.1.0-beta assets. Run Setup again with -HdAssets.' }
+      if ($Action -eq 'PlayHD' -and !$assets) { throw 'HD play needs the installed Player v0.1.2-beta assets. Run Setup again with -HdAssets.' }
       $useNative = $Action -eq 'PlayNative' -or !$assets
       $mode = @{RetailFiles=$native; VerifyOnly=($VerifyOnly -or $Action -eq 'Verify'); Native=$useNative; HdAssets=$assets}
 """),
@@ -77,6 +163,12 @@ MANAGER = [
     'Uninstall' {
 """),
     ('"LOD HD Player: $($_.Exception.Message)"', '"Studio companion: $($_.Exception.Message)"'),
+    ("$zip = $null\n$mediaStream = $null\n", UPGRADE_FUNCTIONS + "$zip = $null\n$mediaStream = $null\n"),
+    ("    if (!$LocalSupport -and !$receipt) { $LocalSupport = Read-RequiredPath 'Folder containing Severed Chains 3.0.0' }\n",
+     UPGRADE_DEFAULTS + "    if (!$LocalSupport -and !$receipt) { $LocalSupport = Read-RequiredPath 'Folder containing Severed Chains 3.0.0' }\n"),
+    ("      $owned = @(Install-Managed $index $root $control $media $members $support $receipt)\n",
+     "      $owned = @(Install-Managed $index $root $control $media $members $support $receipt)\n"
+     "      if ($previousRoot) { Copy-UserData $previousRoot $root }\n"),
 ]
 
 
@@ -93,7 +185,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--engine-jar', type=Path, required=True, help='lod-game-<commit>.jar built from this checkout')
     parser.add_argument('--runtime', type=Path, required=True, help='qualified runtime with runtime-lock.json and lib')
-    parser.add_argument('--player-zip', type=Path, required=True, help='published v0.1.0-beta Player ZIP (state files)')
+    parser.add_argument('--player-zip', type=Path, required=True, help='published v0.1.2-beta Player ZIP (state files)')
     parser.add_argument('--output', type=Path, required=True, help='new ZIP to create')
     args = parser.parse_args()
     player.require(not args.output.exists(), f'Output already exists: {args.output}')
@@ -136,6 +228,10 @@ def main():
         add('runtime/' + name, (TOOL / name).read_bytes())
     for name in ['LICENSE', 'CREDITS', 'credits.txt']:
         add('runtime/notices/upstream-' + name, (REPO / name).read_bytes())
+    supplied = sorted((TOOL / 'third-party-notices').iterdir(), key=lambda path: path.name)
+    player.require(any(path.name == 'THIRD-PARTY-NOTICES.txt' for path in supplied), 'Third-party notices missing')
+    for source in supplied:
+        add('runtime/notices/' + source.name, source.read_bytes().replace(b'\r\n', b'\n'))
     notice_index = []
     for number, (component, member, data) in enumerate(notices, 1):
         name = f'third-party/{number:03d}-{player.sha(data)[:12]}.txt'
@@ -143,9 +239,9 @@ def main():
         add('runtime/notices/' + name, data)
     add('runtime/notices/THIRD-PARTY-INDEX.json', player.encoded(notice_index))
     add('runtime/notices/PROJECT.txt', (
-        'Unofficial noncommercial Dart Remaster HD companion runtime for HD Pose Studio v0.3.\n'
+        'Unofficial noncommercial Dart Remaster HD companion runtime for HD Pose Studio v0.3.1.\n'
         f'Engine commit {commit}. See the corresponding source projection and the upstream AGPLv3 license.\n'
-        'No authorization for public distribution is granted by this candidate.\n').encode())
+        'Third-party licences and notices are in this folder; see THIRD-PARTY-NOTICES.txt.\n').encode())
 
     records.sort(key=lambda row: row['path'].encode('utf-8'))
     index = player.encoded({'schema': 'sc-hd-content-addressed-v1', 'release': RELEASE, 'built_commit': commit,
