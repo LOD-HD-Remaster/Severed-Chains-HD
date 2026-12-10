@@ -1,8 +1,8 @@
-"""Build the HD Pose Studio companion game runtime from the established Player installer and launchers.
+"""Build the LOD Character Studio companion game runtime from the established Player installer and launchers.
 
-The companion carries the v0.3 Engine, its locked libraries and the writable state template. It carries no HD
+The companion carries the v0.3.2 Engine, its locked libraries and the writable state template. It carries no HD
 character assets and no game data: HD assets stay in the user's installed v0.1.2-beta Player. The published
-Player is only read. Setup copies user data from a v0.3 companion and only reads that installation.
+Player is only read. Setup copies user data from a v0.3.1 or v0.3 companion and only reads that installation.
 """
 
 import argparse
@@ -14,23 +14,27 @@ import zipfile
 
 import build_private_distribution as player
 
-RELEASE = 'sc-hd-studio-companion-v0.3.1'
+RELEASE = 'sc-hd-studio-companion-v0.3.2'
 TOOL = Path(__file__).resolve().parent
 REPO = TOOL.parents[1]
 COMMANDS = [('Setup', 'Setup'), ('Play HD', 'PlayHD'), ('Play Native', 'PlayNative'), ('Live Game', 'LiveGame'),
             ('Repair or Verify', 'Verify'), ('Uninstall', 'Uninstall')]
 
-# Side-by-side upgrade: the v0.3 companion is only read. Nothing in it is moved, changed or removed.
+# Side-by-side upgrade: an earlier (v0.3.1 or v0.3) companion is only read. Nothing in it is moved, changed or removed.
 UPGRADE_FUNCTIONS = r'''function Get-PreviousCompanion([string]$Requested, [string]$Root) {
-  $candidate = if ($Requested) { $Requested } else { Join-Path $env:LOCALAPPDATA 'LOD HD Studio Companion' }
-  $identity = Join-Path $candidate '.hd-control\identity'
-  if (![IO.File]::Exists($identity) -or [IO.File]::ReadAllText($identity) -cne 'sc-hd-studio-companion-v0.3') {
-    if ($Requested) { throw "No v0.3 companion installation is at: $Requested" }
-    return ''
+  # Newest first, so the user's most recent data is the one carried over.
+  $candidates = if ($Requested) { @($Requested) } else {
+    @((Join-Path $env:LOCALAPPDATA 'LOD HD Studio Companion 0.3.1'), (Join-Path $env:LOCALAPPDATA 'LOD HD Studio Companion'))
   }
-  $full = Get-Ordinary $candidate
-  Assert-Separate $Root $full
-  return $full
+  foreach ($candidate in $candidates) {
+    $identity = Join-Path $candidate '.hd-control\identity'
+    if (![IO.File]::Exists($identity) -or @('sc-hd-studio-companion-v0.3.1','sc-hd-studio-companion-v0.3') -cnotcontains [IO.File]::ReadAllText($identity)) { continue }
+    $full = Get-Ordinary $candidate
+    Assert-Separate $Root $full
+    return $full
+  }
+  if ($Requested) { throw "No earlier companion installation is at: $Requested" }
+  return ''
 }
 
 function Copy-UserData([string]$Previous, [string]$Root) {
@@ -41,7 +45,7 @@ function Copy-UserData([string]$Previous, [string]$Root) {
       $path = Join-Path $oldState ".launch\$name"
       if ([IO.File]::Exists($path)) {
         try { $held.Add([IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::None)) }
-        catch { throw 'Close the v0.3 companion game, then run Setup again.' }
+        catch { throw 'Close the earlier companion game, then run Setup again.' }
       }
     }
     $sources = [Collections.Generic.List[string]]::new()
@@ -72,7 +76,7 @@ function Copy-UserData([string]$Previous, [string]$Root) {
       if ((Get-Sha $from) -cne (Get-Sha $to)) { throw "Copy failed integrity verification: $to" }
       $copied++
     }
-    Write-Host "Copied $copied of your files from the v0.3 companion ($kept left as they were). The v0.3 installation was not changed."
+    Write-Host "Copied $copied of your files from the earlier companion ($kept left as they were). That installation was not changed."
   } finally {
     foreach ($stream in $held) { $stream.Dispose() }
   }
@@ -83,7 +87,7 @@ function Copy-UserData([string]$Previous, [string]$Root) {
 UPGRADE_DEFAULTS = r'''    $previousRoot = ''
     if (!$receipt -and !$NoUpgrade) { $previousRoot = Get-PreviousCompanion $UpgradeFrom $root }
     if ($previousRoot) {
-      Write-Host "Found your v0.3 companion at $previousRoot. Your saves, corrections, packages and settings will be copied."
+      Write-Host "Found your earlier companion at $previousRoot. Your saves, corrections, packages and settings will be copied."
       $previousState = Join-Path $previousRoot 'state'
       if (!$LocalSupport -and [IO.File]::Exists((Join-Path $previousState 'gfx\intro.mp4')) -and
           [IO.File]::Exists((Join-Path $previousState 'patches\replacements\chester.tim'))) { $LocalSupport = $previousState }
@@ -99,7 +103,7 @@ UPGRADE_DEFAULTS = r'''    $previousRoot = ''
 # Each pair must match the Player manager template exactly once, so a changed template stops the build.
 MANAGER = [
     ("ValidateSet('Setup','PlayHD','PlayNative','Verify',", "ValidateSet('Setup','PlayHD','PlayNative','LiveGame','Verify',"),
-    ("Join-Path $env:LOCALAPPDATA 'LOD HD Player Beta'),", "Join-Path $env:LOCALAPPDATA 'LOD HD Studio Companion 0.3.1'),"),
+    ("Join-Path $env:LOCALAPPDATA 'LOD HD Player Beta'),", "Join-Path $env:LOCALAPPDATA 'LOD HD Studio Companion 0.3.2'),"),
     ("  [switch]$VerifyOnly\n)", "  [string]$HdAssets,\n  [switch]$NativeOnly,\n  [string]$UpgradeFrom,\n  [switch]$NoUpgrade,\n  [switch]$VerifyOnly\n)"),
     ("$releaseId = 'sc-hd-player-v0.1.1-beta'", f"$releaseId = '{RELEASE}'"),
     ("'Play Native.cmd','Repair or Verify.cmd'", "'Play Native.cmd','Live Game.cmd','Repair or Verify.cmd'"),
@@ -239,7 +243,7 @@ def main():
         add('runtime/notices/' + name, data)
     add('runtime/notices/THIRD-PARTY-INDEX.json', player.encoded(notice_index))
     add('runtime/notices/PROJECT.txt', (
-        'Unofficial noncommercial Dart Remaster HD companion runtime for HD Pose Studio v0.3.1.\n'
+        'Unofficial noncommercial Dart Remaster HD companion runtime for LOD Character Studio v0.3.2.\n'
         f'Engine commit {commit}. See the corresponding source projection and the upstream AGPLv3 license.\n'
         'Third-party licences and notices are in this folder; see THIRD-PARTY-NOTICES.txt.\n').encode())
 

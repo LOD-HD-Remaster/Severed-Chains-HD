@@ -103,17 +103,12 @@ public final class HdBattleMod {
     RigBattleHdModel.resetMesh();
   }
 
-  private final ImportedBattlePackage imported = ImportedBattlePackage.forLaunch();
+  private final java.util.Map<Integer, ImportedBattlePackage> imported = ImportedBattlePackage.forLaunch();
 
   public HdBattleMod() {
     legend.game.devbridge.DevBridge.startIfEnabled();   // Phase 11A: opt-in read-only development bridge (no-op unless -Ddevbridge.enable=true)
-    if(this.imported != null) {
-      LOGGER.info("Battle HD: imported character package {} for character {} loaded and verified", this.imported.packageId, this.imported.charId);
-    }
-    if(this.imported != null || System.getProperty("dart.battle.hdAssets") != null || System.getProperty("shana.battle.hdAssets") != null
-      || System.getProperty("lavitz.battle.hdAssets") != null || System.getProperty("albert.battle.hdAssets") != null
-      || System.getProperty("haschel.battle.hdAssets") != null || System.getProperty("kongol.battle.hdAssets") != null || System.getProperty("miranda.battle.hdAssets") != null
-      || System.getProperty("meru.battle.hdAssets") != null || System.getProperty("rose.battle.hdAssets") != null) {
+    this.imported.forEach((charId, pkg) -> LOGGER.info("Battle HD: imported character package {} for character {} loaded and verified", pkg.packageId, charId));
+    if(!this.imported.isEmpty() || BattleCharacters.ALL.stream().anyMatch(c -> System.getProperty(c.bodyProperty()) != null)) {
       EVENTS.register(this);
     }
   }
@@ -123,18 +118,51 @@ public final class HdBattleMod {
     return value == null || !Files.isDirectory(Path.of(value)) ? null : Path.of(value);
   }
 
-  private HdBattleBody dartBody() throws Exception {
-    if(this.imported != null && this.imported.charId == 0) {
+  /** The user's imported model when one is active and loads; otherwise the built-in HD body; null leaves the original game model. */
+  private HdBattleBody bodyFor(final int charId) throws Exception {
+    final BattleCharacters.Entry character = BattleCharacters.byCharId(charId);
+    if(character == null) {
+      return null;
+    }
+    final ImportedBattlePackage pkg = this.imported.get(charId);
+    if(pkg != null) {
       try {
-        final HdBattleBody body = this.imported.body();
-        LOGGER.info("Battle HD: character 0 replaced by imported package {}", this.imported.packageId);
+        final HdBattleBody body = pkg.body(character.weaponProperty() == null ? null : dirOrNull(character.weaponProperty()));
+        LOGGER.info("Battle HD: character {} replaced by imported package {}", charId, pkg.packageId);
         return body;
       } catch(final Exception e) {
-        LOGGER.error("Battle HD: imported Dart package load failed; trying the configured Dart V2 body", e);
+        LOGGER.error("Battle HD: imported {} package load failed; using the built-in HD body", character.displayName(), e);
       }
     }
-    final String production = System.getProperty("dart.battle.hdAssets");
-    return production == null ? null : new DartBattleHdModel(Path.of(production), dirOrNull("dart.battle.hdSword"));
+    return productionBody(charId);
+  }
+
+  private static HdBattleBody productionBody(final int charId) throws Exception {
+    final BattleCharacters.Entry character = BattleCharacters.byCharId(charId);
+    final String assets = System.getProperty(character.bodyProperty());
+    if(assets == null) {
+      return null;
+    }
+    final Path body = Path.of(assets);
+    final Path weapon = character.weaponProperty() == null ? null : dirOrNull(character.weaponProperty());
+    if(charId == 0) {
+      return new DartBattleHdModel(body, weapon);
+    }
+    if(character.isBow()) {
+      return new RigBowBattleHdModel(body, weapon, character.displayName(), charId == 2 ? RigBowBattleHdModel.SHANA_SHA : RigBowBattleHdModel.MIRANDA_SHA, character.nativeParts(), charId);
+    }
+    final String source = switch(charId) {
+      case 1 -> RigBattleHdModel.LAVITZ_SHA;
+      case 3 -> RigBattleHdModel.ROSE_SHA;
+      case 4 -> RigBattleHdModel.HASCHEL_SHA;
+      case 5 -> RigBattleHdModel.ALBERT_SHA;
+      case 6 -> RigBattleHdModel.MERU_SHA;
+      case 7 -> RigBattleHdModel.KONGOL_SHA;
+      default -> throw new IllegalStateException("No built-in battle body for character " + charId);
+    };
+    // Haschel fights bare-handed: no prop, both HD hands curled into fists.
+    return new RigBattleHdModel(body, weapon, character.displayName(), source, character.nativeParts(), charId, character.propPart(),
+      character.rightHandPart(), character.leftHandPart(), character.weapon() == BattleCharacters.Weapon.FISTS);
   }
 
   @EventListener public void loaded(final CombatantModelLoadedEvent event) {
@@ -151,33 +179,7 @@ public final class HdBattleMod {
     final int charId = player.charId_272;
     LOGGER.info("Battle HD: model loaded for character {} ({} parts)", charId, event.model.modelParts_00 == null ? -1 : event.model.modelParts_00.length);
     try {
-      final HdBattleBody body;
-      if(charId == 0) {
-        body = this.dartBody();
-      } else if(charId == 2 && System.getProperty("shana.battle.hdAssets") != null) {
-        body = new RigBowBattleHdModel(Path.of(System.getProperty("shana.battle.hdAssets")), dirOrNull("shana.battle.hdBow"), "Shana", RigBowBattleHdModel.SHANA_SHA, 20, 2);
-      } else if(charId == 1 && System.getProperty("lavitz.battle.hdAssets") != null) {
-        body = new RigBattleHdModel(Path.of(System.getProperty("lavitz.battle.hdAssets")), dirOrNull("lavitz.battle.hdSpear"), "Lavitz", RigBattleHdModel.LAVITZ_SHA, 16, 1, 3, 7, 6, false);
-      } else if(charId == 5 && System.getProperty("albert.battle.hdAssets") != null) {
-        body = new RigBattleHdModel(Path.of(System.getProperty("albert.battle.hdAssets")), dirOrNull("albert.battle.hdSpear"), "Albert", RigBattleHdModel.ALBERT_SHA, 21, 5, 3, 7, 6, false);
-      } else if(charId == 4 && System.getProperty("haschel.battle.hdAssets") != null) {
-        // Haschel fights bare-handed: no prop, both HD hands curled into fists.
-        body = new RigBattleHdModel(Path.of(System.getProperty("haschel.battle.hdAssets")), null, "Haschel", RigBattleHdModel.HASCHEL_SHA, 17, 4, -1, 6, 5, true);
-      } else if(charId == 3 && System.getProperty("rose.battle.hdAssets") != null) {
-        body = new RigBattleHdModel(Path.of(System.getProperty("rose.battle.hdAssets")), dirOrNull("rose.battle.hdRapier"), "Rose", RigBattleHdModel.ROSE_SHA, 19, 3, 18, 9, 8, false);
-      } else if(charId == 6 && System.getProperty("meru.battle.hdAssets") != null) {
-        body = new RigBattleHdModel(Path.of(System.getProperty("meru.battle.hdAssets")), dirOrNull("meru.battle.hdHammer"), "Meru", RigBattleHdModel.MERU_SHA, 22, 6, 21, 7, 6, false);
-      } else if(charId == 8 && System.getProperty("miranda.battle.hdAssets") != null) {
-        body = new RigBowBattleHdModel(Path.of(System.getProperty("miranda.battle.hdAssets")), dirOrNull("miranda.battle.hdBow"), "Miranda", RigBowBattleHdModel.MIRANDA_SHA, 19, 8);
-      } else if(charId == 7 && System.getProperty("kongol.battle.hdAssets") != null) {
-        body = new RigBattleHdModel(Path.of(System.getProperty("kongol.battle.hdAssets")), dirOrNull("kongol.battle.hdAxe"), "Kongol", RigBattleHdModel.KONGOL_SHA, 18, 7, 9, 6, 5, false);
-      } else if(this.imported != null && charId == this.imported.charId && System.getProperty(this.imported.label.toLowerCase() + ".battle.hdAssets") == null) {
-        // Phase 12C opt-in: an imported package replaces this character only when no production payload is requested for it
-        body = this.imported.body();
-        LOGGER.info("Battle HD: character {} replaced by imported package {}", charId, this.imported.packageId);
-      } else {
-        return;
-      }
+      final HdBattleBody body = this.bodyFor(charId);
       if(body == null) {
         return;
       }

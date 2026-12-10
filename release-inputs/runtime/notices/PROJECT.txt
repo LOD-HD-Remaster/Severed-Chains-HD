@@ -1,3 +1,3 @@
-Unofficial noncommercial Dart Remaster HD companion runtime for HD Pose Studio v0.3.1.
-Engine commit afb6245958f896e8e0efb1124ffc9effc3a2cd52. See the corresponding source projection and the upstream AGPLv3 license.
+Unofficial noncommercial Dart Remaster HD companion runtime for LOD Character Studio v0.3.2.
+Engine commit adc90f9914df1a34def04e94530b1ed5233d4602. See the corresponding source projection and the upstream AGPLv3 license.
 Third-party licences and notices are in this folder; see THIRD-PARTY-NOTICES.txt.

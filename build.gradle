@@ -1259,8 +1259,8 @@ tasks.register('verifySharedContracts') {
       throw new GradleException("Missing shared contracts manifest: ${manifestFile}")
     }
     def manifest = new groovy.json.JsonSlurper().parse(manifestFile)
-    if(manifest.version != 1 || !manifest.files || manifest.files.size() != 10) {
-      throw new GradleException('Invalid shared contracts manifest: expected version 1 with 10 files.')
+    if(manifest.version != 1 || !manifest.files || manifest.files.size() != 11) {
+      throw new GradleException('Invalid shared contracts manifest: expected version 1 with 11 files.')
     }
     def lfSha256 = { File f ->
       if(!f.isFile()) {
@@ -1293,7 +1293,7 @@ tasks.register('verifySharedContracts') {
         }
       }
     }
-    logger.lifecycle("SHARED_CONTRACTS_VERIFIED=${manifest.files.size()}/10")
+    logger.lifecycle("SHARED_CONTRACTS_VERIFIED=${manifest.files.size()}/11")
   }
 }
 

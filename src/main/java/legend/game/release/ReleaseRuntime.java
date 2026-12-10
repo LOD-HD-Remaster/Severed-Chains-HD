@@ -40,7 +40,15 @@ public final class ReleaseRuntime {
   record Prepared(Path nativeRoot, Path state, Map<String, String> properties, Map<Path, Lineage> lineage,
                    RetailNativeProfile.Result nativeProfile, UserAnimationCorrections userCorrections,
                    ImportedBattlePackageIntegrity.Verified replacement, boolean developmentImport,
-                   ImportedBattlePackageIntegrity.Verified fieldReplacement, boolean developmentFieldImport) {
+                   ImportedBattlePackageIntegrity.Verified fieldReplacement, boolean developmentFieldImport,
+                   Map<Integer, ImportedBattlePackageIntegrity.Verified> partyReplacements) {
+    Prepared(final Path nativeRoot, final Path state, final Map<String, String> properties, final Map<Path, Lineage> lineage,
+             final RetailNativeProfile.Result nativeProfile, final UserAnimationCorrections userCorrections,
+             final ImportedBattlePackageIntegrity.Verified replacement, final boolean developmentImport,
+             final ImportedBattlePackageIntegrity.Verified fieldReplacement, final boolean developmentFieldImport) {
+      this(nativeRoot, state, properties, lineage, nativeProfile, userCorrections, replacement, developmentImport, fieldReplacement, developmentFieldImport, Map.of());
+    }
+
     Prepared(final Path nativeRoot, final Path state, final Map<String, String> properties, final Map<Path, Lineage> lineage,
              final RetailNativeProfile.Result nativeProfile, final UserAnimationCorrections userCorrections,
              final ImportedBattlePackageIntegrity.Verified replacement, final boolean developmentImport) {
@@ -151,8 +159,9 @@ public final class ReleaseRuntime {
     final var replacement = hd && !developmentImport ? discoverReplacement(state) : null;
     final boolean developmentFieldImport = contributor && !System.getProperty(UserFieldReplacement.OPT_IN_PROPERTY, "").isBlank();
     final var fieldReplacement = hd && !developmentFieldImport ? discoverFieldReplacement(state) : null;
+    final var partyReplacements = hd && !developmentImport ? discoverPartyReplacements(state) : Map.<Integer, ImportedBattlePackageIntegrity.Verified>of();
     return new Prepared(nativeRoot, state, Map.copyOf(properties), Map.copyOf(lineage), result, userCorrections,
-      replacement, developmentImport, fieldReplacement, developmentFieldImport);
+      replacement, developmentImport, fieldReplacement, developmentFieldImport, partyReplacements);
   }
 
   private static ImportedBattlePackageIntegrity.Verified discoverFieldReplacement(final Path state) {
@@ -168,6 +177,26 @@ public final class ReleaseRuntime {
       System.out.println("Dart field replacement rejected. Using the configured Dart V2 body. " + failure.getMessage());
       return null;
     }
+  }
+
+  /** The other eight characters. Each selection is verified on its own: a bad one is reported and skipped, the rest stay active. */
+  private static Map<Integer, ImportedBattlePackageIntegrity.Verified> discoverPartyReplacements(final Path state) {
+    final var out = new java.util.TreeMap<Integer, ImportedBattlePackageIntegrity.Verified>();
+    for(final var character : legend.game.combat.hd.BattleCharacters.ALL) {
+      if(character.charId() == 0) {
+        continue;
+      }
+      try {
+        final var selected = UserBattleReplacement.selected(state, character.id());
+        if(selected != null) {
+          System.out.println(character.displayName() + " battle replacement verified for this launch: " + selected.packageId());
+          out.put(character.charId(), selected);
+        }
+      } catch(final IOException | RuntimeException failure) {
+        System.out.println(character.displayName() + " battle replacement rejected. Using the configured HD body. " + failure.getMessage());
+      }
+    }
+    return java.util.Collections.unmodifiableMap(out);
   }
 
   private static ImportedBattlePackageIntegrity.Verified discoverReplacement(final Path state) {
@@ -274,6 +303,19 @@ public final class ReleaseRuntime {
     return release == null ? null : release.replacement();
   }
 
+  /** Every verified battle replacement of this launch, Dart included, in character order. */
+  public static java.util.List<ImportedBattlePackageIntegrity.Verified> battleReplacements() {
+    final Prepared release = active;
+    final var out = new java.util.ArrayList<ImportedBattlePackageIntegrity.Verified>();
+    if(release != null) {
+      if(release.replacement() != null) {
+        out.add(release.replacement());
+      }
+      release.partyReplacements().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e -> out.add(e.getValue()));
+    }
+    return java.util.List.copyOf(out);
+  }
+
   public static boolean developmentBattleImportAllowed() {
     final Prepared release = active;
     return release == null || release.developmentImport();
@@ -292,10 +334,16 @@ public final class ReleaseRuntime {
   /** Called on the first submitted frame, after the package and native draw gates have passed. */
   public static void recordBattleReplacementDraw(final String packageId) {
     final Prepared release = active;
-    if(release == null || release.replacement() == null || !release.replacement().packageId().equals(packageId)) {
+    if(release == null) {
       return;
     }
-    recordDrawReceipt(release.state(), UserBattleReplacement.DRAW_RECEIPT, packageId, "Dart battle draw");
+    for(final var replacement : battleReplacements()) {
+      if(replacement.packageId().equals(packageId)) {
+        final var character = legend.game.combat.hd.BattleCharacters.byCharId(replacement.charId());
+        recordDrawReceipt(release.state(), UserBattleReplacement.receiptName(character.id()), packageId, character.displayName() + " battle draw");
+        return;
+      }
+    }
   }
 
   /** Called on the first submitted standing field frame, after the package and native draw gates have passed. */

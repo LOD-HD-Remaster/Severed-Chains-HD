@@ -42,16 +42,11 @@ public final class ImportedBattlePackageIntegrity {
   private static final Set<String> PAYLOAD = Set.of("basecolor.png", "bind.json", "mesh.trls", "native-weights.bin", "weight-derivative.json");
   private static final Set<String> WINDOWS_DEVICES = Set.of("con", "prn", "aux", "nul");
   private record Target(int id, int parts, String domain) { }
-  private static final Map<String, Target> TARGETS = Map.of(
-    "dart", new Target(0, 17, "battle"),
-    "dart-native", new Target(0, 15, "field"),
-    "lavitz", new Target(1, 16, "battle"),
-    "rose", new Target(3, 19, "battle"),
-    "haschel", new Target(4, 17, "battle"),
-    "albert", new Target(5, 21, "battle"),
-    "meru", new Target(6, 22, "battle"),
-    "kongol", new Target(7, 18, "battle")
-  );
+  /** Every playable character's battle form, plus the one field family that packages exist for. */
+  private static final Map<String, Target> TARGETS = java.util.stream.Stream.concat(
+    BattleCharacters.ALL.stream().map(c -> Map.entry(c.id(), new Target(c.charId(), c.nativeParts(), "battle"))),
+    java.util.stream.Stream.of(Map.entry("dart-native", new Target(0, 15, "field")))
+  ).collect(java.util.stream.Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
 
   public record VerifiedCorrection(String file, String text, String sha256) { }
 

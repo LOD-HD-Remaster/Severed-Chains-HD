@@ -42,12 +42,19 @@ final class ImportedBattlePackage {
     this.userSelected = userSelected;
   }
 
-  static ImportedBattlePackage forLaunch() {
-    final var selected = ReleaseRuntime.battleReplacement();
-    if(selected != null) {
-      return fromVerified(selected, true);
+  /** The imported packages of this launch by character id: the user's activations, or in development the one named by the property. */
+  static java.util.Map<Integer, ImportedBattlePackage> forLaunch() {
+    final var out = new java.util.TreeMap<Integer, ImportedBattlePackage>();
+    for(final var selected : ReleaseRuntime.battleReplacements()) {
+      out.put(selected.charId(), fromVerified(selected, true));
     }
-    return ReleaseRuntime.developmentBattleImportAllowed() ? fromProperty() : null;
+    if(out.isEmpty() && ReleaseRuntime.developmentBattleImportAllowed()) {
+      final ImportedBattlePackage development = fromProperty();
+      if(development != null) {
+        out.put(development.charId, development);
+      }
+    }
+    return out;
   }
 
   static ImportedBattlePackage fromProperty() {
@@ -82,23 +89,28 @@ final class ImportedBattlePackage {
       verified.hasCorrections() ? root.resolve("corrections") : null, verified.manifestSha256(), userSelected);
   }
 
-  /** The body for this package: the generic rig body of the replaced character with the imported model's own identity; the native weapon stays (no imported weapon is carried). */
-  RigBattleHdModel body() throws Exception {
+  /**
+   * The body for this package: the replaced character's battle renderer with the imported model's own identity, holding that character's
+   * built-in HD weapon when the release provides one (otherwise the original game's weapon stays visible).
+   *
+   * @param weapon the built-in HD weapon folder, or null
+   */
+  HdBattleBody body() throws Exception {
+    return this.body(null);
+  }
+
+  HdBattleBody body(final Path weapon) throws Exception {
     // The package can sit on disk for a while between opt-in and the first battle.
-    final var current = this.userSelected ? UserBattleReplacement.verify(this.dir.getParent(), this.packageId) : ImportedBattlePackageIntegrity.verify(this.dir);
+    final BattleCharacters.Entry character = BattleCharacters.byCharId(this.charId);
+    final var current = this.userSelected ? UserBattleReplacement.verify(this.dir.getParent(), this.packageId, character.id()) : ImportedBattlePackageIntegrity.verify(this.dir);
     if(!current.manifestSha256().equals(this.manifestSha256)) {
       throw new IOException("The imported package identity changed after it was selected");
     }
-    return switch(this.charId) {
-      case 0 -> new RigBattleHdModel(this.payload, null, this.label, this.sourceSha, 17, 0, 14, 6, 5, false, this.packageId,
-        this.userSelected ? UserAnimationCorrections.packaged(current) : List.of());
-      case 1 -> new RigBattleHdModel(this.payload, null, this.label, this.sourceSha, 16, 1, 3, 7, 6, false);
-      case 3 -> new RigBattleHdModel(this.payload, null, this.label, this.sourceSha, 19, 3, 18, 9, 8, false);
-      case 4 -> new RigBattleHdModel(this.payload, null, this.label, this.sourceSha, 17, 4, -1, 6, 5, true);
-      case 5 -> new RigBattleHdModel(this.payload, null, this.label, this.sourceSha, 21, 5, 3, 7, 6, false);
-      case 6 -> new RigBattleHdModel(this.payload, null, this.label, this.sourceSha, 22, 6, 21, 7, 6, false);
-      case 7 -> new RigBattleHdModel(this.payload, null, this.label, this.sourceSha, 18, 7, 9, 6, 5, false);
-      default -> throw new IOException("Unsupported character " + this.charId);
-    };
+    final var packaged = this.userSelected ? UserAnimationCorrections.packaged(current) : List.<UserAnimationCorrections.Candidate>of();
+    if(character.isBow()) {
+      return new RigBowBattleHdModel(this.payload, weapon, this.label, this.sourceSha, character.nativeParts(), this.charId, this.packageId, packaged);
+    }
+    return new RigBattleHdModel(this.payload, weapon, this.label, this.sourceSha, character.nativeParts(), this.charId, character.propPart(),
+      character.rightHandPart(), character.leftHandPart(), character.weapon() == BattleCharacters.Weapon.FISTS, this.packageId, packaged);
   }
 }

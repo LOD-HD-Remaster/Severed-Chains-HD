@@ -1715,7 +1715,7 @@ public final class BattleAnimationCorrection {
     packageMatches.forEach((fingerprint, matching) -> {
       final var shadowed = byFingerprint.put(fingerprint, matching);
       if(shadowed != null) {
-        shadowed.forEach(c -> c.userCandidate.reportRejected("The selected Dart package supplies this animation correction."));
+        shadowed.forEach(c -> c.userCandidate.reportRejected("The selected character package supplies this animation correction."));
       }
     });
 

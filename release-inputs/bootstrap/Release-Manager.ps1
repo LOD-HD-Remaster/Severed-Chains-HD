@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
   [Parameter(Mandatory)][ValidateSet('Setup','PlayHD','PlayNative','LiveGame','Verify','Repair','Uninstall','ImportSave','ExportSave')][string]$Action,
-  [string]$InstallRoot = (Join-Path $env:LOCALAPPDATA 'LOD HD Studio Companion 0.3.1'),
+  [string]$InstallRoot = (Join-Path $env:LOCALAPPDATA 'LOD HD Studio Companion 0.3.2'),
   [string]$Archive,
   [string]$JavaHome,
   [string]$RetailFiles,
@@ -21,8 +21,8 @@ param(
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
 $utf8 = [Text.UTF8Encoding]::new($false, $true)
-$indexPin = 'fefb55416d4d80a6ad8cbde18c3bab50571e89de11aefbd350d09bdecb9271d7'
-$releaseId = 'sc-hd-studio-companion-v0.3.1'
+$indexPin = '2d441ea3425be990248fcb1c578f0f9e69f120b3b7b5bc81787d28cfe3eae396'
+$releaseId = 'sc-hd-studio-companion-v0.3.2'
 $front = @('distribution-index.json','Release-Manager.ps1','README.md','Setup.cmd','Play HD.cmd','Play Native.cmd','Live Game.cmd','Repair or Verify.cmd','Uninstall.cmd')
 $discVolumes = @('SCUS94491','SCUS94584','SCUS94585','SCUS94586')
 
@@ -406,15 +406,19 @@ function Copy-Save([string]$Root, [string]$Source, [string]$Destination, [bool]$
 }
 
 function Get-PreviousCompanion([string]$Requested, [string]$Root) {
-  $candidate = if ($Requested) { $Requested } else { Join-Path $env:LOCALAPPDATA 'LOD HD Studio Companion' }
-  $identity = Join-Path $candidate '.hd-control\identity'
-  if (![IO.File]::Exists($identity) -or [IO.File]::ReadAllText($identity) -cne 'sc-hd-studio-companion-v0.3') {
-    if ($Requested) { throw "No v0.3 companion installation is at: $Requested" }
-    return ''
+  # Newest first, so the user's most recent data is the one carried over.
+  $candidates = if ($Requested) { @($Requested) } else {
+    @((Join-Path $env:LOCALAPPDATA 'LOD HD Studio Companion 0.3.1'), (Join-Path $env:LOCALAPPDATA 'LOD HD Studio Companion'))
   }
-  $full = Get-Ordinary $candidate
-  Assert-Separate $Root $full
-  return $full
+  foreach ($candidate in $candidates) {
+    $identity = Join-Path $candidate '.hd-control\identity'
+    if (![IO.File]::Exists($identity) -or @('sc-hd-studio-companion-v0.3.1','sc-hd-studio-companion-v0.3') -cnotcontains [IO.File]::ReadAllText($identity)) { continue }
+    $full = Get-Ordinary $candidate
+    Assert-Separate $Root $full
+    return $full
+  }
+  if ($Requested) { throw "No earlier companion installation is at: $Requested" }
+  return ''
 }
 
 function Copy-UserData([string]$Previous, [string]$Root) {
@@ -425,7 +429,7 @@ function Copy-UserData([string]$Previous, [string]$Root) {
       $path = Join-Path $oldState ".launch\$name"
       if ([IO.File]::Exists($path)) {
         try { $held.Add([IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::None)) }
-        catch { throw 'Close the v0.3 companion game, then run Setup again.' }
+        catch { throw 'Close the earlier companion game, then run Setup again.' }
       }
     }
     $sources = [Collections.Generic.List[string]]::new()
@@ -456,7 +460,7 @@ function Copy-UserData([string]$Previous, [string]$Root) {
       if ((Get-Sha $from) -cne (Get-Sha $to)) { throw "Copy failed integrity verification: $to" }
       $copied++
     }
-    Write-Host "Copied $copied of your files from the v0.3 companion ($kept left as they were). The v0.3 installation was not changed."
+    Write-Host "Copied $copied of your files from the earlier companion ($kept left as they were). That installation was not changed."
   } finally {
     foreach ($stream in $held) { $stream.Dispose() }
   }
@@ -499,7 +503,7 @@ try {
     $previousRoot = ''
     if (!$receipt -and !$NoUpgrade) { $previousRoot = Get-PreviousCompanion $UpgradeFrom $root }
     if ($previousRoot) {
-      Write-Host "Found your v0.3 companion at $previousRoot. Your saves, corrections, packages and settings will be copied."
+      Write-Host "Found your earlier companion at $previousRoot. Your saves, corrections, packages and settings will be copied."
       $previousState = Join-Path $previousRoot 'state'
       if (!$LocalSupport -and [IO.File]::Exists((Join-Path $previousState 'gfx\intro.mp4')) -and
           [IO.File]::Exists((Join-Path $previousState 'patches\replacements\chester.tim'))) { $LocalSupport = $previousState }

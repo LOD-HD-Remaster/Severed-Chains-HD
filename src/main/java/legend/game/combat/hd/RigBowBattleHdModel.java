@@ -56,8 +56,17 @@ final class RigBowBattleHdModel implements HdBattleBody {
   private final Vector3f[] holdPivots = new Vector3f[HOLD_NAMES.length];
   private Vector3f palmPoint;
   private boolean holding, gripCurled;
+  private final String importedPackageId;
+  private boolean reportedImportedDraw;
 
   RigBowBattleHdModel(final Path body, final Path bowDir, final String label, final String sourceSha, final int nativeParts, final int charId) throws Exception {
+    this(body, bowDir, label, sourceSha, nativeParts, charId, "", java.util.List.of());
+  }
+
+  RigBowBattleHdModel(final Path body, final Path bowDir, final String label, final String sourceSha, final int nativeParts, final int charId,
+    final String importedPackageId, final java.util.List<legend.game.release.UserAnimationCorrections.Candidate> packaged) throws Exception {
+    this.importedPackageId = importedPackageId;
+    final boolean imported = !importedPackageId.isEmpty();
     this.sourceSha = sourceSha;
     this.label = label;
     this.nativeParts = nativeParts;
@@ -79,11 +88,12 @@ final class RigBowBattleHdModel implements HdBattleBody {
     }
     this.skin = new FieldPartyRigSkin(data.vertices(), body, sourceSha, BattleCalibrationFingerprint.sha256(mesh));
     // Optional Pose Studio joint-rotation corrections (default off), body-only (weapon=null, rootAllowed=false) so bow deformation and bowstring remain untouched.
-    legend.game.submap.fieldparty.BattleAnimationCorrection.Replay installed = legend.game.submap.fieldparty.BattleAnimationCorrection.installReplay(this.skin, label, sourceSha, manifest.get("native_sha256").getAsString(), null, false);
+    legend.game.submap.fieldparty.BattleAnimationCorrection.Replay installed = legend.game.submap.fieldparty.BattleAnimationCorrection.installReplay(this.skin, label, sourceSha, manifest.get("native_sha256").getAsString(), null, false, packaged);
     if(legend.game.devbridge.DevBridge.ON) {
       installed = (installed == null ? legend.game.submap.fieldparty.BattleAnimationCorrection.Replay.empty() : installed).enableLive(this.skin);
-      this.live = new legend.game.devbridge.LiveTarget(label, charId, 3, this.fingerprint, nativeParts, sourceSha, manifest.get("native_sha256").getAsString(), bowDir != null, false, this.skin, null, installed,
-        new legend.game.submap.fieldparty.LivePoseCapture(this.skin, bind));
+      this.live = new legend.game.devbridge.LiveTarget(label, charId, 3, this.fingerprint, nativeParts, sourceSha, manifest.get("native_sha256").getAsString(), bowDir != null, false,
+        legend.game.submap.fieldparty.BattleAnimationCorrection.RigSchema.forV3(this.skin), null, installed,
+        new legend.game.submap.fieldparty.LivePoseCapture(this.skin, bind)::capture, importedPackageId);
     } else {
       this.live = null;
     }
@@ -110,7 +120,9 @@ final class RigBowBattleHdModel implements HdBattleBody {
       final var pv = bind.getAsJsonArray("source_pivots").get(this.holdJoints[i]).getAsJsonArray();
       this.holdPivots[i] = new Vector3f(pv.get(0).getAsFloat(), pv.get(1).getAsFloat(), pv.get(2).getAsFloat());
     }
-    if(bowDir != null) {
+    if(bowDir != null && imported) {
+      this.palmPoint = HandFit.palm(this.skin, "Left");   // measured on the imported hand; the stored point belongs to the built-in body
+    } else if(bowDir != null) {
       final var attach = JsonParser.parseString(Files.readString(bowDir.resolve("attach.json"))).getAsJsonObject();
       if(attach.has("hand_joint_point") && "LeftHand".equals(attach.get("hand_joint").getAsString())) {
         final var pt = attach.getAsJsonArray("hand_joint_point");
@@ -184,11 +196,20 @@ final class RigBowBattleHdModel implements HdBattleBody {
       legend.game.devbridge.BattleDrawPublisher.publish(this.charId, this.label, 3, this.fingerprint, this.nativeParts, model, this.bow != null, false, this.live);
     }
     this.skin.apply(model, this.mesh.vertices());
+    if(legend.game.devbridge.DevBridge.ON && this.live != null) {
+      this.live.afterApply();
+    }
     this.mesh.update();
     this.world.set(this.root).setTranslation(this.root.transfer);
     final var queued = RENDERER.queueModel(this.object, this.world, QueuedModelStandard.class).texture(this.texture, 0).depthOffset(model.zOffset_a0 * 4);
     if(useScissor) {
       queued.scissor(scissor);
+    }
+    if(!this.reportedImportedDraw && !this.importedPackageId.isEmpty()) {
+      this.reportedImportedDraw = true;
+      org.apache.logging.log4j.LogManager.getLogger(RigBowBattleHdModel.class).info("{} battle replacement verified on a submitted HD frame: {}; HD weapon={}; hand fitted={}",
+        this.label, this.importedPackageId, this.bow != null, this.palmPoint != null);
+      legend.game.release.ReleaseRuntime.recordBattleReplacementDraw(this.importedPackageId);
     }
     if(this.bow != null && propVisible) {
       this.bow.queue(model, useScissor, scissor, this.drawPoint(), this.holding ? this.palm() : null);

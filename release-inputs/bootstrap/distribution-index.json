@@ -1,20 +1,20 @@
 {
   "schema": "sc-hd-content-addressed-v1",
-  "release": "sc-hd-studio-companion-v0.3.1",
-  "built_commit": "afb6245958f896e8e0efb1124ffc9effc3a2cd52",
-  "runtime_lock_sha256": "2da90e494272daf78976ce32d0e41975f8b85dbe5f6d83e22fe3f0a2ef5fa3bb",
+  "release": "sc-hd-studio-companion-v0.3.2",
+  "built_commit": "adc90f9914df1a34def04e94530b1ed5233d4602",
+  "runtime_lock_sha256": "d7fa39444213e0f9e510c2724423c636638ce679566d61e9f54aa0b8478cc27e",
   "catalog_sha256": "08577f34f690b61e7db7d61b344b23d6d322944a30bd7ea5da465acd08a01cd9",
   "files": [
     {
       "path": "runtime/Launch-ContributorLive.ps1",
-      "sha256": "1c4c9882a41645f41892c34f19997b0c2c27b6a8a3ed3d26f232d6aea910f47d",
-      "bytes": 11205,
+      "sha256": "5c1377c5d7525c119970f7d7adfe3f39de32cb3dcf4e0ffc0812c2105fe5fb5e",
+      "bytes": 11640,
       "kind": "object"
     },
     {
       "path": "runtime/Launch-HDRelease.ps1",
-      "sha256": "441bc9c33f833d670d65958682c37c807467dc44ce5ccda536efded7f5936b35",
-      "bytes": 11355,
+      "sha256": "f0626731a25d3fa7873400cb24c073a1093a4715007f868df946c30745acaffb",
+      "bytes": 11790,
       "kind": "object"
     },
     {
@@ -552,9 +552,9 @@
       "kind": "object"
     },
     {
-      "path": "runtime/lod-game-afb6245958f896e8e0efb1124ffc9effc3a2cd52.jar",
-      "sha256": "1e694a1ed98e6dc6c11dc1cb826d3565073003530a790c8f58e2b859595fa2f7",
-      "bytes": 3946569,
+      "path": "runtime/lod-game-adc90f9914df1a34def04e94530b1ed5233d4602.jar",
+      "sha256": "3dfc4a7593d1b188d242c9d8b867a4c5ac74dc558ff8134b1199339d432a9ae4",
+      "bytes": 3958894,
       "kind": "object"
     },
     {
@@ -583,8 +583,8 @@
     },
     {
       "path": "runtime/notices/PROJECT.txt",
-      "sha256": "9ff9fe95ae2e519804a123298b4c995fc62ad25e523369165c2a9f1344beaec6",
-      "bytes": 298,
+      "sha256": "f54e0f1772d84db236a009d55c89279343082157ef2a122d808c5e6745050533",
+      "bytes": 304,
       "kind": "object"
     },
     {
@@ -1081,7 +1081,7 @@
     },
     {
       "path": "runtime/runtime-lock.json",
-      "sha256": "2da90e494272daf78976ce32d0e41975f8b85dbe5f6d83e22fe3f0a2ef5fa3bb",
+      "sha256": "d7fa39444213e0f9e510c2724423c636638ce679566d61e9f54aa0b8478cc27e",
       "bytes": 26193,
       "kind": "object"
     },

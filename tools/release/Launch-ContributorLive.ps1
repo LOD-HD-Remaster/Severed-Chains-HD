@@ -160,12 +160,17 @@ try {
     if ($temp -match '[^\x20-\x7e]') {
       # JNA and LWJGL can fail to load DLLs extracted to paths outside the Windows code page.
       $parent = Get-OrdinaryPath ([IO.Path]::GetTempPath()) $true
-      if ($parent -match '[^\x20-\x7e]') {
-        throw 'Set TEMP to a writable folder with an ASCII path before launching from this directory.'
+      $asciiParent = $parent
+      if ($asciiParent -match '[^\x20-\x7e]') {
+        # An accented account name puts TEMP itself outside ASCII. Windows' short name is the same private folder.
+        $asciiParent = (New-Object -ComObject Scripting.FileSystemObject).GetFolder($parent).ShortPath
+        if (!$asciiParent -or $asciiParent -match '[^\x20-\x7e]') {
+          throw 'Set TEMP to a writable folder with an ASCII path before launching from this directory.'
+        }
       }
       Assert-Disjoint $parent $root
       Assert-Disjoint $parent $stateRoot
-      $externalTemp = Join-Path $parent ('lod-hd-' + [Guid]::NewGuid().ToString('N'))
+      $externalTemp = Join-Path $asciiParent ('lod-hd-' + [Guid]::NewGuid().ToString('N'))
       $temp = $externalTemp
       $javaTemp = $externalTemp
     }
@@ -217,8 +222,8 @@ try {
       $start.UseShellExecute = $false
       $start.WorkingDirectory = $stateRoot
       foreach ($key in 'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS', 'CLASSPATH') { $start.EnvironmentVariables.Remove($key) }
-      $start.EnvironmentVariables['TEMP'] = $temp
-      $start.EnvironmentVariables['TMP'] = $temp
+      $start.EnvironmentVariables['TEMP'] = $(if ($externalTemp) { $externalTemp } else { $temp })
+      $start.EnvironmentVariables['TMP'] = $(if ($externalTemp) { $externalTemp } else { $temp })
       # The only process argument is a relative, ASCII filename generated above.
       $start.Arguments = '@' + $argfile
       $process = [Diagnostics.Process]::Start($start)

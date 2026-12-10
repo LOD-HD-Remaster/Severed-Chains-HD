@@ -107,6 +107,9 @@ final class HdBattleProp {
 
   /** The fist is kept between these fractions of the shaft length (0 butt .. 1 head). */
   private static final double FIST_MIN = 0.02, FIST_MAX = 0.98;
+  private double fistMin = FIST_MIN, fistMax = FIST_MAX;
+  /** A sword asset's own hilt description (blade on local +X): pommel end, guard, tip and centre line; null for every other prop. */
+  private float[] hilt;
 
   static void resetCarry() {
     java.util.Arrays.fill(CARRY, 0.0);
@@ -154,6 +157,9 @@ final class HdBattleProp {
       HdBattleFiles.vector(attach.getAsJsonArray("belly_local").get(1).getAsJsonArray(), this.bellyB);
     } else {
       this.partA = this.partB = manifest.get("native_part").getAsInt();
+      if(attach.has("guard_x") && attach.has("tip_x") && attach.has("centre_y") && attach.has("extent_native")) {
+        this.hilt = new float[] {attach.getAsJsonObject("extent_native").getAsJsonArray("X").get(0).getAsFloat(), attach.get("guard_x").getAsFloat(), attach.get("tip_x").getAsFloat(), attach.get("centre_y").getAsFloat()};
+      }
       if(attach.has("shaft_point_local")) {
         HdBattleFiles.vector(attach.getAsJsonArray("shaft_point_local"), this.shaftPoint);
       }
@@ -257,6 +263,24 @@ final class HdBattleProp {
     return this.twoPart && this.twoPartFrame(model) ? new Matrix4f(this.world) : null;
   }
 
+  /**
+   * Lets an imported body carry a sword with the same fist logic as the shafted weapons: the shaft is the blade axis and the fist stays on the grip between pommel and guard.
+   * The built-in body never calls this, and it does not make the sword a replay-capable shaft prop. False when this prop describes no hilt.
+   */
+  boolean useHiltFrame() {
+    if(this.hilt == null || this.hilt[1] <= this.hilt[0] || this.hilt[2] <= this.hilt[1]) {
+      return false;
+    }
+    final float pommel = this.hilt[0], grip = this.hilt[1] - pommel, length = this.hilt[2] - pommel;
+    this.shaftAxis.set(1f, 0f, 0f);
+    this.shaftPoint.set(0f, this.hilt[3], 0f);
+    this.shaftZHead = this.hilt[2];
+    this.shaftZButt = pommel;
+    this.fistMin = 0.25f * grip / length;
+    this.fistMax = 0.8f * grip / length;
+    return true;
+  }
+
   /** The rigid part's world matrix this frame (spears), or null for two-part props. Does not queue anything. */
   Matrix4f partWorld(final Model124 model) {
     if(this.twoPart) {
@@ -300,7 +324,7 @@ final class HdBattleProp {
       final double fraction = (this.shaftZButt - u) / (this.shaftZButt - this.shaftZHead);
       // The HD fist can sit beyond the end of the native shaft (HD proportions differ from the native hands): then the prop slides along its own axis just far enough that the fist
       // stays on the shaft (fraction FIST_MIN..FIST_MAX from the butt). Inside that range the native position along the shaft is kept.
-      final double clamped = Math.max(FIST_MIN, Math.min(FIST_MAX, fraction));
+      final double clamped = Math.max(this.fistMin, Math.min(this.fistMax, fraction));
       if(clamped != fraction) {
         final float uClamped = (float)(this.shaftZButt - clamped * (this.shaftZButt - this.shaftZHead));
         d.fma(u - uClamped, axis);

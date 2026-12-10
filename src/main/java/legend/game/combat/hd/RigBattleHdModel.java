@@ -133,7 +133,8 @@ final class RigBattleHdModel implements HdBattleBody {
     this.nativeParts = nativeParts;
     this.propPart = propPart;
     this.nativeHandPart = new int[] {rightHandPart, leftHandPart};
-    this.fists = fists;
+    // An imported package carries its own rig: it gets no built-in anatomy corrections, and its hand pose is measured on itself.
+    final boolean imported = !importedPackageId.isEmpty();
     this.charId = charId;
     this.importedPackageId = importedPackageId;
     final var manifest = JsonParser.parseString(Files.readString(body.resolve("manifest.json"))).getAsJsonObject();
@@ -153,7 +154,7 @@ final class RigBattleHdModel implements HdBattleBody {
     }
     this.skin = new FieldPartyRigSkin(data.vertices(), body, sourceSha, BattleCalibrationFingerprint.sha256(mesh));
     // Optional draw-time anatomy corrections (-D<name>.battle.hdCorrections=<folder with manifest.json + corrections.json>); any failure rejects the HD body (native model stays). Default off.
-    final String corrections = System.getProperty(label.toLowerCase() + ".battle.hdCorrections");
+    final String corrections = imported ? null : System.getProperty(label.toLowerCase() + ".battle.hdCorrections");
     this.label = label;
     this.correctionsIdentity = corrections == null || corrections.isBlank() ? "none" : correctionsIdentity(Path.of(corrections));
     if(corrections != null && !corrections.isBlank()) {
@@ -170,7 +171,25 @@ final class RigBattleHdModel implements HdBattleBody {
       this.edges = list.stream().mapToInt(Integer::intValue).toArray();
     }
     // Native-prop-only bodies use the mapped skeleton without Mixamo hand or finger names.
-    for(int side = 0; (spearDir != null || fists) && side < 2; side++) {
+    final var attach = spearDir == null ? null : JsonParser.parseString(Files.readString(spearDir.resolve("attach.json"))).getAsJsonObject();
+    // An imported body also carries a sword that only describes its hilt (Dart's); the built-in Dart body keeps its own class and placement.
+    boolean held = attach != null && (attach.has("hand_joint_point") && "RightHand".equals(attach.get("hand_joint").getAsString()) || imported && attach.has("guard_x"));
+    boolean curlFists = fists;
+    if(imported && (held || curlFists)) {
+      boolean named = true;
+      for(final String side : SIDES) {
+        for(final String suffix : HOLD_SUFFIX) {
+          named &= HandFit.hasJoints(this.skin, side + suffix);
+        }
+      }
+      if(!named) {
+        LOGGER.warn("Imported {} rig lacks hand joint names: {} without a fitted hand pose", label, curlFists ? "fists are drawn" : "the HD weapon follows the original weapon part");
+        held = false;
+        curlFists = false;
+      }
+    }
+    this.fists = curlFists;
+    for(int side = 0; (held || curlFists || !imported && spearDir != null) && side < 2; side++) {
       for(int i = 0; i < HOLD_SUFFIX.length; i++) {
         final String name = SIDES[side] + HOLD_SUFFIX[i];
         this.holdJoints[side][i] = this.skin.jointIndex(name);
@@ -181,9 +200,15 @@ final class RigBattleHdModel implements HdBattleBody {
         this.holdPivots[side][i] = new Vector3f(pv.get(0).getAsFloat(), pv.get(1).getAsFloat(), pv.get(2).getAsFloat());
       }
     }
-    if(spearDir != null) {
-      final var attach = JsonParser.parseString(Files.readString(spearDir.resolve("attach.json"))).getAsJsonObject();
-      if(attach.has("hand_joint_point") && "RightHand".equals(attach.get("hand_joint").getAsString())) {
+    if(held && imported) {
+      this.palmPoint[0] = HandFit.palm(this.skin, "Right");
+      this.palmPoint[1] = HandFit.palm(this.skin, "Left");
+      if(this.palmPoint[0] == null || this.palmPoint[1] == null) {
+        LOGGER.warn("Imported {} rig has no hand vertices: the HD weapon follows the original weapon part", label);
+        this.palmPoint[0] = null;
+        this.palmPoint[1] = null;
+      }
+    } else if(held) {
         final var pt = attach.getAsJsonArray("hand_joint_point");
         this.palmPoint[0] = new Vector3f(pt.get(0).getAsFloat(), pt.get(1).getAsFloat(), pt.get(2).getAsFloat());
         // The left palm point is the right one mirrored through the rig's mid plane (normal = left hand pivot - right hand pivot, through their midpoint): Lavitz mirrors X, Albert Z.
@@ -191,10 +216,9 @@ final class RigBattleHdModel implements HdBattleBody {
         final Vector3f n = new Vector3f(pl).sub(pr).normalize();
         final Vector3f mid = new Vector3f(pl).add(pr).mul(0.5f);
         this.palmPoint[1] = new Vector3f(this.palmPoint[0]).sub(new Vector3f(n).mul(2f * new Vector3f(this.palmPoint[0]).sub(mid).dot(n)));
-      }
     }
     this.skin.setReach((rig, model) -> this.reach(model));
-    if(fists) {
+    if(curlFists) {
       this.skin.setGrips(new String[] {"RightHand", "LeftHand"}, CURL_FINGERS, CURL_FIST);
     }
     Texture loaded = null;
@@ -203,6 +227,10 @@ final class RigBattleHdModel implements HdBattleBody {
     try {
       if(spearDir != null) {
         madeSpear = new HdBattleProp(spearDir, manifest.get("native_sha256").getAsString(), propPart);
+        if(imported && attach.has("guard_x") && !madeSpear.useHiltFrame()) {
+          this.palmPoint[0] = null;
+          this.palmPoint[1] = null;
+        }
       }
       loaded = Texture.filteredPng("Battle " + label + " base color", body.resolve("basecolor.png"));
       made = RENDERER.api().makeMesh("Battle " + label + " HD", VertexOrder.TRIANGLES, data.vertices(), data.indices(), true, false, null, BufferUsage.DYNAMIC);
@@ -323,7 +351,8 @@ final class RigBattleHdModel implements HdBattleBody {
     }
     if(!this.reportedImportedDraw && !this.importedPackageId.isEmpty()) {
       this.reportedImportedDraw = true;
-      LOGGER.info("Dart battle replacement verified on a submitted HD frame: {}; native sword visible={}", this.importedPackageId, propVisible);
+      LOGGER.info("{} battle replacement verified on a submitted HD frame: {}; HD weapon={}; hand fitted={}; native weapon shown by script={}",
+        this.label, this.importedPackageId, this.spear != null, this.palmPoint[0] != null, propVisible);
       ReleaseRuntime.recordBattleReplacementDraw(this.importedPackageId);
     }
     if(this.spear != null && propVisible) {

@@ -5,11 +5,11 @@
   "classpath": [
     {
       "role": "engine",
-      "component": "afb6245958f896e8e0efb1124ffc9effc3a2cd52",
-      "file": "lod-game-afb6245958f896e8e0efb1124ffc9effc3a2cd52.jar",
-      "bytes": 3946569,
-      "sha256": "1e694a1ed98e6dc6c11dc1cb826d3565073003530a790c8f58e2b859595fa2f7",
-      "path": "lod-game-afb6245958f896e8e0efb1124ffc9effc3a2cd52.jar"
+      "component": "adc90f9914df1a34def04e94530b1ed5233d4602",
+      "file": "lod-game-adc90f9914df1a34def04e94530b1ed5233d4602.jar",
+      "bytes": 3958894,
+      "sha256": "3dfc4a7593d1b188d242c9d8b867a4c5ac74dc558ff8134b1199339d432a9ae4",
+      "path": "lod-game-adc90f9914df1a34def04e94530b1ed5233d4602.jar"
     },
     {
       "role": "runtime",

@@ -7,11 +7,28 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 
-/** The shared Studio and Player contract for the one selected normal Dart battle package. */
+/** The shared Studio and Player contract for the selected battle package of each playable character (at most one each). */
 public final class UserBattleReplacement {
   public static final String DIRECTORY = "user-packages";
   public static final String SELECTION = "dart-battle-v1.txt";
   public static final String DRAW_RECEIPT = "dart-battle-draw-v1.txt";
+
+  /** One selection file per character; Dart keeps the v0.3 name, so existing activations stay active. */
+  public static String selectionName(final String character) {
+    return known(character).id() + "-battle-v1.txt";
+  }
+
+  public static String receiptName(final String character) {
+    return known(character).id() + "-battle-draw-v1.txt";
+  }
+
+  private static BattleCharacters.Entry known(final String character) {
+    final BattleCharacters.Entry entry = BattleCharacters.byId(character);
+    if(entry == null) {
+      throw new IllegalArgumentException("Not a playable character: " + character);
+    }
+    return entry;
+  }
 
   private UserBattleReplacement() { }
 
@@ -31,8 +48,13 @@ public final class UserBattleReplacement {
   }
 
   public static ImportedBattlePackageIntegrity.Verified selected(final Path state) throws IOException {
+    return selected(state, "dart");
+  }
+
+  public static ImportedBattlePackageIntegrity.Verified selected(final Path state, final String character) throws IOException {
+    final BattleCharacters.Entry entry = known(character);
     final Path root = root(state);
-    final Path selection = root.resolve(SELECTION);
+    final Path selection = root.resolve(selectionName(character));
     if(Files.notExists(selection, LinkOption.NOFOLLOW_LINKS)) {
       return null;
     }
@@ -43,18 +65,22 @@ public final class UserBattleReplacement {
     }
     final String[] fields = new String(bytes, StandardCharsets.US_ASCII).split("\\n", -1);
     if(bytes.length == 256 || fields.length != 3 || !fields[2].isEmpty() || !BattleCalibrationFingerprint.valid(fields[1])) {
-      throw new IOException("The Dart battle replacement selection is malformed.");
+      throw new IOException("The " + entry.displayName() + " battle replacement selection is malformed.");
     }
-    final var replacement = verify(root, fields[0]);
+    final var replacement = verify(root, fields[0], character);
     if(!replacement.manifestSha256().equals(fields[1])) {
-      throw new IOException("The selected Dart battle package changed after activation.");
+      throw new IOException("The selected " + entry.displayName() + " battle package changed after activation.");
     }
     return replacement;
   }
 
   /** The package observed on a submitted frame in a game process that is still alive. */
   public static String running(final Path state) throws IOException {
-    final Path receipt = root(state).resolve(DRAW_RECEIPT);
+    return running(state, "dart");
+  }
+
+  public static String running(final Path state, final String character) throws IOException {
+    final Path receipt = root(state).resolve(receiptName(character));
     if(Files.notExists(receipt, LinkOption.NOFOLLOW_LINKS)) {
       return null;
     }
@@ -82,14 +108,25 @@ public final class UserBattleReplacement {
   }
 
   public static ImportedBattlePackageIntegrity.Verified verify(final Path root, final String name) throws IOException {
+    return verify(root, name, "dart");
+  }
+
+  /** A package the user may activate for this character: in the store, named for itself and built against that character's retail model. */
+  public static ImportedBattlePackageIntegrity.Verified verify(final Path root, final String name, final String character) throws IOException {
+    final BattleCharacters.Entry entry = known(character);
     requirePlain(root, true);
     if(!packageName(name)) {
-      throw new IOException("Invalid Dart battle package folder name.");
+      throw new IOException("Invalid " + entry.displayName() + " battle package folder name.");
     }
     final var replacement = ImportedBattlePackageIntegrity.verify(root.resolve(name));
-    if(replacement.isField() || !"dart".equals(replacement.character()) || replacement.charId() != 0
+    if(replacement.isField() || !entry.id().equals(replacement.character()) || replacement.charId() != entry.charId()
       || !name.equals(replacement.packageId()) || !root.equals(replacement.root().getParent())) {
-      throw new IOException("The package does not replace normal Dart battle or is outside the package store.");
+      throw new IOException("The package does not replace normal " + entry.displayName() + " battle or is outside the package store.");
+    }
+    final var replaces = replacement.manifest().getAsJsonObject("replaces");
+    if(!entry.nativeModelSha256().equals(replaces.get("native_model_sha256").getAsString())
+      || !entry.nativeFingerprint().equals(replaces.get("native_fingerprint").getAsString())) {
+      throw new IOException("The package does not target the qualified retail " + entry.displayName() + " battle model.");
     }
     for(final var correction : replacement.corrections()) {
       final var declared = com.google.gson.JsonParser.parseString(correction.text()).getAsJsonObject().get("runtime_replay_supported");

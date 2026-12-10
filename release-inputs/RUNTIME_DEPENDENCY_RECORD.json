@@ -1,5 +1,5 @@
 {
-  "distribution": "HD-Pose-Studio-v0.3.1-beta-live-engine-win64.zip",
+  "distribution": "LOD-Character-Studio-v0.3.2-beta-companion-win64.zip",
   "evidence": "released companion ZIP and its runtime lock",
   "player_java": "external Windows x64 JDK 25",
   "components": [
@@ -1439,10 +1439,10 @@
       "release_disposition": "Retain listed notices and review source obligations for the exact package"
     },
     {
-      "jar": "lod-game-afb6245958f896e8e0efb1124ffc9effc3a2cd52.jar",
-      "component": "afb6245958f896e8e0efb1124ffc9effc3a2cd52",
-      "bytes": 3946569,
-      "sha256": "1e694a1ed98e6dc6c11dc1cb826d3565073003530a790c8f58e2b859595fa2f7"
+      "jar": "lod-game-adc90f9914df1a34def04e94530b1ed5233d4602.jar",
+      "component": "adc90f9914df1a34def04e94530b1ed5233d4602",
+      "bytes": 3958894,
+      "sha256": "3dfc4a7593d1b188d242c9d8b867a4c5ac74dc558ff8134b1199339d432a9ae4"
     }
   ]
 }
