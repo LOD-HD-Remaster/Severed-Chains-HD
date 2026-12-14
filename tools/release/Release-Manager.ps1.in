@@ -18,7 +18,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
 $utf8 = [Text.UTF8Encoding]::new($false, $true)
 $indexPin = '@INDEX_SHA256@'
-$releaseId = 'sc-hd-player-v0.1.2-beta'
+$releaseId = 'sc-hd-player-v0.1.1-beta'
 $front = @('distribution-index.json','Release-Manager.ps1','README.md','Setup.cmd','Play HD.cmd','Play Native.cmd','Repair or Verify.cmd','Uninstall.cmd')
 $discVolumes = @('SCUS94491','SCUS94584','SCUS94585','SCUS94586')
 
@@ -102,8 +102,8 @@ function Read-Index([byte[]]$Bytes) {
   $objects = @{}
   foreach ($entry in $value.files) {
     Assert-Relative $entry.path
-    if ($entry.path -imatch '^state/(corrections|corrections\.disabled)(/|$)') {
-      throw 'The distribution may not claim the player corrections directory or disable marker.'
+    if ($entry.path -imatch '^state/(corrections|corrections\.disabled|user-packages)(/|$)') {
+      throw 'The distribution may not claim player corrections or replacement packages.'
     }
     if (!$seen.Add($entry.path) -or $entry.path -cnotmatch '^(runtime|state)/.+' -or
         $entry.sha256 -cnotmatch '^[0-9a-f]{64}$' -or $entry.bytes -lt 0 -or $entry.kind -cnotin 'object','local') {

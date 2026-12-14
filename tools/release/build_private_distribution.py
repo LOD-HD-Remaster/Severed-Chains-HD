@@ -20,7 +20,7 @@ WORK = WORKSPACE / 'tmp/m3-2c-qualification'
 QUALIFIED = WORKSPACE / 'tmp/m3-2b-qualification'
 M3_2B = DOCS.parent / 'm3-2b'
 TOOL = Path(__file__).resolve().parent
-RELEASE = 'sc-hd-player-v0.1.2-beta'
+RELEASE = 'sc-hd-player-v0.1.1-beta'
 BUILT = '482752fb2f1e754ea677f255ac4ba4c8c534ccf7'
 BASE = 'b581311275319126503f27c91b177c0cd50c77fb'
 CATALOG = 'src/main/resources/legend/game/release/release-catalog-v1.json'
@@ -133,7 +133,7 @@ def wrapper(action):
 def write_player():
     catalog_path = REPO / CATALOG
     catalog = read(catalog_path)
-    require(sha(catalog_path) == 'c0f36fca39b038f2f1b6c8f91bf73be9ed4818662685df3105a7d6835ca61356', 'Accepted catalog changed')
+    require(sha(catalog_path) == '08577f34f690b61e7db7d61b344b23d6d322944a30bd7ea5da465acd08a01cd9', 'Accepted catalog changed')
     frozen_runtime = read(M3_2B / 'RUNTIME_DEPENDENCY_LOCK.json')
     old = {row['file']: (row['sha256'], row['component'], row['bytes']) for row in frozen_runtime['classpath'] if row['role'] == 'runtime'}
     with (DOCS / 'resolved-runtime.tsv').open(encoding='utf-8', newline='') as stream:

@@ -3,12 +3,16 @@ package legend.game.release;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import legend.game.MainWindows;
+import legend.game.combat.hd.ImportedBattlePackageIntegrity;
+import legend.game.combat.hd.UserBattleReplacement;
+import legend.game.combat.hd.UserFieldReplacement;
 
 import java.io.IOException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.charset.StandardCharsets;
@@ -34,7 +38,23 @@ public final class ReleaseRuntime {
 
   record Lineage(String source, String manifest) { }
   record Prepared(Path nativeRoot, Path state, Map<String, String> properties, Map<Path, Lineage> lineage,
-                   RetailNativeProfile.Result nativeProfile, UserAnimationCorrections userCorrections) { }
+                   RetailNativeProfile.Result nativeProfile, UserAnimationCorrections userCorrections,
+                   ImportedBattlePackageIntegrity.Verified replacement, boolean developmentImport,
+                   ImportedBattlePackageIntegrity.Verified fieldReplacement, boolean developmentFieldImport,
+                   Map<Integer, ImportedBattlePackageIntegrity.Verified> partyReplacements) {
+    Prepared(final Path nativeRoot, final Path state, final Map<String, String> properties, final Map<Path, Lineage> lineage,
+             final RetailNativeProfile.Result nativeProfile, final UserAnimationCorrections userCorrections,
+             final ImportedBattlePackageIntegrity.Verified replacement, final boolean developmentImport,
+             final ImportedBattlePackageIntegrity.Verified fieldReplacement, final boolean developmentFieldImport) {
+      this(nativeRoot, state, properties, lineage, nativeProfile, userCorrections, replacement, developmentImport, fieldReplacement, developmentFieldImport, Map.of());
+    }
+
+    Prepared(final Path nativeRoot, final Path state, final Map<String, String> properties, final Map<Path, Lineage> lineage,
+             final RetailNativeProfile.Result nativeProfile, final UserAnimationCorrections userCorrections,
+             final ImportedBattlePackageIntegrity.Verified replacement, final boolean developmentImport) {
+      this(nativeRoot, state, properties, lineage, nativeProfile, userCorrections, replacement, developmentImport, null, false);
+    }
+  }
 
   public static void main(final String[] args) {
     try {
@@ -53,12 +73,12 @@ public final class ReleaseRuntime {
       final Path correctionsOverride = contributorCorrections != null && !contributorCorrections.isBlank()
           ? Path.of(contributorCorrections) : null;
       final Prepared prepared = prepare(decodePath(args[0]), state, decodePath(args[2]), hd, hd && play && !contributor,
-          hd && play && contributor ? correctionsOverride : null);
+          hd && play && contributor ? correctionsOverride : null, hd && play && contributor);
       System.out.printf("%s | %s | profile=%s | paths=%d | verification_ms=%d | hdProperties=%d%n",
           LABEL, args[3], prepared.nativeProfile().sha256(), prepared.nativeProfile().files(),
           prepared.nativeProfile().millis(), prepared.properties().size());
       if(play) {
-        activate(prepared);
+        activate(prepared, hd);
         System.out.println("Starting game...");
         MainWindows.main(new String[0]);
       }
@@ -80,11 +100,11 @@ public final class ReleaseRuntime {
   }
 
   static Prepared prepare(final Path packagePath, final Path statePath, final Path nativePath, final boolean hd) throws IOException {
-    return prepare(packagePath, statePath, nativePath, hd, false, null);
+    return prepare(packagePath, statePath, nativePath, hd, false, null, false);
   }
 
   private static Prepared prepare(final Path packagePath, final Path statePath, final Path nativePath, final boolean hd,
-                                  final boolean discoverCorrections, final Path correctionsOverride) throws IOException {
+                                  final boolean discoverCorrections, final Path correctionsOverride, final boolean contributor) throws IOException {
     final Path root = ReleaseFiles.directory(packagePath);
     final Path state = ReleaseFiles.directory(statePath);
     final Path nativeRoot = ReleaseFiles.directory(nativePath);
@@ -135,7 +155,61 @@ public final class ReleaseRuntime {
         : correctionsOverride != null
             ? UserAnimationCorrections.discoverDirectory(correctionsOverride, System.out::println)
             : null;
-    return new Prepared(nativeRoot, state, Map.copyOf(properties), Map.copyOf(lineage), result, userCorrections);
+    final boolean developmentImport = contributor && !System.getProperty(ImportedBattlePackageIntegrity.OPT_IN_PROPERTY, "").isBlank();
+    final var replacement = hd && !developmentImport ? discoverReplacement(state) : null;
+    final boolean developmentFieldImport = contributor && !System.getProperty(UserFieldReplacement.OPT_IN_PROPERTY, "").isBlank();
+    final var fieldReplacement = hd && !developmentFieldImport ? discoverFieldReplacement(state) : null;
+    final var partyReplacements = hd && !developmentImport ? discoverPartyReplacements(state) : Map.<Integer, ImportedBattlePackageIntegrity.Verified>of();
+    return new Prepared(nativeRoot, state, Map.copyOf(properties), Map.copyOf(lineage), result, userCorrections,
+      replacement, developmentImport, fieldReplacement, developmentFieldImport, partyReplacements);
+  }
+
+  private static ImportedBattlePackageIntegrity.Verified discoverFieldReplacement(final Path state) {
+    try {
+      final var selected = UserFieldReplacement.selected(state);
+      if(selected != null) {
+        final String forms = String.join(", ", selected.forms());
+        System.out.println("Dart field replacement verified for this launch: " + selected.packageId()
+          + " (" + selected.forms().size() + (selected.forms().size() == 1 ? " form: " : " forms: ") + forms + ")");
+      }
+      return selected;
+    } catch(final IOException | RuntimeException failure) {
+      System.out.println("Dart field replacement rejected. Using the configured Dart V2 body. " + failure.getMessage());
+      return null;
+    }
+  }
+
+  /** The other eight characters. Each selection is verified on its own: a bad one is reported and skipped, the rest stay active. */
+  private static Map<Integer, ImportedBattlePackageIntegrity.Verified> discoverPartyReplacements(final Path state) {
+    final var out = new java.util.TreeMap<Integer, ImportedBattlePackageIntegrity.Verified>();
+    for(final var character : legend.game.combat.hd.BattleCharacters.ALL) {
+      if(character.charId() == 0) {
+        continue;
+      }
+      try {
+        final var selected = UserBattleReplacement.selected(state, character.id());
+        if(selected != null) {
+          System.out.println(character.displayName() + " battle replacement verified for this launch: " + selected.packageId());
+          out.put(character.charId(), selected);
+        }
+      } catch(final IOException | RuntimeException failure) {
+        System.out.println(character.displayName() + " battle replacement rejected. Using the configured HD body. " + failure.getMessage());
+      }
+    }
+    return java.util.Collections.unmodifiableMap(out);
+  }
+
+  private static ImportedBattlePackageIntegrity.Verified discoverReplacement(final Path state) {
+    try {
+      final var selected = UserBattleReplacement.selected(state);
+      if(selected != null) {
+        System.out.println("Dart battle replacement verified for this launch: " + selected.packageId());
+      }
+      return selected;
+    } catch(final IOException | RuntimeException failure) {
+      System.out.println("Dart battle replacement rejected. Using the configured Dart V2 body. " + failure.getMessage());
+      return null;
+    }
   }
 
   private static void verifyFiles(final Path root, final JsonObject files) throws IOException {
@@ -154,27 +228,31 @@ public final class ReleaseRuntime {
     Files.walkFileTree(state, new SimpleFileVisitor<>() {
       @Override
       public FileVisitResult preVisitDirectory(final Path path, final BasicFileAttributes attrs) throws IOException {
-        if(UserAnimationCorrections.userEntry(state, path)) {
-          return FileVisitResult.SKIP_SUBTREE;  // The optional correction reader validates only its own paths.
+        if(optionalUserEntry(state, path)) {
+          return FileVisitResult.SKIP_SUBTREE;
         }
         return this.visitFile(path, attrs);
       }
 
       @Override
       public FileVisitResult visitFile(final Path path, final BasicFileAttributes attrs) throws IOException {
-        require(UserAnimationCorrections.userEntry(state, path) || ReleaseFiles.ordinary(attrs),
+        require(optionalUserEntry(state, path) || ReleaseFiles.ordinary(attrs),
             "Remove the linked or special entry from release state: " + path);
         return FileVisitResult.CONTINUE;
       }
 
       @Override
       public FileVisitResult visitFileFailed(final Path path, final IOException failure) throws IOException {
-        if(UserAnimationCorrections.userEntry(state, path)) {
+        if(optionalUserEntry(state, path)) {
           return FileVisitResult.CONTINUE;
         }
         throw failure;
       }
     });
+  }
+
+  private static boolean optionalUserEntry(final Path state, final Path path) {
+    return UserAnimationCorrections.userEntry(state, path) || path.equals(state.resolve(UserBattleReplacement.DIRECTORY));
   }
 
   static void verifyDart(final Map<String, String> properties) throws IOException {
@@ -201,7 +279,11 @@ public final class ReleaseRuntime {
     return JsonParser.parseString(Files.readString(path)).getAsJsonObject();
   }
 
-  static void activate(final Prepared prepared) {
+  static void activate(final Prepared prepared, final boolean hd) {
+    if(!hd) {
+      System.clearProperty(ImportedBattlePackageIntegrity.OPT_IN_PROPERTY);
+      System.clearProperty(UserFieldReplacement.OPT_IN_PROPERTY);
+    }
     prepared.properties().forEach(System::setProperty);
     active = prepared;
   }
@@ -214,6 +296,87 @@ public final class ReleaseRuntime {
   public static UserAnimationCorrections userCorrections() {
     final Prepared release = active;
     return release == null ? null : release.userCorrections();
+  }
+
+  public static ImportedBattlePackageIntegrity.Verified battleReplacement() {
+    final Prepared release = active;
+    return release == null ? null : release.replacement();
+  }
+
+  /** Every verified battle replacement of this launch, Dart included, in character order. */
+  public static java.util.List<ImportedBattlePackageIntegrity.Verified> battleReplacements() {
+    final Prepared release = active;
+    final var out = new java.util.ArrayList<ImportedBattlePackageIntegrity.Verified>();
+    if(release != null) {
+      if(release.replacement() != null) {
+        out.add(release.replacement());
+      }
+      release.partyReplacements().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e -> out.add(e.getValue()));
+    }
+    return java.util.List.copyOf(out);
+  }
+
+  public static boolean developmentBattleImportAllowed() {
+    final Prepared release = active;
+    return release == null || release.developmentImport();
+  }
+
+  public static ImportedBattlePackageIntegrity.Verified fieldReplacement() {
+    final Prepared release = active;
+    return release == null ? null : release.fieldReplacement();
+  }
+
+  public static boolean developmentFieldImportAllowed() {
+    final Prepared release = active;
+    return release == null || release.developmentFieldImport();
+  }
+
+  /** Called on the first submitted frame, after the package and native draw gates have passed. */
+  public static void recordBattleReplacementDraw(final String packageId) {
+    final Prepared release = active;
+    if(release == null) {
+      return;
+    }
+    for(final var replacement : battleReplacements()) {
+      if(replacement.packageId().equals(packageId)) {
+        final var character = legend.game.combat.hd.BattleCharacters.byCharId(replacement.charId());
+        recordDrawReceipt(release.state(), UserBattleReplacement.receiptName(character.id()), packageId, character.displayName() + " battle draw");
+        return;
+      }
+    }
+  }
+
+  /** Called on the first submitted standing field frame, after the package and native draw gates have passed. */
+  public static void recordFieldReplacementDraw(final String packageId) {
+    final Prepared release = active;
+    if(release == null || release.fieldReplacement() == null || !release.fieldReplacement().packageId().equals(packageId)) {
+      return;
+    }
+    recordDrawReceipt(release.state(), UserFieldReplacement.DRAW_RECEIPT, packageId, "Dart field draw");
+  }
+
+  private static void recordDrawReceipt(final Path state, final String receiptName, final String packageId, final String label) {
+    final ProcessHandle current = ProcessHandle.current();
+    final var start = current.info().startInstant();
+    if(start.isEmpty()) {
+      return;
+    }
+    try {
+      final Path root = UserBattleReplacement.root(state);
+      final Path receipt = root.resolve(receiptName);
+      if(!Files.notExists(receipt, LinkOption.NOFOLLOW_LINKS)) {
+        UserBattleReplacement.requirePlain(receipt, false);
+      }
+      final Path temp = Files.createTempFile(root, ".draw-", ".tmp");
+      try {
+        Files.writeString(temp, packageId + "\n" + current.pid() + "\n" + start.get() + "\n", StandardCharsets.US_ASCII);
+        Files.move(temp, receipt, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+      } finally {
+        Files.deleteIfExists(temp);
+      }
+    } catch(final IOException | RuntimeException failure) {
+      System.out.println("Could not record the verified " + label + " for Studio. See the game log. " + failure.getMessage());
+    }
   }
 
   public static Path nativeRoot() {

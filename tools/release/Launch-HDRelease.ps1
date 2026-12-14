@@ -7,6 +7,8 @@ param(
   [Parameter(Mandatory, ParameterSetName='Play')][string]$RetailFiles,
   [Parameter(ParameterSetName='Play')][switch]$Native,
   [Parameter(ParameterSetName='Play')][switch]$VerifyOnly,
+  # HD assets of a separately installed Player runtime. The classpath still comes from this folder.
+  [Parameter(ParameterSetName='Play')][string]$HdAssets,
   [Parameter(Mandatory, ParameterSetName='Extract')][string]$ExtractionRoot,
   [Parameter(Mandatory, ParameterSetName='Extract')][ValidateCount(4,4)][string[]]$DiscImages
 )
@@ -123,6 +125,12 @@ try {
     $sourceRoot = [IO.Path]::GetDirectoryName($filesRoot)
     Assert-Disjoint $root $sourceRoot
     Assert-Disjoint $stateRoot $sourceRoot
+    $payloadRoot = $root
+    if ($HdAssets) {
+      $payloadRoot = Get-OrdinaryPath $HdAssets $true
+      Assert-Disjoint $payloadRoot $stateRoot
+      Assert-Disjoint $payloadRoot $sourceRoot
+    }
   }
   $java = Get-OrdinaryPath (Join-Path $javaRoot 'bin/java.exe') $false
   $javaRelease = Get-OrdinaryPath (Join-Path $javaRoot 'release') $false
@@ -150,12 +158,17 @@ try {
     if ($temp -match '[^\x20-\x7e]') {
       # JNA and LWJGL can fail to load DLLs extracted to paths outside the Windows code page.
       $parent = Get-OrdinaryPath ([IO.Path]::GetTempPath()) $true
-      if ($parent -match '[^\x20-\x7e]') {
-        throw 'Set TEMP to a writable folder with an ASCII path before launching from this installation.'
+      $asciiParent = $parent
+      if ($asciiParent -match '[^\x20-\x7e]') {
+        # An accented account name puts TEMP itself outside ASCII. Windows' short name is the same private folder.
+        $asciiParent = (New-Object -ComObject Scripting.FileSystemObject).GetFolder($parent).ShortPath
+        if (!$asciiParent -or $asciiParent -match '[^\x20-\x7e]') {
+          throw 'Set TEMP to a writable folder with an ASCII path before launching from this installation.'
+        }
       }
       Assert-Disjoint $parent $root
       Assert-Disjoint $parent $stateRoot
-      $externalTemp = Join-Path $parent ('lod-hd-' + [Guid]::NewGuid().ToString('N'))
+      $externalTemp = Join-Path $asciiParent ('lod-hd-' + [Guid]::NewGuid().ToString('N'))
       $temp = $externalTemp
       $javaTemp = $externalTemp
     }
@@ -173,6 +186,7 @@ try {
         '--add-opens=java.base/java.util=ALL-UNNAMED',
         '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED',
         '--enable-native-access=ALL-UNNAMED',
+        '-Djoml.nounsafe=true',
         '-Xmx3g', "-Djava.io.tmpdir=$javaTemp",
         '-cp', $classpath
       )
@@ -180,7 +194,7 @@ try {
         $arguments += @('legend.game.release.ReleaseExtraction', (Encode-Path $working))
         $arguments += @($discs | ForEach-Object { Encode-Path $_ })
       } else {
-        $arguments += @('legend.game.release.ReleaseRuntime', (Encode-Path $root), (Encode-Path $stateRoot), (Encode-Path $filesRoot), $mode)
+        $arguments += @('legend.game.release.ReleaseRuntime', (Encode-Path $payloadRoot), (Encode-Path $stateRoot), (Encode-Path $filesRoot), $mode)
         if ($VerifyOnly) { $arguments += '--verify-only' }
       }
       $argstream = [IO.File]::Open($argfilePath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
@@ -193,8 +207,8 @@ try {
       $start.UseShellExecute = $false
       $start.WorkingDirectory = $working
       foreach ($key in 'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS', 'CLASSPATH') { $start.EnvironmentVariables.Remove($key) }
-      $start.EnvironmentVariables['TEMP'] = $temp
-      $start.EnvironmentVariables['TMP'] = $temp
+      $start.EnvironmentVariables['TEMP'] = $(if ($externalTemp) { $externalTemp } else { $temp })
+      $start.EnvironmentVariables['TMP'] = $(if ($externalTemp) { $externalTemp } else { $temp })
       # The only process argument is a relative, ASCII filename generated above.
       $start.Arguments = '@' + $argfile
       $process = [Diagnostics.Process]::Start($start)

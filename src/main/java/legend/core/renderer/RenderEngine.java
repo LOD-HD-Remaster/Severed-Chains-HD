@@ -97,6 +97,18 @@ import static legend.game.modding.coremod.CoreMod.SHADER_VIGNETTE_INTENSITY_CONF
 import static legend.game.modding.coremod.CoreMod.SHADER_VIGNETTE_OPACITY_CONFIG;
 
 public class RenderEngine {
+  private static final boolean RECORD_QUALIFICATION_FRAMES = Boolean.getBoolean("devbridge.qualification.recordFrames");
+
+  @jdk.jfr.Name("legend.QualificationFrame")
+  @jdk.jfr.StackTrace(false)
+  @jdk.jfr.Threshold("0 ns")
+  @jdk.jfr.Label("Qualification render frame")
+  static final class QualificationFrame extends jdk.jfr.Event {
+    @jdk.jfr.Timespan(jdk.jfr.Timespan.NANOSECONDS)
+    long interval;
+  }
+
+  private long previousQualificationFrame;
   private static final Logger LOGGER = LogManager.getFormatterLogger(RenderEngine.class);
 
   public static int legacyMode;
@@ -584,6 +596,13 @@ public class RenderEngine {
     this.renderBufferQuad.persistent = true;
 
     this.window.events().onDraw(() -> {
+      final QualificationFrame measurement = RECORD_QUALIFICATION_FRAMES ? new QualificationFrame() : null;
+      if(measurement != null && measurement.isEnabled()) {
+        final long now = System.nanoTime();
+        measurement.interval = this.previousQualificationFrame == 0 ? 0 : now - this.previousQualificationFrame;
+        this.previousQualificationFrame = now;
+        measurement.begin();
+      }
       synchronized(this.tasks) {
         Runnable task;
         while((task = this.tasks.poll()) != null) {
@@ -844,6 +863,9 @@ public class RenderEngine {
       }
 
       this.handleMovement();
+      if(measurement != null) {
+        measurement.commit();
+      }
     });
   }
 

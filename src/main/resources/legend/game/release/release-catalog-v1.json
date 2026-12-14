@@ -668,6 +668,42 @@
     "miranda.battle.hdBow": {
       "kind": "path",
       "value": "assets/p211/bow-battle-v1"
+    },
+    "fieldparty.lloydCloaked": {
+      "kind": "scalar",
+      "value": "true"
+    },
+    "fieldparty.lloydCloakedAssets": {
+      "kind": "path",
+      "value": "assets/p212/runtime-rig-v3"
+    },
+    "fieldparty.lloydCloakedLoco": {
+      "kind": "path",
+      "value": "assets/p213/authored-walk-runtime-v1"
+    },
+    "fieldparty.lloydCloakedClasped": {
+      "kind": "path",
+      "value": "assets/p214/authored-guard-runtime-v1"
+    },
+    "feyrbrand.assetDir": {
+      "kind": "path",
+      "value": "assets/p215/feyrbrand-assets-v1"
+    },
+    "kongol.hoax.hd": {
+      "kind": "scalar",
+      "value": "true"
+    },
+    "doel.battle.hdAssets": {
+      "kind": "path",
+      "value": "assets/p216/normal-battle-rig-v1"
+    },
+    "urobolus.battle.hdAssets": {
+      "kind": "path",
+      "value": "assets/p217/urobolus-battle-v1"
+    },
+    "urobolus.field.hdAssets": {
+      "kind": "path",
+      "value": "assets/p217/urobolus-battle-v1"
     }
   },
   "removed_masters": [
@@ -714,7 +750,9 @@
     "fieldparty.miranda848Source",
     "fieldparty.miranda423wSource",
     "roseField.source",
-    "albertField.source"
+    "albertField.source",
+    "fieldparty.lloydCloakedSource",
+    "feyrbrand.master"
   ],
   "lineage": {
     "assets/p003/native-bind-v2": "8e8c8e0381fbf64b5e1ed60ad46a794f03f4aa82340e4b38a3a8eb8b61080942",
@@ -769,7 +807,9 @@
     "assets/p180/rose-field-assets-v3": "474cf1de1708199191a0a41837ac900c8377146a094fc2b21c1d180f3288c4d4",
     "assets/p185/albert-field-assets-cut11-mirror-walk": "59422ba24704459ad0b6e84311a076320d276440e95b25fa6afde545b19c3b8e",
     "assets/p186/albert-field-assets-cut11-approved-wait": "59422ba24704459ad0b6e84311a076320d276440e95b25fa6afde545b19c3b8e",
-    "assets/p187/albert-field-assets-armed": "59422ba24704459ad0b6e84311a076320d276440e95b25fa6afde545b19c3b8e"
+    "assets/p187/albert-field-assets-armed": "59422ba24704459ad0b6e84311a076320d276440e95b25fa6afde545b19c3b8e",
+    "assets/p212/runtime-rig-v3": "86a85a3b9b72aa89e2d5f37d95448db80c8df0b208a8891bfc7887ad36485a39",
+    "assets/p215/feyrbrand-assets-v1": "03618ae99e890ad8a1ade343e56b7442a585e4e01b380b8295abfcd679712db6"
   },
   "assets": {
     "assets/p003/native-bind-v2/authored-source.npz": "fa27d8f6848052459a59ed9524cf9b09bbea738b48c9d4727cf088d2f028969b",
@@ -1533,7 +1573,32 @@
     "assets/p211/bow-battle-v1/basecolor.png": "f9190d61a8677f5dbc6a71b8bc1b1f5c6fdd359f97e16ed5925c4204e18d9900",
     "assets/p211/bow-battle-v1/manifest.json": "23895767abaf3502ab5cc6949d7c0f37e93b3783b369950eeb16ce4444161780",
     "assets/p211/bow-battle-v1/mesh.trls": "2795f36704e7fac34aa192f1eba0656a346f71deb05ef45ba05bed38f2171c81",
-    "assets/p211/bow-battle-v1/string-weights.bin": "52cf967315ee4f4ff38ca5d94c6f6f2ee5da98f78dc6501e29e3caa10aaa890e"
+    "assets/p211/bow-battle-v1/string-weights.bin": "52cf967315ee4f4ff38ca5d94c6f6f2ee5da98f78dc6501e29e3caa10aaa890e",
+    "assets/p212/runtime-rig-v3/basecolor.png": "5e119e30c023a7e564db18c9f2cf310134d15305d2e5304aefada34c925862cf",
+    "assets/p212/runtime-rig-v3/bind.json": "c15f54d55e344190c70c4328fb5f57b474c6973c33b66db3490bcdfca43096c8",
+    "assets/p212/runtime-rig-v3/manifest.json": "a0ddbba10176f599b753bfc3d64ed7ce7cb9630d3abbf5cc4b5617e6b4cabdb0",
+    "assets/p212/runtime-rig-v3/mesh.trls": "4167c93ca11cc414c7adcc97d042206937586c8b353faaa91259e5fce4fc96a6",
+    "assets/p212/runtime-rig-v3/native-weights.bin": "9b856034c8f673a250f7ff035ac97f5542d71d291ca2e9c7fd376988b3aef9c4",
+    "assets/p213/authored-walk-runtime-v1/manifest.json": "a5aff095f1f76182d31b7fe3aeed5c3f100d39d28d9002f258d9de5cba7ff02c",
+    "assets/p213/authored-walk-runtime-v1/walk.bin": "d91e28537b3846e01a9e7ac8ffbcbe26e06399ab7c5ba551cfd37ca687d20dc7",
+    "assets/p214/authored-guard-runtime-v1/idle.bin": "7a4fbbf57a9e1f655430b030ca7cf59dc1fd3ea1f6683255b34cef7ea3e8a329",
+    "assets/p214/authored-guard-runtime-v1/manifest.json": "5c8b26cc952e683658e54e60554ef7ad8713dc0214918e351a1d1a0ef133e26c",
+    "assets/p215/feyrbrand-assets-v1/basecolor-source.jpg": "cacd485f8f07ccdfccd7f3fdd91c40465f243e5fea8a346a3a67baec5f234199",
+    "assets/p215/feyrbrand-assets-v1/basecolor.png": "5e152da95a41d47e8a808a5706581c21689f99c3ab7acbd6a6529fb1fff903e6",
+    "assets/p215/feyrbrand-assets-v1/bind.json": "148cbad2d8d442a47614cfe0558ae1ea062696a2737f406a691030b143ebecc5",
+    "assets/p215/feyrbrand-assets-v1/manifest.json": "7322534ad94d015676d931492a3f32823119f5bc8e66c1977f2805bbd927ed24",
+    "assets/p215/feyrbrand-assets-v1/mesh.trls": "e85b2b3f89954c447facb2312b435391efbd4d36eb72276f578d2cf97ed3915f",
+    "assets/p215/feyrbrand-assets-v1/weights.bin": "855edf8217eecc54b14aaedef0df70d9a08047aba5c42587ca9c1112e56c2850",
+    "assets/p216/normal-battle-rig-v1/basecolor.png": "26778efe1af31a9393882b7be4443a8301d29bd15618190490c19f53403c5c48",
+    "assets/p216/normal-battle-rig-v1/bind.json": "3602b20daebbf2f75c1383e5bf8f103fb952d006519196746583317aa1bd555f",
+    "assets/p216/normal-battle-rig-v1/manifest.json": "5a7d238aa30877c2bbb3b4c711decb19a23f6e90fbadaae63d5705ceeba0d0df",
+    "assets/p216/normal-battle-rig-v1/mesh.trls": "32e14fd0648310f32d0caae1df4a8b3752b3ab90e356f1e868d2abef4d186e6e",
+    "assets/p216/normal-battle-rig-v1/native-weights.bin": "58cc46db5398c9773a04349b14e0b7e680da42e6ea72e47c07ddcebbdcc0d151",
+    "assets/p217/urobolus-battle-v1/basecolor.png": "f611f44f42e991d79a2d9601d2d2f8aa1824e5d06132529abd429990ee8e1635",
+    "assets/p217/urobolus-battle-v1/manifest.json": "47ceb957757413a6487af10b10460d992f47f8253245334fd820c31f2b2be6b6",
+    "assets/p217/urobolus-battle-v1/mesh.trls": "79fc1474b0aba4059da680f1817dff74395d8152b7e9ab595534bea73206a920",
+    "assets/p217/urobolus-battle-v1/rig.json": "39ebde23b2f1f76bce9aa47d438abd5a88cd8ca62a9ac498445b4faff9413b27",
+    "assets/p217/urobolus-battle-v1/weights.bin": "d52d692a55ffb7f0f91d5bede0aa41f542cd719a9a457c1a56031dae2fb6e022"
   },
   "state_files": {
     "gamecontrollerdb.txt": "42288f11f217ff3b8b296ae5d5d6231eb9ecb9c5e49453ece6bff5fe3f79f692",

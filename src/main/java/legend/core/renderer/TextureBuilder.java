@@ -4,6 +4,7 @@ import org.lwjgl.system.MemoryStack;
 
 import javax.annotation.Nullable;
 import java.io.IOException;
+import java.lang.ref.Reference;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
@@ -73,6 +74,8 @@ public class TextureBuilder {
       this.data(data, w.get(0), h.get(0));
 
       this.cleanup.add(() -> memFree(data));
+    } finally {
+      Reference.reachabilityFence(imageBuffer);
     }
   }
 

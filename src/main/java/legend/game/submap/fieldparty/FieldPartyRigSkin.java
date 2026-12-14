@@ -20,7 +20,7 @@ public final class FieldPartyRigSkin {
   private final float[][] affines,normals;
   private final Vector3f rootTarget,hipsReference;
   private final int count,joints;
-  private final int nativeParts;
+  private int nativeParts;
   private final float scale;
   private final float restMinYStudio;
   private final int rootJoint;
@@ -38,6 +38,17 @@ public final class FieldPartyRigSkin {
 /** Position of the Pose Studio scene origin in the model frame (public form of the origin used by field WORLD weapons). Studio scene space is where the body is drawn at forward kinematics PLUS the clip's root offset (the exporter's root offset is the native hips displacement), so authored weapon positions need no extra hips term: engine model point = origin + flip(scene point) * scale. */  public Vector3f studioSceneOrigin(){return studioOriginInModel();}
   private int hipsPart=8;private int[] limitJoint=new int[0],limitReference=new int[0];private float[] limitCap=new float[0];
   private static Vector3f vector(JsonArray a){return new Vector3f(a.get(0).getAsFloat(),a.get(1).getAsFloat(),a.get(2).getAsFloat());}
+  /**
+   * Re-indexes the calibrated drivers for a native model of the same rig that carries extra parts (Dart's ax form).
+   * {@code map[calibratedPart]} is the part index on the live model; the calibration itself is unchanged.
+   */
+  public void remapNativeParts(final int[] map, final int liveParts) {
+    if(map.length != this.nativeParts || liveParts < map.length || liveParts > 32) throw new IllegalArgumentException("Invalid native part remap");
+    for(final int part : map) if(part < 0 || part >= liveParts) throw new IllegalArgumentException("Native part remap outside the model");
+    for(int j = 0; j < this.joints; j++) this.drivers[j] = map[this.drivers[j]];
+    this.hipsPart = map[this.hipsPart];
+    this.nativeParts = liveParts;
+  }
   public FieldPartyRigSkin(float[] vertices,Path assets,String expectedSource)throws IOException {
     this(vertices, assets, expectedSource, null);
   }

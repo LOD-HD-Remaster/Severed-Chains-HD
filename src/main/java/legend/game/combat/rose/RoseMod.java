@@ -26,7 +26,8 @@ public final class RoseMod {
   /** BB-1B ownership: production Battle HD owns Rose whenever -Drose.battle.hdAssets is present, or when -Dimported.battle.package verifies (same integrity check as Battle HD) and replaces Rose. */
   public static boolean legacyActive() {
     if(System.getProperty("rose.assetDir")==null)return false;
-    boolean owned=System.getProperty("rose.battle.hdAssets")!=null;
+    boolean owned=System.getProperty("rose.battle.hdAssets")!=null
+      ||legend.game.release.ReleaseRuntime.battleReplacements().stream().anyMatch(r->"rose".equals(r.character()));
     final String imported=System.getProperty("imported.battle.package");
     if(!owned&&imported!=null&&!imported.isBlank()) {
       try {owned="rose".equals(legend.game.combat.hd.ImportedBattlePackageIntegrity.verify(Path.of(imported)).character());}
