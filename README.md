@@ -9,8 +9,8 @@ Play *The Legend of Dragoon* on Windows with HD character models and weapons for
 
 ## Quick Start for Players
 
-1. Download **LOD HD Player v0.1.2-beta** ([`LOD-HD-Player-v0.1.2-beta-win64.zip`](https://github.com/LOD-HD-Remaster/Severed-Chains-HD/releases/download/v0.1.2-beta/LOD-HD-Player-v0.1.2-beta-win64.zip), `438.3 MiB`) from **[v0.1.2-beta Releases](https://github.com/LOD-HD-Remaster/Severed-Chains-HD/releases/tag/v0.1.2-beta)**.
-2. Extract into a writable folder and double-click **`Setup.cmd`** (runs on built-in Windows PowerShell 5.1) with Windows x64 **[Java 25](https://docs.aws.amazon.com/corretto/latest/corretto-25-ug/downloads-list.html)**, official **[Severed Chains 3.0.0 (Windows x64)](https://github.com/Legend-of-Dragoon-Modding/Severed-Chains/releases/tag/release-3.0.0)** support files, and your 4 original NTSC-U `.bin` discs (or a verified version-5 extraction). Install alongside any existing `v0.1.0-beta` folder and transfer saves explicitly via `Release-Manager.ps1 -Action ImportSave`.
+1. Download **LOD HD Player v0.1.3-beta** ([`LOD-HD-Player-v0.1.3-beta-win64.zip`](https://github.com/LOD-HD-Remaster/Severed-Chains-HD/releases/download/v0.1.3-beta/LOD-HD-Player-v0.1.3-beta-win64.zip), `503.9 MiB`) from **[v0.1.3-beta Releases](https://github.com/LOD-HD-Remaster/Severed-Chains-HD/releases/tag/v0.1.3-beta)**.
+2. Extract into a writable folder and double-click **`Setup.cmd`** (runs on built-in Windows PowerShell 5.1) with Windows x64 **[Java 25](https://docs.aws.amazon.com/corretto/latest/corretto-25-ug/downloads-list.html)**, official **[Severed Chains 3.0.0 (Windows x64)](https://github.com/Legend-of-Dragoon-Modding/Severed-Chains/releases/tag/release-3.0.0)** support files, and your 4 original NTSC-U `.bin` discs (or a verified version-5 extraction). It installs into its own folder, side by side with `v0.1.2-beta`; see the [release notes](https://github.com/LOD-HD-Remaster/Severed-Chains-HD/releases/tag/v0.1.3-beta) to copy your saves.
 3. Launch **`Play HD.cmd`** to play in HD, or **`Play Native.cmd`** anytime to return to native PS1 models.
 
 ## Guides & Related Repositories
