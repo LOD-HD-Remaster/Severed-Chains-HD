@@ -1,15 +1,53 @@
-# LOD HD Player (`v0.1.5-beta`)
+<div align="center">
 
-> **Unofficial, noncommercial community beta** built on [Severed Chains](https://github.com/Legend-of-Dragoon-Modding/Severed-Chains).  
-> No original PS1 game files are included — you supply your own original NTSC-U *The Legend of Dragoon* discs.
+# ⚔️ LOD HD Player (`v0.1.5-beta`)
 
-Play *The Legend of Dragoon* on Windows (64-bit) with HD character models and weapons for all **9 playable characters** across supported overworld scenes and normal battles, plus HD **Urobolus**, **cloaked Lloyd**, **Feyrbrand**, **Hoax Kongol**, and **Emperor Doel**, built-in **V3 Dart**, community animation fixes (`state/corrections`), and one-click **Play Native** fallback.
+**Play *The Legend of Dragoon* on Windows with HD character models, weapons, and one-click Native PS1 fallback.**
 
-[![Watch the Legend of Dragoon HD Remaster Community Beta Demo](https://img.youtube.com/vi/5W-QCHCp_OE/maxresdefault.jpg)](https://youtu.be/5W-QCHCp_OE)
+[![Download Latest Player](https://img.shields.io/badge/Download-LOD%20HD%20Player%20v0.1.5--beta-c81e1e?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/daemon2007/LOD-HD-Player/releases/download/v0.1.5-beta/LOD-HD-Player-v0.1.5-beta-win64.zip)
+[![Watch Video](https://img.shields.io/badge/YouTube-LOD%20Studio%20%2B%20HD%20Play-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/watch?v=Z8pGTjOpOmM)
+[![LOD Character Studio](https://img.shields.io/badge/Modding-LOD%20Studio%20v0.3.3--beta-6d28d9?style=for-the-badge)](https://github.com/daemon2007/LOD-Studio/releases/latest)
+
+![Latest Release](https://img.shields.io/github/v/release/daemon2007/LOD-HD-Player?style=flat-square&color=c81e1e)
+![Windows x64](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)
+![Built on Severed Chains](https://img.shields.io/badge/Built%20on-Severed%20Chains%203.0.0-16a34a?style=flat-square)
+
+</div>
+
+> [!NOTE]
+> **Unofficial, noncommercial community beta.** No original PS1 game files are included — you supply your own original NTSC-U *The Legend of Dragoon* discs.
+
+### ✨ Highlights
+- **All 9 playable characters in HD** (including built-in **V3 Dart**) across supported overworld scenes and normal battles.
+- **HD Bosses & Story Characters:** Urobolus, cloaked Lloyd, Feyrbrand, Hoax Kongol, and Emperor Doel.
+- **Community Animation Fixes & Safe Rollback:** Drop `.animcorr.json` fixes into `state/corrections`, or launch **`Play Native.cmd`** anytime for original PS1 models.
 
 ---
 
-## What You Need Before Starting
+## 🎬 Video Showcase
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="https://www.youtube.com/watch?v=Z8pGTjOpOmM">
+        <img src="https://img.youtube.com/vi/Z8pGTjOpOmM/maxresdefault.jpg" alt="LOD Studio + HD Play (Beta)" width="100%" />
+      </a>
+      <br />
+      <strong><a href="https://www.youtube.com/watch?v=Z8pGTjOpOmM">▶ LOD Studio + HD Play (Beta)</a></strong>
+    </td>
+    <td align="center" width="50%">
+      <a href="https://youtu.be/5W-QCHCp_OE">
+        <img src="https://img.youtube.com/vi/5W-QCHCp_OE/maxresdefault.jpg" alt="HD Character Integration Demo" width="100%" />
+      </a>
+      <br />
+      <strong><a href="https://youtu.be/5W-QCHCp_OE">▶ HD Character Integration Demo</a></strong>
+    </td>
+  </tr>
+</table>
+
+---
+
+## ✅ What You Need Before Starting
 
 1. **Windows 10/11 (64-bit)** — uses built-in Windows PowerShell (no extra PowerShell download needed).
 2. **Your own 4 NTSC-U PS1 discs** (`.bin` images) — *or* an existing Severed Chains extracted `files` folder.
@@ -18,21 +56,21 @@ Play *The Legend of Dragoon* on Windows (64-bit) with HD character models and we
 
 ---
 
-## Quick Start (4 Steps)
+## 🚀 Quick Start (4 Steps)
 
 1. **Download the Player:** Get [**`LOD-HD-Player-v0.1.5-beta-win64.zip`**](https://github.com/daemon2007/LOD-HD-Player/releases/download/v0.1.5-beta/LOD-HD-Player-v0.1.5-beta-win64.zip) (`538.0 MiB`) from the **[Latest Release (`v0.1.5-beta`)](https://github.com/daemon2007/LOD-HD-Player/releases/tag/v0.1.5-beta)**. *(This is the only file you need to play.)*
 2. **Unzip** it into a normal writable folder (for example, `C:\Games\LOD-HD-Player-Setup`) — separate from your Severed Chains 3.0.0 folder.
 3. **Double-click `Setup.cmd`** and follow the prompts to point to your Severed Chains folder, Java 25, and discs (or existing `files` folder).
-   - *Upgrading from `v0.1.3-beta` or `v0.1.2-beta`?* Setup installs cleanly into `%LOCALAPPDATA%\LOD HD Player` alongside your old install and offers to copy your saves (`Y`).
+   - *Upgrading from an earlier version?* Setup installs cleanly into `%LOCALAPPDATA%\LOD HD Player` and offers to copy your saves (`Y`).
 4. **Play:** Open `%LOCALAPPDATA%\LOD HD Player` (or your chosen install folder) and double-click **`Play HD.cmd`** — or **`Play Native.cmd`** anytime to switch back to original PS1 models.
 
-> **Good to know on first launch:**
+> [!TIP]
 > - **Windows SmartScreen:** Beta files are not yet code-signed. If Windows shows *"Windows protected your PC"*, click **More info → Run anyway**.
-> - **File check takes a few minutes:** Setup and each launch verify your game files before the game window opens. Leave the console window open until the title screen appears.
+> - **First launch takes a few minutes:** Setup and each launch verify your game files before the game window opens — leave the console window open until the title screen appears.
 
 ---
 
-## Guides & Related Repositories
+## 📖 Guides & Related Repositories
 
 - **Full Guides:** [Install & Play Guide](https://github.com/daemon2007/LOD-HD-Documentation/blob/main/PLAYER_INSTALL.md) · [Install Community Animation Fixes](https://github.com/daemon2007/LOD-HD-Documentation/blob/main/PLAYER_CORRECTION_ACTIVATION_GUIDE.md) · [Known Limitations](https://github.com/daemon2007/LOD-HD-Documentation/blob/main/KNOWN_LIMITATIONS.md) · [Release Notes](https://github.com/daemon2007/LOD-HD-Documentation/blob/main/RELEASE_NOTES.md)
 - **Want to Import Custom 3D Models or Edit Animations?** [LOD Character Studio (`v0.3.3-beta`)](https://github.com/daemon2007/LOD-Studio/releases/tag/v0.3.3-beta) · [Contributor Assets (`v0.1.0-beta`)](https://github.com/daemon2007/LOD-HD-Assets/releases/tag/v0.1.0-beta)
