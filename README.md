@@ -1,4 +1,4 @@
-# LOD HD Player (`v0.1.4-beta`)
+# LOD HD Player (`v0.1.5-beta`)
 
 > **Unofficial, noncommercial community beta** built on [Severed Chains](https://github.com/Legend-of-Dragoon-Modding/Severed-Chains).  
 > No original PS1 game files are included — you supply your own original NTSC-U *The Legend of Dragoon* discs.
@@ -20,7 +20,7 @@ Play *The Legend of Dragoon* on Windows (64-bit) with HD character models and we
 
 ## Quick Start (4 Steps)
 
-1. **Download the Player:** Get [**`LOD-HD-Player-v0.1.4-beta-win64.zip`**](https://github.com/daemon2007/LOD-HD-Player/releases/download/v0.1.4-beta/LOD-HD-Player-v0.1.4-beta-win64.zip) (`538.0 MiB`) from the **[Latest Release (`v0.1.4-beta`)](https://github.com/daemon2007/LOD-HD-Player/releases/tag/v0.1.4-beta)**. *(This is the only file you need to play.)*
+1. **Download the Player:** Get [**`LOD-HD-Player-v0.1.5-beta-win64.zip`**](https://github.com/daemon2007/LOD-HD-Player/releases/download/v0.1.5-beta/LOD-HD-Player-v0.1.5-beta-win64.zip) (`538.0 MiB`) from the **[Latest Release (`v0.1.5-beta`)](https://github.com/daemon2007/LOD-HD-Player/releases/tag/v0.1.5-beta)**. *(This is the only file you need to play.)*
 2. **Unzip** it into a normal writable folder (for example, `C:\Games\LOD-HD-Player-Setup`) — separate from your Severed Chains 3.0.0 folder.
 3. **Double-click `Setup.cmd`** and follow the prompts to point to your Severed Chains folder, Java 25, and discs (or existing `files` folder).
    - *Upgrading from `v0.1.3-beta` or `v0.1.2-beta`?* Setup installs cleanly into `%LOCALAPPDATA%\LOD HD Player` alongside your old install and offers to copy your saves (`Y`).
