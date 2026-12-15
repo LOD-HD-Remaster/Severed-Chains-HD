@@ -401,6 +401,7 @@ function Copy-Save([string]$Root, [string]$Source, [string]$Destination, [bool]$
   Write-Host "Copied save: $to"
 }
 
+# End of shared installer functions
 $zip = $null
 $mediaStream = $null
 $lock = $null

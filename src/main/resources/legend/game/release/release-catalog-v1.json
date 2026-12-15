@@ -5,37 +5,9 @@
       "kind": "scalar",
       "value": "true"
     },
-    "dartfield.assetDir": {
+    "dartfield.v3AssetDir": {
       "kind": "path",
-      "value": "assets/p003/native-bind-v2"
-    },
-    "dartfield.detailedAssetDir": {
-      "kind": "path",
-      "value": "assets/p004/dart-field-detailed-bind-v1"
-    },
-    "dartfield.lowDetailAssetDir": {
-      "kind": "path",
-      "value": "assets/p005/low-detail-bind-v1"
-    },
-    "dartfield.cut12AssetDir": {
-      "kind": "path",
-      "value": "assets/p006/cut12-bind-v1"
-    },
-    "dartfield.cut112AssetDir": {
-      "kind": "path",
-      "value": "assets/p007/dart-field-cut112-bind-v1"
-    },
-    "dartfield.cut227AssetDir": {
-      "kind": "path",
-      "value": "assets/p008/dart-field-cut227-bind-v1"
-    },
-    "dartfield.cut460AssetDir": {
-      "kind": "path",
-      "value": "assets/p009/dart-field-cut460-bind-v1"
-    },
-    "dartfield.axAssetDir": {
-      "kind": "path",
-      "value": "assets/p010/assets-complete"
+      "value": "assets/p218/runtime-rig-v3"
     },
     "dartfield.swordProp": {
       "kind": "path",
@@ -599,7 +571,7 @@
     },
     "dart.battle.hdAssets": {
       "kind": "path",
-      "value": "assets/p194/battle-bind-v1"
+      "value": "assets/p219/battle-rig-v1"
     },
     "dart.battle.hdSword": {
       "kind": "path",
@@ -1598,7 +1570,19 @@
     "assets/p217/urobolus-battle-v1/manifest.json": "47ceb957757413a6487af10b10460d992f47f8253245334fd820c31f2b2be6b6",
     "assets/p217/urobolus-battle-v1/mesh.trls": "79fc1474b0aba4059da680f1817dff74395d8152b7e9ab595534bea73206a920",
     "assets/p217/urobolus-battle-v1/rig.json": "39ebde23b2f1f76bce9aa47d438abd5a88cd8ca62a9ac498445b4faff9413b27",
-    "assets/p217/urobolus-battle-v1/weights.bin": "d52d692a55ffb7f0f91d5bede0aa41f542cd719a9a457c1a56031dae2fb6e022"
+    "assets/p217/urobolus-battle-v1/weights.bin": "d52d692a55ffb7f0f91d5bede0aa41f542cd719a9a457c1a56031dae2fb6e022",
+    "assets/p218/runtime-rig-v3/basecolor.png": "0aa35b2cb2132ab9b5c9116249630d365b2b117160d654d52e328b8f0c203ec7",
+    "assets/p218/runtime-rig-v3/bind.json": "6c2289af8776cfe52d3eedb48ea816be041de0d356fad48b4bc3a0b92cfb6d85",
+    "assets/p218/runtime-rig-v3/manifest.json": "2792eefa5d7ecdfc348bf613a30281b18ddb9befde70ab639c1ea5af922a156f",
+    "assets/p218/runtime-rig-v3/mesh.trls": "46a34be399e1b6f6f271c8fae2da68abf22e7e2ab432a6e745a5c426de2a4057",
+    "assets/p218/runtime-rig-v3/native-weights.bin": "4899012482aeaa5486b6188b54d24f254dccd8be42ae6aaa143df4fe02bd7b7c",
+    "assets/p218/runtime-rig-v3/weight-derivative.json": "1153b0715b650b89e6be1bf60eee8757c517ff9d77d585b6dc54463f69b9cd6a",
+    "assets/p219/battle-rig-v1/basecolor.png": "0aa35b2cb2132ab9b5c9116249630d365b2b117160d654d52e328b8f0c203ec7",
+    "assets/p219/battle-rig-v1/bind.json": "5bbfbbe0974ecffeccaa1e20c13eb8bd5af916450b1eb10e1bb753ed0582e82f",
+    "assets/p219/battle-rig-v1/manifest.json": "a258930427fce311b56ab0d626414ff33ce6a42354c009f8034787afa9742e4e",
+    "assets/p219/battle-rig-v1/mesh.trls": "46a34be399e1b6f6f271c8fae2da68abf22e7e2ab432a6e745a5c426de2a4057",
+    "assets/p219/battle-rig-v1/native-weights.bin": "4899012482aeaa5486b6188b54d24f254dccd8be42ae6aaa143df4fe02bd7b7c",
+    "assets/p219/battle-rig-v1/weight-derivative.json": "1153b0715b650b89e6be1bf60eee8757c517ff9d77d585b6dc54463f69b9cd6a"
   },
   "state_files": {
     "gamecontrollerdb.txt": "42288f11f217ff3b8b296ae5d5d6231eb9ecb9c5e49453ece6bff5fe3f79f692",

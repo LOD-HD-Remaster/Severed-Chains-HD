@@ -208,7 +208,12 @@ public final class HdBattleMod {
     final Path body = Path.of(assets);
     final Path weapon = character.weaponProperty() == null ? null : dirOrNull(character.weaponProperty());
     if(charId == 0) {
-      return new DartBattleHdModel(body, weapon);
+      // The built-in V3 Dart is a source-rig bind (version 3). A version 2 bind is the earlier V2 role skin, still honoured for development launches.
+      if(!isSourceRigBind(body)) {
+        return new DartBattleHdModel(body, weapon);
+      }
+      return new RigBattleHdModel(body, weapon, character.displayName(), legend.game.submap.dartfield.DartV3Field.SOURCE_SHA, character.nativeParts(), charId, character.propPart(),
+        character.rightHandPart(), character.leftHandPart(), false);
     }
     if(character.isBow()) {
       return new RigBowBattleHdModel(body, weapon, character.displayName(), charId == 2 ? RigBowBattleHdModel.SHANA_SHA : RigBowBattleHdModel.MIRANDA_SHA, character.nativeParts(), charId);
@@ -225,6 +230,12 @@ public final class HdBattleMod {
     // Haschel fights bare-handed: no prop, both HD hands curled into fists.
     return new RigBattleHdModel(body, weapon, character.displayName(), source, character.nativeParts(), charId, character.propPart(),
       character.rightHandPart(), character.leftHandPart(), character.weapon() == BattleCharacters.Weapon.FISTS);
+  }
+
+  /** A source-rig bind (version 3) is drawn by {@link RigBattleHdModel}. An unreadable bind throws, leaving the native model. */
+  static boolean isSourceRigBind(final Path body) throws java.io.IOException {
+    final var bind = com.google.gson.JsonParser.parseString(Files.readString(body.resolve("bind.json"))).getAsJsonObject();
+    return bind.has("version") && bind.get("version").getAsInt() == 3;
   }
 
   private static boolean enemyHdConfigured() {

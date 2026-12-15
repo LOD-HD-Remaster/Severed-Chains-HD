@@ -5,7 +5,13 @@
 3. Double-click `Setup.cmd`. Select your Severed Chains folder and choose the media you have. If the stock launcher has already downloaded a compatible Java 25 installation, setup can reuse it. Otherwise, select a [Windows x64 Java 25 installation](https://docs.aws.amazon.com/corretto/latest/corretto-25-ug/downloads-list.html).
 4. Double-click `Play HD.cmd` or `Play Native.cmd`. The launcher checks your retail data before the game opens.
 
-This release installs into its own folder, side by side with `v0.1.2-beta` and earlier. Keep the old installation and its saves. See **Advanced / CLI** to copy a save to the new installation.
+Player v0.1.4 and later install to `%LOCALAPPDATA%\LOD HD Player` by default. On a fresh install, Setup offers to copy saves from an earlier v0.1.3 or v0.1.2 Player folder if it finds any. The old folder stays available.
+
+## Update the installed Player
+
+Close the game, then run `Update.cmd` from the installed Player folder. It shows the available release, download size and summary, then asks whether to download the full ZIP. The updater checks the ZIP and its distribution index before applying the release. You can also extract a newer release to a separate folder and run its `Setup.cmd` against your managed install.
+
+Upgrades leave your saves, settings, mods, corrections and imported packages in `state` as they are. Setup makes a one-time save backup in `.hd-control\saves-before-first-upgrade`. If you edited a file that came with the previous release (a runtime file, or a packaged `state` file such as `gamecontrollerdb.txt`), the upgrade installs the new release's copy, preserves yours in `.hd-control\preserved` and prints its exact path. If an update is interrupted, run a Player command again to recover the installation.
 
 <details>
 <summary>Advanced / CLI</summary>
@@ -16,7 +22,7 @@ This release installs into its own folder, side by side with `v0.1.2-beta` and e
 
 ## Setup options
 
-Extract the candidate into a download folder separate from the install folder. Run `Setup.cmd`, then `Play HD.cmd` or `Play Native.cmd`. The default install directory is `%LOCALAPPDATA%\LOD HD Player Beta 0.1.3`. Use the same `-InstallRoot` with every command if you select a different folder. Retain the download or the archive for repairs. Each play verifies the full native profile before enabling the game. `Play Native.cmd` uses zero HD properties.
+Extract the release into a download folder separate from the install folder. Pass `-InstallRoot` to use a custom folder. Commands inside the installed folder select that folder automatically. Retain the download or the archive for repairs. Each play verifies the full native profile before enabling the game. `Play Native.cmd` uses zero HD properties.
 
 To stream the objects from the ZIP, extract only the command files and `Release-Manager.ps1` to the download folder, then pass the full archive path to `Setup.cmd -Archive <path>` or to the PowerShell manager. Keep source and output roots disjoint.
 
@@ -55,7 +61,7 @@ Copy saves explicitly using `-Action ImportSave` or `-Action ExportSave`. For im
   -SaveDestination 'My Campaign/start.dsav'
 ```
 
-Use `Get-FileHash -Algorithm SHA256 -LiteralPath 'D:\Downloads\LOD-HD-Player-v0.1.3-beta-win64.zip'` and compare the result with the checksum supplied with the download.
+Use `Get-FileHash -Algorithm SHA256 -LiteralPath 'D:\Downloads\LOD-HD-Player-v0.1.4-beta-win64.zip'` and compare the result with the checksum in `LOD-HD-Player-v0.1.4-beta-SHA256SUMS.txt`.
 
 </details>
 

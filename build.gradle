@@ -1217,6 +1217,8 @@ tasks.register('releaseInfrastructureTest', Test) {
   include '**/UserAnimationCorrectionsTest.class'
   include '**/ImportedFieldPackageTest.class'
   include '**/TextureBuilderLifetimeTest.class'
+  include '**/DartV3BuiltInTest.class'
+  include '**/DartV3BattleTest.class'
   ['m32b.package', 'm32b.state', 'm32b.retail', 'm32b.java', 'm32b.development', 'm32b.runtimeLock'].each { key ->
     systemProperty key, System.getProperty(key, '')
   }

@@ -1,8 +1,8 @@
 {
-  "release": "v0.1.3-beta",
-  "checkpoint": "2748b6e8b1bdb14ac1f4cfcaaf4d3a7bfedc34d3",
-  "engine_jar_sha256": "b2a495844ded3d0e1dc17ec6fc5f4b17c45ecf75b71f5f926dc9d3e4f06dc65b",
-  "package_sha256": "9140a8759e39c8febcb4829765867f968639c9ef37191b96dd8144a078e12ddb",
+  "release": "v0.1.4-beta",
+  "checkpoint": "6b121fd3b488de6d51af959a39dcfe98712969e9",
+  "engine_jar_sha256": "31275f67174c625a7a3ab2bb718fcb66f50f9eac02029489eb9cc7ed72bf1a84",
+  "package_sha256": "57302fa4652e0cbba5eb581b87db3c42d15ac5368d558632afaa7f39a11cf8b2",
   "files": [
     {
       "path": "CREDITS",
@@ -14,7 +14,7 @@
     },
     {
       "path": "build.gradle",
-      "sha256": "a259c0412bc4816b63962d70f52f6d518b7b0c8c03dc0a6483d2ab680e384699"
+      "sha256": "fdbf778d73b1d29763e6bb43ff448ed4cbe8b74077020456c1ca09b353828d06"
     },
     {
       "path": "credits.txt",
@@ -3454,7 +3454,7 @@
     },
     {
       "path": "src/main/java/legend/game/combat/hd/HdBattleMod.java",
-      "sha256": "8b3fb5637cf6d62e46e0b4250649228311cfac5d93c683a5b33a9f223a181baa"
+      "sha256": "f1e7cfae269a708f001239bef37563b31c2e54137b7fdc38329575c32c756f2f"
     },
     {
       "path": "src/main/java/legend/game/combat/hd/HdBattleProp.java",
@@ -3470,7 +3470,7 @@
     },
     {
       "path": "src/main/java/legend/game/combat/hd/RigBattleHdModel.java",
-      "sha256": "d03391396ecfcf826ccbd1d5b69c27f74c25bfed7e63aea6f385f32657e8f060"
+      "sha256": "1a9e8f23411beaeb480be8c508af1e2f6ddcabe4b15c6994b9e1d42a109da2a6"
     },
     {
       "path": "src/main/java/legend/game/combat/hd/RigBowBattleHdModel.java",
@@ -5410,7 +5410,7 @@
     },
     {
       "path": "src/main/java/legend/game/release/ReleaseRuntime.java",
-      "sha256": "5fe90ef56396405043329f7f0319a123d43e6930deb6c9bc29d3420128bc1b48"
+      "sha256": "c64cccbe4eaa53c2ad33439cbc5e6fa74d5fc677039fecd88fa3549c21752896"
     },
     {
       "path": "src/main/java/legend/game/release/RetailNativeProfile.java",
@@ -6010,7 +6010,7 @@
     },
     {
       "path": "src/main/java/legend/game/submap/dartfield/DartFieldMod.java",
-      "sha256": "5a305a653387540e4a451a4b07175d98652b260528598c3bf826a34315e77bdf"
+      "sha256": "e74535ed133b82a5f97a36b9aa4b3442a09b9a131c38a0327543a9082af1dde5"
     },
     {
       "path": "src/main/java/legend/game/submap/dartfield/DartFieldModel.java",
@@ -6029,8 +6029,16 @@
       "sha256": "3bc97e946d39a5bb0175339979302d724596654aa13dcc35714761558ae5b460"
     },
     {
+      "path": "src/main/java/legend/game/submap/dartfield/DartV3ChaseFit.java",
+      "sha256": "41450c7cda6bf1e6553c1aae4a30f6f390c8fd4a2eb4241bde53b8cd0575d2f6"
+    },
+    {
+      "path": "src/main/java/legend/game/submap/dartfield/DartV3Field.java",
+      "sha256": "9decd538162689c677f023b1be27936bea9d7f11a2e83384663106ebd5d56fc4"
+    },
+    {
       "path": "src/main/java/legend/game/submap/dartfield/ImportedDartFieldModel.java",
-      "sha256": "1e64b569a08762bdce12c2077e2796c5ba4d6fe15e8f1e7848f323bfc169f92d"
+      "sha256": "d22f0344ea1e3c9ad36c9bb30b598c670c4f41205e4678bdc48db09c82693d57"
     },
     {
       "path": "src/main/java/legend/game/submap/dartfield/ImportedFieldPackage.java",
@@ -7310,7 +7318,7 @@
     },
     {
       "path": "src/main/resources/legend/game/release/release-catalog-v1.json",
-      "sha256": "a862992d1ecb4ac355fee68b0ccbded8297e25aa231185019bbc38942f8f56a1"
+      "sha256": "7eb6504fcd4e11d84b513f104c8348bbdbc855629328854c69d4f1393a6a048f"
     },
     {
       "path": "src/main/resources/legend/game/release/retail-native-profile-v1.json",
@@ -7353,6 +7361,10 @@
       "sha256": "adddf8ae719fee06a5b4317b4d9f7336e1d69fd71514815938227591c1e34e8e"
     },
     {
+      "path": "tools/release/Installed-Player.ps1",
+      "sha256": "aa4d16e8fe6a6d8d7af02dc50151e65fa1b4cd0a9dc06f31cb2b2c8ec93f84d4"
+    },
+    {
       "path": "tools/release/Launch-ContributorLive.ps1",
       "sha256": "5c1377c5d7525c119970f7d7adfe3f39de32cb3dcf4e0ffc0812c2105fe5fb5e"
     },
@@ -7362,11 +7374,23 @@
     },
     {
       "path": "tools/release/PLAYER-README.md",
-      "sha256": "6f8aef8257a6fcf0012477279b7856e93c4b7672f7cc57382d712d06a6ef3a6c"
+      "sha256": "29f5fecaeafc913a415ec4c47c226033bc9b431af08c4adba336f20298710ec8"
+    },
+    {
+      "path": "tools/release/Player-Manager-Main.ps1.in",
+      "sha256": "e213b44b4190607887b39c7494c8b513d66e8a4408c06844116ed6e7d99c4aee"
+    },
+    {
+      "path": "tools/release/Player-Update.ps1.in",
+      "sha256": "d6d479ab9382d4b94779c45a10bcce414f093e69e50727cf98436d61da77a077"
+    },
+    {
+      "path": "tools/release/Player-Upgrade.ps1.in",
+      "sha256": "bef7ba4c27aced06b98a5b0af732b691598dbd96ecee5002351e353f5f4046ec"
     },
     {
       "path": "tools/release/Release-Manager.ps1.in",
-      "sha256": "9fadfd359be30690f02acbe74ff3dcaf821eb309db48c757ba021c1eae4848d5"
+      "sha256": "f2ac4d7593163ec49a3f5933de213aabc384ecb92fe5ee56e3f1374598378634"
     },
     {
       "path": "tools/release/build_companion_runtime.py",
@@ -7381,8 +7405,24 @@
       "sha256": "3a0bd73df32d48e30f212b467fc06e68fcf9c1b562276f81a866ed25f5e55414"
     },
     {
+      "path": "tools/release/build_player_v014.py",
+      "sha256": "496931d0d476144c48cf59f876576955ea84147c6afe411d2f4601eb98116e4d"
+    },
+    {
       "path": "tools/release/build_private_distribution.py",
       "sha256": "0ec5dabbe31a8c982e85b587db8e9b870c057c7146c8b84367c135a65c004c81"
+    },
+    {
+      "path": "tools/release/stage_player_v014.py",
+      "sha256": "125343ee640d1ac0f374e3eb3e89ccba030aa2d76eb6ca03281d0425b7e91656"
+    },
+    {
+      "path": "tools/release/tests/Test-PlayerUpdater.ps1",
+      "sha256": "5ee9185b9cb532df6340e5fc25f8cf8eec787b862dd96caeb38a4ac86be453e5"
+    },
+    {
+      "path": "tools/release/tests/player_updater_fixtures.py",
+      "sha256": "4c0bcc7b5d772ee15f2903602e8dbfc75e57f676dcd67d403adee06e92958a96"
     },
     {
       "path": "tools/release/third-party-notices/AGPL-3.0.txt",

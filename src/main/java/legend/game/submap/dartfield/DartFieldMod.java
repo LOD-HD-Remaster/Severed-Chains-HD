@@ -40,6 +40,9 @@ public final class DartFieldMod {
   /** Diagnostic handle to the most recently created imported body (sword attachment offsets); cleared when that body is deleted. */
   public static volatile ImportedDartFieldModel lastImportedModel;
   public static volatile String lastImportedPackageId;
+  /** Built-in V3 Dart ({@link DartV3Field}): bodies created and deleted, frames drawn, and the same for forms carrying the native sword. */
+  public static volatile long v3Created,v3Deleted,v3Frames,v3SwordCreated,v3SwordDeleted,v3SwordFrames;
+  public static volatile ImportedDartFieldModel lastV3Model;
   private static java.util.Map<String,String> globalFormsCache;
   /** Opt-in global canonical Dart matching (-Ddartfield.globalMatch=true): matches all verified Dart field layouts across any cut by full SHA-256 canonical TMD geometry fingerprint and part count. Legacy per-cut gating remains unchanged when false. */
   public static boolean isGlobalMatch(){return Boolean.getBoolean("dartfield.globalMatch");}
@@ -91,8 +94,8 @@ public final class DartFieldMod {
   public static volatile long lastSkinNanos,lastUploadNanos;
   public static volatile long axFrames;
   /** {@code importedForm} is the field family form an active imported package replaces here, or null. */
-  private record Target(TmdObjTable1c[] tables,boolean sword,Path assets,String bodySha,legend.game.combat.hd.FieldFamilyCatalog.Form importedForm) {
-    Target(TmdObjTable1c[] tables,boolean sword,Path assets,String bodySha){this(tables,sword,assets,bodySha,null);}
+  private record Target(TmdObjTable1c[] tables,boolean sword,Path assets,String bodySha,legend.game.combat.hd.FieldFamilyCatalog.Form importedForm,legend.game.combat.hd.FieldFamilyCatalog.Form builtinForm) {
+    Target(TmdObjTable1c[] tables,boolean sword,Path assets,String bodySha){this(tables,sword,assets,bodySha,null,null);}
   }
   private static final class Entry {
     final SubmapObject210 owner;final Target target;final DartFieldModel mesh;final ImportedDartFieldModel importedMesh;
@@ -113,7 +116,7 @@ public final class DartFieldMod {
     // Native return-to-title reboots mods without script deallocation events.
     // Dispose the previous manager before the event bus replaces its listeners.
     if(active!=null)active.clear();active=this;
-    if(ReleaseRuntime.fieldReplacement()!=null||System.getProperty(UserFieldReplacement.OPT_IN_PROPERTY)!=null||isGlobalMatch()||System.getProperty("dartfield.assetDir")!=null||System.getProperty("dartfield.cut12AssetDir")!=null||System.getProperty("dartfield.lowDetailAssetDir")!=null||System.getProperty("dartfield.detailedAssetDir")!=null||System.getProperty("dartfield.cut227AssetDir")!=null||System.getProperty("dartfield.cut112AssetDir")!=null||System.getProperty("dartfield.cut113AssetDir")!=null||System.getProperty("dartfield.cut460AssetDir")!=null||System.getProperty("dartfield.cut462AssetDir")!=null||System.getProperty("dartfield.cut459AssetDir")!=null||System.getProperty("dartfield.cut457AssetDir")!=null||System.getProperty("dartfield.cut11AssetDir")!=null||System.getProperty("dartfield.cut13AssetDir")!=null||System.getProperty("dartfield.cut14AssetDir")!=null||System.getProperty("dartfield.cut17AssetDir")!=null||System.getProperty("dartfield.cut22AssetDir")!=null||System.getProperty("dartfield.cut38AssetDir")!=null||System.getProperty("dartfield.cut39AssetDir")!=null||System.getProperty("dartfield.cut40AssetDir")!=null||System.getProperty("dartfield.cut42AssetDir")!=null||System.getProperty("dartfield.axAssetDir")!=null||System.getProperty("dartfield.cut43AssetDir")!=null)EVENTS.register(this);
+    if(ReleaseRuntime.fieldReplacement()!=null||System.getProperty(UserFieldReplacement.OPT_IN_PROPERTY)!=null||isGlobalMatch()||System.getProperty(DartV3Field.PROPERTY)!=null||System.getProperty("dartfield.assetDir")!=null||System.getProperty("dartfield.cut12AssetDir")!=null||System.getProperty("dartfield.lowDetailAssetDir")!=null||System.getProperty("dartfield.detailedAssetDir")!=null||System.getProperty("dartfield.cut227AssetDir")!=null||System.getProperty("dartfield.cut112AssetDir")!=null||System.getProperty("dartfield.cut113AssetDir")!=null||System.getProperty("dartfield.cut460AssetDir")!=null||System.getProperty("dartfield.cut462AssetDir")!=null||System.getProperty("dartfield.cut459AssetDir")!=null||System.getProperty("dartfield.cut457AssetDir")!=null||System.getProperty("dartfield.cut11AssetDir")!=null||System.getProperty("dartfield.cut13AssetDir")!=null||System.getProperty("dartfield.cut14AssetDir")!=null||System.getProperty("dartfield.cut17AssetDir")!=null||System.getProperty("dartfield.cut22AssetDir")!=null||System.getProperty("dartfield.cut38AssetDir")!=null||System.getProperty("dartfield.cut39AssetDir")!=null||System.getProperty("dartfield.cut40AssetDir")!=null||System.getProperty("dartfield.cut42AssetDir")!=null||System.getProperty("dartfield.axAssetDir")!=null||System.getProperty("dartfield.cut43AssetDir")!=null)EVENTS.register(this);
   }
 
   private ImportedFieldPackage activeImportedPackage() {
@@ -286,7 +289,32 @@ public final class DartFieldMod {
       smap=event.getEngineState();
     } catch(Exception e){org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).error("Dart field identity setup failed; retaining native models",e);}
   }
+  /** Built-in V3 Dart for every family form and the cut 703 chase; an imported package still wins on the forms it covers. */
+  private void loadGlobalBuiltin(SubmapLoadEvent event, RetailSubmap retail, Path assets) {
+    var variants=DartV3Field.matches(DevelopmentAssetSource.fieldRoot());
+    var claimed=Collections.newSetFromMap(new IdentityHashMap<TmdObjTable1c[],Boolean>());
+    for(var object:event.submapObjects) {
+      if(object.model==null)continue;
+      var tables=object.model.tmdPtr_00.tmd.objTable;
+      if(!claimed.add(tables))continue;
+      try {
+        var match=variants.get(fingerprint(tables));
+        if(match==null||tables.length!=match.form().parts())continue;
+        var form=match.form();
+        var imported=activeImportedPackage()==null?null:activeImportedPackage().formFor(match.canonicalSha(),tables);
+        boolean sword=legend.game.combat.hd.FieldFamilyCatalog.WEAPON_SWORD.equals(form.weapon());
+        targets.add(new Target(tables,sword,assets,match.canonicalSha(),imported,form));
+        org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).info("DartField global match cut {} variant={} parts={} sword={} body=v3 importedForm={}",retail.cut,form.id(),tables.length,sword,imported==null?"none":imported.id());
+      } catch(Exception e) {
+        org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).warn("DartField global candidate unavailable on cut {}; native fallback: {}",retail.cut,e.toString());
+      }
+    }
+    if(!targets.isEmpty())smap=event.getEngineState();
+    org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).info("DartField globalMatch loaded: cut={} objects={} matchedTargets={}",retail.cut,event.submapObjects.size(),targets.size());
+  }
   private void loadGlobal(SubmapLoadEvent event, RetailSubmap retail) {
+    String builtin=System.getProperty(DartV3Field.PROPERTY);
+    if(builtin!=null&&!builtin.isBlank()){loadGlobalBuiltin(event,retail,Path.of(builtin));return;}
     String masterProp=System.getProperty("dartfield.master");
     if(!ReleaseRuntime.enabled()&&(masterProp==null||masterProp.isBlank()))return;
     var master=ReleaseRuntime.enabled()?null:Path.of(masterProp);
@@ -315,7 +343,7 @@ public final class DartFieldMod {
             org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).warn("Dart V2 {} assets unavailable on cut {}; native is the fallback: {}",v.name(),retail.cut,e.toString());
           }
         }
-        targets.add(new Target(tables,v.sword(),assets,v.bodySha(),imported));
+        targets.add(new Target(tables,v.sword(),assets,v.bodySha(),imported,null));
         org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).info("DartField global match cut {} variant={} parts={} sword={} importedForm={}",retail.cut,v.name(),tables.length,v.sword(),imported==null?"none":imported.id());
       } catch(Exception e) {
         org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).warn("DartField global candidate unavailable on cut {}; native fallback: {}",retail.cut,e.toString());
@@ -354,11 +382,12 @@ public final class DartFieldMod {
         entry.owner.model_00.partInvisible_f4=entry.visibility;entry.replacing=false;
         if(entry.importedMesh!=null) {
           entry.importedMesh.queue(entry.owner.model_00,entry.owner.texture);entry.wasHd=true;
-          if(entry.importedMesh.hasSword())importedSwordFrames++;
+          boolean builtin=DartV3Field.PACKAGE_ID.equals(entry.importedMesh.packageId());
+          if(entry.importedMesh.hasSword()){if(builtin)v3SwordFrames++;else importedSwordFrames++;}
           if(legend.game.devbridge.NativeActorDiscovery.enabled()) {
             legend.game.devbridge.NativeActorDiscovery.submitHd(entry.owner.model_00);
           }
-          importedFrames++;
+          if(builtin){v3Frames++;if(DartFieldModel.AX_SHA.equals(entry.target.bodySha))axFrames++;}else importedFrames++;
           if(entry.importedMesh.lastCorrectionApplied)importedCorrectionsApplied++;
           lastSkinNanos=entry.importedMesh.lastSkinNanos;lastUploadNanos=entry.importedMesh.lastUploadNanos;
         } else {
@@ -437,10 +466,23 @@ public final class DartFieldMod {
           org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).info("DartField imported package {} active on cut {} script {} form {}",imported.packageId(),smap.submap instanceof RetailSubmap r?r.cut:-1,index,form.id());
         } catch(Exception e) {
           importedFailed.add(target);
-          org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).error("Imported Dart field package rejected; falling back to production Dart V2",e);
+          org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).error("Imported Dart field package rejected; falling back to the built-in Dart",e);
         }
       }
-      if(entry==null&&!failed.contains(target)&&target.assets()!=null) {
+      if(entry==null&&target.builtinForm()!=null&&!failed.contains(target)) {
+        try {
+          var mesh=DartV3Field.createModel(target.assets(),target.builtinForm());
+          if(target.sword()) {
+            try{mesh.attachSword(new DartFieldSword(DevelopmentAssetSource.fieldPath("SECT/DRGN21.BIN/725/66")));}
+            catch(Exception|Error swordFailure){mesh.delete();throw swordFailure;}
+            v3SwordCreated++;
+          }
+          entry=new Entry(owner,target,mesh);entries.put(index,entry);
+          v3Created++;lastV3Model=mesh;
+          org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).info("DartField V3 created cut {} script {} form {}",smap.submap instanceof RetailSubmap r?r.cut:-1,index,target.builtinForm().id());
+        } catch(Exception e){failed.add(target);org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).error("Dart V3 field body failed; retaining native model",e);}
+      }
+      if(entry==null&&target.builtinForm()==null&&!failed.contains(target)&&target.assets()!=null) {
         try {
           var master=ReleaseRuntime.enabled()?null:Path.of(System.getProperty("dartfield.master"));
           var mesh=new DartFieldModel(target.assets,master,target.sword,target.bodySha);
@@ -462,7 +504,7 @@ public final class DartFieldMod {
       // local transform, lighting and depth; only the15 body parts are skipped.
       owner.model_00.partInvisible_f4=DartFieldModel.AX_SHA.equals(target.bodySha)?~(1L<<2):-1L;entry.replacing=true;
     } catch(Exception e) {
-      if(entry.importedMesh!=null)importedFailed.add(target);else failed.add(target);
+      if(entry.importedMesh!=null&&!DartV3Field.PACKAGE_ID.equals(entry.importedMesh.packageId()))importedFailed.add(target);else failed.add(target);
       remove(index);
       org.apache.logging.log4j.LogManager.getLogger(DartFieldMod.class).error("Dart field pose failed; retaining native/production model",e);
     }
@@ -474,7 +516,8 @@ public final class DartFieldMod {
     if(entry!=null){
       if(entry.replacing)entry.owner.model_00.partInvisible_f4=entry.visibility;
       invalidateNativeCoordinates(entry.owner.model_00);
-      if(entry.importedMesh!=null){if(lastImportedModel==entry.importedMesh)lastImportedModel=null;if(entry.importedMesh.hasSword())importedSwordDeleted++;entry.importedMesh.delete();importedDeleted++;}
+      if(entry.importedMesh!=null&&DartV3Field.PACKAGE_ID.equals(entry.importedMesh.packageId())){if(lastV3Model==entry.importedMesh)lastV3Model=null;if(entry.importedMesh.hasSword())v3SwordDeleted++;entry.importedMesh.delete();v3Deleted++;}
+      else if(entry.importedMesh!=null){if(lastImportedModel==entry.importedMesh)lastImportedModel=null;if(entry.importedMesh.hasSword())importedSwordDeleted++;entry.importedMesh.delete();importedDeleted++;}
       else{entry.mesh.delete();deleted++;}
     }
   }

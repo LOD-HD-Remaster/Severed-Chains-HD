@@ -1,10 +1,10 @@
-# LOD HD Player v0.1.3-beta corresponding source
+# LOD HD Player v0.1.4-beta corresponding source
 
-Source checkpoint: `2748b6e8b1bdb14ac1f4cfcaaf4d3a7bfedc34d3`.
+Source checkpoint: `6b121fd3b488de6d51af959a39dcfe98712969e9`. The game JAR was built at `135fb308887790d18a326c099449dcdffb9f0e31`; its build inputs are identical.
 
-Shipped game JAR SHA-256: `b2a495844ded3d0e1dc17ec6fc5f4b17c45ecf75b71f5f926dc9d3e4f06dc65b`.
+Shipped game JAR SHA-256: `31275f67174c625a7a3ab2bb718fcb66f50f9eac02029489eb9cc7ed72bf1a84`.
 
-Release ZIP SHA-256: `9140a8759e39c8febcb4829765867f968639c9ef37191b96dd8144a078e12ddb`.
+Release ZIP SHA-256: `57302fa4652e0cbba5eb581b87db3c42d15ac5368d558632afaa7f39a11cf8b2`.
 
 Game data, HD assets, `gfx/` and `patches/replacements/` are not part of this source. Carried asset metadata is described in [PLAYER-METADATA-PROJECTION.json](PLAYER-METADATA-PROJECTION.json).
 

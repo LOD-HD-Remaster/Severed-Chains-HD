@@ -46,6 +46,11 @@ public final class ImportedDartFieldModel {
   public volatile boolean lastCorrectionApplied;
   /** Sword on the animated native hand part 6 for sword forms, else null. */
   private DartFieldSword sword;
+  /** Cut 703 chase only ({@link DartV3ChaseFit}); the sword delta stays null for every other form. */
+  private boolean chaseFit;
+  private DartFieldSkin.HandDelta swordDelta;
+  /** Diagnostics: largest upward correction applied by the chase fit, in native units. */
+  public float maxChaseLift;
   public long swordQueuedFrames;
   /** Diagnostics: HD RightHand joint relative to native hand part 6, expressed in part 6's local frame. A constant value means the native sword rides the animated hand rigidly. */
   public final org.joml.Vector3f swordOffset = new org.joml.Vector3f();
@@ -121,6 +126,10 @@ public final class ImportedDartFieldModel {
     this.sword = nativeSword;
   }
 
+  void enableChaseFit() {
+    this.chaseFit = true;
+  }
+
   public boolean hasSword() {
     return this.sword != null;
   }
@@ -168,6 +177,13 @@ public final class ImportedDartFieldModel {
     this.lastCorrectionApplied = false;
     long start = System.nanoTime();
     this.rig.apply(model, this.mesh.vertices());
+    if(this.chaseFit) {
+      final float shift = DartV3ChaseFit.lift(model, this.mesh.vertices());
+      DartV3ChaseFit.apply(this.mesh.vertices(), shift);
+      this.maxChaseLift = Math.max(this.maxChaseLift, -shift);
+      final int hand = this.rig.jointIndex("RightHand");
+      this.swordDelta = hand < 0 ? null : DartV3ChaseFit.swordDelta(model, this.rig.jointPosition(hand), shift);
+    }
     this.lastSkinNanos = System.nanoTime() - start;
     start = System.nanoTime();
     this.mesh.update();
@@ -189,7 +205,7 @@ public final class ImportedDartFieldModel {
     if(this.sword != null) {
       // The HD body is empty-handed and the native hand is hidden, so this is the only sword drawn. As for production
       // Dart V2, it is the HD sword when -Ddartfield.swordProp supplies one and the native sword subset otherwise.
-      this.sword.queue(model, nativeTexture, null);
+      this.sword.queue(model, nativeTexture, this.swordDelta);
       this.swordQueuedFrames++;
       this.recordSwordAttachment(model);
     }

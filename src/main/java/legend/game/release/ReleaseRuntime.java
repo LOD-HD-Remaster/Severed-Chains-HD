@@ -28,8 +28,8 @@ public final class ReleaseRuntime {
   private static final String PROFILE = "retail-native-profile-v1.json";
   private static final String CATALOG = "release-catalog-v1.json";
   private static final String VERTICES = "e7d3a079f1398a89081bfdd4f25949638ca379772aa1bd5747ab89d74451b63a";
-  private static final String CALIBRATION = "6b0d8dd427d150a02f68086fc58b25a001e76c65dfb4144e37bbc94a144297c2";
-  private static final String DART_BODY_MANIFEST = "ab88e83cc0473eff6aac043deb7c661e7cc7ca679ff41215f8584033da399fed";
+  private static final String CALIBRATION = "e16888c860f781880b6988f6bc72996efba14b52a668715bd6fb89cfc66ee794";
+  private static final String DART_BODY_MANIFEST = "a258930427fce311b56ab0d626414ff33ce6a42354c009f8034787afa9742e4e";
   private static final String DART_SWORD_MANIFEST = "742520c04f7938f4db3943b7b5815b270a35c8177040d0b4bb44e22b706f47e6";
   private static final String DART_ATTACHMENT = "3612c1bd4395c83d8064045ee6bb7c2725c422fac13802cacc0bdaf72f0273cb";
   private static volatile Prepared active;
@@ -174,7 +174,7 @@ public final class ReleaseRuntime {
       }
       return selected;
     } catch(final IOException | RuntimeException failure) {
-      System.out.println("Dart field replacement rejected. Using the configured Dart V2 body. " + failure.getMessage());
+      System.out.println("Dart field replacement rejected. Using the built-in Dart body. " + failure.getMessage());
       return null;
     }
   }
@@ -207,7 +207,7 @@ public final class ReleaseRuntime {
       }
       return selected;
     } catch(final IOException | RuntimeException failure) {
-      System.out.println("Dart battle replacement rejected. Using the configured Dart V2 body. " + failure.getMessage());
+      System.out.println("Dart battle replacement rejected. Using the built-in Dart body. " + failure.getMessage());
       return null;
     }
   }
@@ -265,7 +265,7 @@ public final class ReleaseRuntime {
     final JsonObject prop = readObject(attach);
     require(RetailNativeProfile.DART_SHA.equals(bind.get("native_sha256").getAsString())
         && RetailNativeProfile.DART_SHA.equals(prop.get("native_sha256").getAsString())
-        && bind.get("version").getAsInt() == 2 && prop.get("native_part").getAsInt() == 14
+        && bind.get("version").getAsInt() == 3 && prop.get("native_part").getAsInt() == 14
         && VERTICES.equals(bind.get("native_fingerprint").getAsString()), "Mismatched retail Dart body or sword");
     final StringBuilder record = new StringBuilder("battle-calibration-v1;");
     for(final String member : new String[]{"bind.json", "mesh.trls", "native-weights.bin"}) {

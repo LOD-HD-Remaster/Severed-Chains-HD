@@ -172,10 +172,11 @@ final class RigBattleHdModel implements HdBattleBody {
     }
     // Native-prop-only bodies use the mapped skeleton without Mixamo hand or finger names.
     final var attach = spearDir == null ? null : JsonParser.parseString(Files.readString(spearDir.resolve("attach.json"))).getAsJsonObject();
-    // An imported body also carries a sword that only describes its hilt (Dart's); the built-in Dart body keeps its own class and placement.
-    boolean held = attach != null && (attach.has("hand_joint_point") && "RightHand".equals(attach.get("hand_joint").getAsString()) || imported && attach.has("guard_x"));
+    // Dart's sword only describes its hilt, so imported bodies and the built-in V3 Dart (character 0) measure the grip on their own hands.
+    final boolean selfFit = imported || charId == 0;
+    boolean held = attach != null && (attach.has("hand_joint_point") && "RightHand".equals(attach.get("hand_joint").getAsString()) || selfFit && attach.has("guard_x"));
     boolean curlFists = fists;
-    if(imported && (held || curlFists)) {
+    if(selfFit && (held || curlFists)) {
       boolean named = true;
       for(final String side : SIDES) {
         for(final String suffix : HOLD_SUFFIX) {
@@ -200,7 +201,7 @@ final class RigBattleHdModel implements HdBattleBody {
         this.holdPivots[side][i] = new Vector3f(pv.get(0).getAsFloat(), pv.get(1).getAsFloat(), pv.get(2).getAsFloat());
       }
     }
-    if(held && imported) {
+    if(held && selfFit) {
       this.palmPoint[0] = HandFit.palm(this.skin, "Right");
       this.palmPoint[1] = HandFit.palm(this.skin, "Left");
       if(this.palmPoint[0] == null || this.palmPoint[1] == null) {
@@ -227,7 +228,7 @@ final class RigBattleHdModel implements HdBattleBody {
     try {
       if(spearDir != null) {
         madeSpear = new HdBattleProp(spearDir, manifest.get("native_sha256").getAsString(), propPart);
-        if(imported && attach.has("guard_x") && !madeSpear.useHiltFrame()) {
+        if(selfFit && attach.has("guard_x") && !madeSpear.useHiltFrame()) {
           this.palmPoint[0] = null;
           this.palmPoint[1] = null;
         }
