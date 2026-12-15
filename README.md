@@ -17,12 +17,35 @@
 > [!NOTE]
 > **Unofficial, noncommercial community beta.** No original PS1 game files are included — you supply your own original NTSC-U *The Legend of Dragoon* discs.
 
+---
+
+## ✅ What You Need Before Starting
+
+1. **Windows 10/11 (64-bit)** — uses built-in Windows PowerShell (no extra PowerShell download needed).
+2. **Your own 4 NTSC-U PS1 discs** (`.bin` images) — *or* an existing Severed Chains extracted `files` folder.
+3. **Official [Severed Chains 3.0.0 (Windows x64)](https://github.com/Legend-of-Dragoon-Modding/Severed-Chains/releases/tag/release-3.0.0)** — unzip it into its own folder.
+4. **[Java 25 (Windows x64)](https://docs.aws.amazon.com/corretto/latest/corretto-25-ug/downloads-list.html)** — if you already ran official Severed Chains, Setup can automatically reuse its Java 25.
+
+---
+
+## 🚀 Quick Start (4 Steps)
+
+1. **Download the Player:** Get [**`LOD-HD-Player-v0.1.5-beta-win64.zip`**](https://github.com/daemon2007/LOD-HD-Player/releases/download/v0.1.5-beta/LOD-HD-Player-v0.1.5-beta-win64.zip) (`538.0 MiB`) from the **[Latest Release (`v0.1.5-beta`)](https://github.com/daemon2007/LOD-HD-Player/releases/tag/v0.1.5-beta)**. Studio and the contributor archives are optional.
+2. **Unzip** it into a normal writable folder (for example, `C:\Games\LOD-HD-Player-Setup`) — separate from your Severed Chains 3.0.0 folder.
+3. **Double-click `Setup.cmd`** and follow the prompts to point to your Severed Chains folder, Java 25, and discs (or existing `files` folder).
+   - *Upgrading from an earlier version?* Setup installs cleanly into `%LOCALAPPDATA%\LOD HD Player` and offers to copy your saves (`Y`).
+4. **Play:** Open `%LOCALAPPDATA%\LOD HD Player` (or your chosen install folder) and double-click **`Play HD.cmd`** — or **`Play Native.cmd`** anytime to switch back to original PS1 models.
+
+> [!TIP]
+> - **Check your download.** The beta is unsigned. Compare your ZIP with the [published SHA-256 checksums](https://github.com/daemon2007/LOD-HD-Player/releases/download/v0.1.5-beta/LOD-HD-Player-v0.1.5-beta-SHA256SUMS.txt) before running Setup. If the hash differs, stop.
+> - **First launch takes a few minutes:** Setup and each launch verify your game files before the game window opens — leave the console window open until the title screen appears.
+
+---
+
 ### ✨ Highlights
 - **All 9 playable characters in HD** (including built-in **V3 Dart**) across supported overworld scenes and normal battles.
 - **HD Bosses & Story Characters:** Urobolus, cloaked Lloyd, Feyrbrand, Hoax Kongol, and Emperor Doel.
 - **Community Animation Fixes & Safe Rollback:** Drop `.animcorr.json` fixes into `state/corrections`, or launch **`Play Native.cmd`** anytime for original PS1 models.
-
----
 
 ## 🎬 Video Showcase
 
@@ -44,29 +67,6 @@
     </td>
   </tr>
 </table>
-
----
-
-## ✅ What You Need Before Starting
-
-1. **Windows 10/11 (64-bit)** — uses built-in Windows PowerShell (no extra PowerShell download needed).
-2. **Your own 4 NTSC-U PS1 discs** (`.bin` images) — *or* an existing Severed Chains extracted `files` folder.
-3. **Official [Severed Chains 3.0.0 (Windows x64)](https://github.com/Legend-of-Dragoon-Modding/Severed-Chains/releases/tag/release-3.0.0)** — unzip it into its own folder.
-4. **[Java 25 (Windows x64)](https://docs.aws.amazon.com/corretto/latest/corretto-25-ug/downloads-list.html)** — if you already ran official Severed Chains, Setup can automatically reuse its Java 25.
-
----
-
-## 🚀 Quick Start (4 Steps)
-
-1. **Download the Player:** Get [**`LOD-HD-Player-v0.1.5-beta-win64.zip`**](https://github.com/daemon2007/LOD-HD-Player/releases/download/v0.1.5-beta/LOD-HD-Player-v0.1.5-beta-win64.zip) (`538.0 MiB`) from the **[Latest Release (`v0.1.5-beta`)](https://github.com/daemon2007/LOD-HD-Player/releases/tag/v0.1.5-beta)**. *(This is the only file you need to play.)*
-2. **Unzip** it into a normal writable folder (for example, `C:\Games\LOD-HD-Player-Setup`) — separate from your Severed Chains 3.0.0 folder.
-3. **Double-click `Setup.cmd`** and follow the prompts to point to your Severed Chains folder, Java 25, and discs (or existing `files` folder).
-   - *Upgrading from an earlier version?* Setup installs cleanly into `%LOCALAPPDATA%\LOD HD Player` and offers to copy your saves (`Y`).
-4. **Play:** Open `%LOCALAPPDATA%\LOD HD Player` (or your chosen install folder) and double-click **`Play HD.cmd`** — or **`Play Native.cmd`** anytime to switch back to original PS1 models.
-
-> [!TIP]
-> - **Windows SmartScreen:** Beta files are not yet code-signed. If Windows shows *"Windows protected your PC"*, click **More info → Run anyway**.
-> - **First launch takes a few minutes:** Setup and each launch verify your game files before the game window opens — leave the console window open until the title screen appears.
 
 ---
 
