@@ -1,6 +1,6 @@
 # Build and assemble Player media
 
-The source projection uses the accepted Player runtime revision `851583f4e2d08d0a77cba0e3882a326c2cca10f9`. Use Windows x64, JDK 25, Gradle 9.1.0 and Python 3.11 or later for the assembly tool. Keep your original game data separate. [Gradle distributions](https://gradle.org/releases/) · [Player installation](https://github.com/LOD-HD-Remaster/LOD-HD-Documentation/blob/main/PLAYER_INSTALL.md)
+The source projection uses the accepted Player runtime revision `851583f4e2d08d0a77cba0e3882a326c2cca10f9`. Use Windows x64, JDK 25, Gradle 9.1.0 and Python 3.11 or later for the assembly tool. Keep your original game data separate. [Gradle distributions](https://gradle.org/releases/) · [Player installation](https://github.com/daemon2007/LOD-HD-Documentation/blob/main/PLAYER_INSTALL.md)
 
 Build with `gradle jar` from this source. `build/libs` holds the project JAR and `build/libs/libs` holds the dependency JARs. See the [runtime record](release-inputs/RUNTIME_DEPENDENCY_RECORD.json) for the exact accepted JAR names and SHA-256 identities. A newly built JAR can differ in ZIP metadata or content. Treat a changed hash as a development runtime. To verify the exact accepted package identities, use the accepted ZIP as the JAR source.
 
