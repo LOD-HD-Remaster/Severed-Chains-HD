@@ -46,7 +46,7 @@ Explore the full **[Interactive Before / After Drag Showcase →](https://daemon
     </td>
     <td width="50%">
       <a href="https://daemon2007.github.io/LOD-HD-Player/#compare">
-        <img src="assets/compare-albert.jpg" alt="Albert Dialogue 4K Native PS1 vs HD Remaster" width="100%" />
+        <img src="assets/compare-albert.jpg" alt="Albert and Dart 4K Native PS1 vs HD Remaster" width="100%" />
       </a>
     </td>
   </tr>
