@@ -31,12 +31,12 @@ class PackageIntegrityTest {
   @Test
   @Tag("filesystem-privilege")
   void fileSymlinksAreRejected(@TempDir final Path tmp) throws IOException {
-    ImportedPackageIntegrityCases.redirectedFile(WORKSPACE, tmp, PackageIntegrityTest::verify);
+    ImportedPackageIntegrityCases.redirectedFile(tmp, PackageIntegrityTest::verify);
   }
 
   @Test
   @Tag("filesystem-junction")
   void directoryJunctionsAreRejected(@TempDir final Path tmp) throws Exception {
-    ImportedPackageIntegrityCases.redirectedJunction(WORKSPACE, tmp, PackageIntegrityTest::verify);
+    ImportedPackageIntegrityCases.redirectedJunction(tmp, PackageIntegrityTest::verify);
   }
 }
