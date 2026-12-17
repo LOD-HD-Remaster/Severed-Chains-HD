@@ -918,8 +918,11 @@ public final class PoseStudioView extends StudioEditorCommands {
    * number boxes. Everything that keys, solves, captures or writes works from {@link #pose}.
    */
   static final String UNVERIFIED_DRAFT = "unverified_legacy";
-  static final String UNVERIFIED_DRAFT_MESSAGE = "This unsaved draft was saved by an older version and may hold partly blended values, so it cannot be added as a correction. "
-    + "Your stored corrections are unchanged. To continue: press Discard draft, switch Preview to Full Strength and make the change again. Use Save As first to keep a copy of the draft.";
+  String unverifiedDraftMessage() {
+    return "This unsaved draft was saved by an older version and may hold partly blended values, so it cannot be added as a correction. "
+      + "Your stored corrections are unchanged. To continue, press Discard draft, switch Preview to " + this.btnModeCorrected.getText()
+      + " and make the change again. Use Save As first to keep a copy of the draft.";
+  }
 
   static final String UNVERIFIED_POSE_FILE_MESSAGE = "No pose file was written: this frame shows an older view-only draft. "
     + "Move to another frame, or press Discard draft, then save the pose.";

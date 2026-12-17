@@ -45,10 +45,17 @@ class StudioBeginnerWorkflowTest {
 
         view.btnModeNative.fire();
         view.flush();
-        view.dragRingByAngle(0, 7f);
+        view.gizmos.beginRingDrag(0, view.sub.getWidth() / 2, view.sub.getHeight() / 2);
+        view.gizmos.rotateAboutAxis(7f * PoseStudioView.DEG);
         assertTrue(view.btnModeCorrected.isSelected(), "a viewport drag selects My Edits");
+        assertEquals(15f, view.pose().euler[1][1], 0.02f, "first move reveals the other axis");
+
+        view.gizmos.rotateAboutAxis(11f * PoseStudioView.DEG);
+        assertEquals(15f, view.pose().euler[1][1], 0.02f, "second move keeps the other axis");
+        view.gizmos.endRingDrag();
         final var dragged = view.correctionLayer().findAt(2, 0.05f);
-        assertEquals(7f, Math.abs(dragged.pose.euler[1][0]), 0.02f);
+        assertEquals(11f, Math.abs(dragged.pose.euler[1][0]), 0.02f);
+        assertEquals(15f, dragged.pose.euler[1][1], 0.02f);
         assertEquals(20f, dragged.pose.euler[2][0], 0.02f);
       } finally {
         view.dispose();
@@ -68,6 +75,7 @@ class StudioBeginnerWorkflowTest {
         assertFalse(view.isControlShown("timeline.blendToggle"));
         assertFalse(view.isControlShown("timeline.simpleBlend"));
         assertFalse(view.isControlShown("timeline.savedBlend"));
+        assertTrue(view.unverifiedDraftMessage().contains("switch Preview to My Edits"));
 
         view.setLimits(false);
         view.setPlayheadKeyPos(2);
@@ -85,6 +93,7 @@ class StudioBeginnerWorkflowTest {
         view.setExperienceMode(ExperienceMode.ADVANCED);
         assertTrue(view.isControlShown("timeline.showBlended"));
         assertTrue(view.isControlShown("timeline.blendToggle"));
+        assertTrue(view.unverifiedDraftMessage().contains("switch Preview to Corrected"));
         view.btnModeBlended.fire();
         assertEquals(PoseStudioView.PreviewMode.BLENDED, view.previewMode());
         assertEquals(10f, view.pose().euler[1][0], 0.02f);

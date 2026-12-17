@@ -131,7 +131,7 @@ final class StudioKeyCompose {
     }
   }
 
-  private static void overlayComponents(final float[] before, final float[] edited, final float[] corrected, final float tolerance) {
+  static void overlayComponents(final float[] before, final float[] edited, final float[] corrected, final float tolerance) {
     for(int axis = 0; axis < 3; axis++) {
       if(Math.abs(edited[axis] - before[axis]) > tolerance) {
         corrected[axis] = edited[axis];

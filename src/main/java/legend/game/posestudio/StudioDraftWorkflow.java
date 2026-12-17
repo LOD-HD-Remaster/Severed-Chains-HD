@@ -204,6 +204,7 @@ final class StudioDraftWorkflow {
       this.overlayDraft(StudioPose.parsePoseFields(editorView.rig, editorView.retainedDraft), StudioDraftWorkflow.editedList(editorView.retainedDraft));
       editorView.unsavedFrameEdits = true;
     }
+    editorView.gizmos.rememberRevealedRingPose();
     StudioKeyCompose.overlayGesture(changed, before, edited, editorView.pose);
     editorView.correctionKeys.captureActiveHandRelative();
   }

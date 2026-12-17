@@ -28,7 +28,7 @@ final class StudioCorrectionKeys {
   String authoringBlocked() {
     // the shared gate for K, Auto Key, pose import and live-capture import
     if(editorView.clip != null && editorView.drafts.unverifiedDraftHere()) {
-      return PoseStudioView.UNVERIFIED_DRAFT_MESSAGE;
+      return editorView.unverifiedDraftMessage();
     }
     if(editorView.clip == null || editorView.mode == ExperienceMode.ADVANCED || editorView.scopeBox.getValue() == null) {
       return null;
@@ -85,8 +85,8 @@ final class StudioCorrectionKeys {
     }
     editorView.timelineControls.commitPendingFadeEdits();
     if(editorView.drafts.unverifiedDraftHere()) {
-      editorView.say(PoseStudioView.UNVERIFIED_DRAFT_MESSAGE);
-      editorView.poseEdits.notice(PoseStudioView.UNVERIFIED_DRAFT_MESSAGE);
+      editorView.say(editorView.unverifiedDraftMessage());
+      editorView.poseEdits.notice(editorView.unverifiedDraftMessage());
       return;
     }
     if(editorView.scopeBox.getValue() == StudioCorrectionLayer.Scope.ROOT_TRANSLATION_ONLY && !editorView.clip.isBattle()) {
@@ -654,7 +654,7 @@ final class StudioCorrectionKeys {
       final java.util.BitSet changed = before == null ? new java.util.BitSet() : StudioKeyCompose.differing(editorView.pose, before);
       editorView.shownPose = editorView.pose.copy();
       if(editorView.drafts.unverifiedDraftHere()) {
-        this.refuseEdit(before, PoseStudioView.UNVERIFIED_DRAFT_MESSAGE);
+        this.refuseEdit(before, editorView.unverifiedDraftMessage());
         return;
       }
       if(editorView.previewMode == PoseStudioView.PreviewMode.NATIVE) {
