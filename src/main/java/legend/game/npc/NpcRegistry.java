@@ -6,7 +6,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.Strictness;
 import com.google.gson.stream.JsonReader;
@@ -216,7 +215,8 @@ public final class NpcRegistry {
         throw new IOException("Unexpected or missing NPC " + type.getSimpleName() + " fields");
       }
       return value;
-    } catch(final JsonParseException | IllegalArgumentException | IllegalStateException e) {
+    } catch(final RuntimeException e) {
+      // Gson wraps failures from record constructors in RuntimeException.
       throw new IOException("Malformed NPC " + type.getSimpleName(), e);
     }
   }

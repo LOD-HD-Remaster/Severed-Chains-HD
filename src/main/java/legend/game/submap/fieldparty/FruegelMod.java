@@ -42,10 +42,12 @@ public final class FruegelMod {
   private static final String BODY_SHA = "34ca13baf42db31cfbf9eda589f06bbcd6a9002eb3329b0dec085f7af9c172aa";
   private static final String CLUB_SHA = "758e055a89a2924eed6572efc58f0ced6784a1127f9bb4898d160bbb97fe54d2";
   private static final long CLUB_MASK = 1L << 3;
+  public static final String ARMED_NATIVE_SHA = "8745a2864dfb215e2669ce0065647b0daf4c18d1f623f32ee280a79bfd993c07";
+  public static final String UNARMED_NATIVE_SHA = "509f557431f0a67101b987b9a84b6516c8d27b86977f4b243e7d9abe037fcc5e";
   private static final FieldPartyModel.Spec FIELD_ARMED = spec("fruegelFieldArmed",
-    "8745a2864dfb215e2669ce0065647b0daf4c18d1f623f32ee280a79bfd993c07", "DRGN21.BIN", 50, 231);
+    ARMED_NATIVE_SHA, "DRGN21.BIN", 50, 231);
   private static final FieldPartyModel.Spec FIELD_UNARMED = spec("fruegelFieldUnarmed",
-    "509f557431f0a67101b987b9a84b6516c8d27b86977f4b243e7d9abe037fcc5e", "DRGN21.BIN", 50, 297);
+    UNARMED_NATIVE_SHA, "DRGN21.BIN", 50, 297);
 
   private static FieldPartyModel.Spec spec(String name, String nativeHash, String archive, int bank, int file) {
     return new FieldPartyModel.Spec(name, BODY_SHA, nativeHash, file, 60794, 52344, bank, -1, archive);
@@ -202,6 +204,8 @@ public final class FruegelMod {
     owner.restoreMask();
     boolean weaponVisible = owner.club != null && (owner.savedMask & CLUB_MASK) == 0;
     owner.body.queue(owner.model);
+    if(legend.game.npc.UserNpcReplacement.hasActiveRules()) legend.game.npc.UserNpcReplacement.submitHd(owner.model);
+    if(legend.game.devbridge.NativeActorDiscovery.enabled()) legend.game.devbridge.NativeActorDiscovery.submitHd(owner.model);
     if(weaponVisible && owner.club.queue(owner.model, owner.body)) owner.clubDraws++;
     owner.wasHd = true;
     if(owner.draws++ == 0) LOGGER.info("Fruegel first draw {} club={}", owner.target.spec.name(), owner.clubDraws);

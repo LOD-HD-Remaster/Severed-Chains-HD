@@ -1,7 +1,9 @@
 package legend.game.posestudio;
 
+import com.google.gson.Gson;
 import legend.game.combat.hd.BattleCharacters;
 import legend.game.combat.hd.FieldFamilyCatalog;
+import legend.game.combat.hd.UrobolusFieldHdModel;
 import legend.game.combat.hd.UserBattleReplacement;
 import legend.game.combat.hd.UserFieldReplacement;
 import legend.game.devbridge.NativeAssetIdentity;
@@ -10,12 +12,15 @@ import legend.game.npc.NpcResolver;
 import legend.game.npc.NpcRule;
 import legend.game.npc.NpcTargetSnapshot;
 import legend.game.npc.UserNpcReplacement;
+import legend.game.submap.feyrbrand.FeyrbrandSkin;
+import legend.game.submap.fieldparty.FruegelMod;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -107,9 +112,16 @@ class NpcReplacementTest {
       assertFalse(target(3, 3, 66, 203, 0, form.modelSha256(), TIM, VERIFIED_RETAIL, false).eligible());
       for(final String alias : form.alternateModelSha256()) assertFalse(target(3, 3, 66, 203, 0, alias, TIM, VERIFIED_RETAIL, false).eligible());
     }
+    final var row = new NativeActorCatalog.Row("Offline field fixture", "Field", "model", "texture", 3, -1,
+      new NativeActors.Scene("field", 1, 1, 66, -1, -1, -1), "available", 203, 0);
+    assertTrue(NativeActorCatalog.npcTarget(row, MODEL, TIM).eligible());
     for(final String hash : List.of("0fc981d7da33af7e4953ca88ef937cc6c4e3c0dacf0e8303925140221dfe9317",
-      "8b10b09677ed27b9ed65a0d92989ac0b40496ecb1bace57b372b82fbe4e1866e")) {
-      assertFalse(target(3, 3, 66, 203, 0, hash, TIM, VERIFIED_RETAIL, false).eligible());
+      "8b10b09677ed27b9ed65a0d92989ac0b40496ecb1bace57b372b82fbe4e1866e",
+      "ddc09e178c39add18bac53ce04b066088aa6b459b58062c4592f5134b3013c84",
+      FeyrbrandSkin.NATIVE_SHA, UrobolusFieldHdModel.FIELD_NATIVE_SHA,
+      FruegelMod.ARMED_NATIVE_SHA, FruegelMod.UNARMED_NATIVE_SHA)) {
+      assertFalse(target(3, 3, 66, 203, 0, hash, TIM, VERIFIED_RETAIL, false).eligible(), hash);
+      assertFalse(NativeActorCatalog.npcTarget(row, hash, TIM).eligible(), hash);
     }
   }
 
@@ -136,6 +148,28 @@ class NpcReplacementTest {
     UserNpcReplacement.activate(this.state, true);
     assertFalse(UserNpcReplacement.hasActiveRules());
     assertThrows(IOException.class, () -> NpcRegistry.read(this.state));
+  }
+
+  @Test void hashValidMalformedRegistryDisablesPreviouslyActiveNpcRules() throws IOException {
+    final var rule = NpcRule.forTarget("valid-rule", GLOBAL_APPEARANCE, bale(3), null, null);
+    NpcRegistry.publish(this.state, 0, old -> new NpcRegistry.Revision(0, false, List.of(rule)));
+    final Path file = this.state.resolve(NpcRegistry.DIRECTORY).resolve("npc-replacements-v1.json");
+    final String valid = Files.readString(file);
+    final var gson = new Gson();
+    final String invalidId = gson.toJson(rule).replace("\"valid-rule\"", "\"BAD ID\"");
+    for(final String payload : List.of("{\"current\":{\"number\":0,\"disabled\":false}}",
+      "{\"current\":{\"number\":0,\"disabled\":false,\"rules\":[" + invalidId + "]}}")) {
+      Files.writeString(file, valid);
+      UserNpcReplacement.activate(this.state, true);
+      assertTrue(UserNpcReplacement.hasActiveRules());
+
+      Files.writeString(file, gson.toJson(Map.of("schema", "npc-replacements-v1", "payload", payload,
+        "sha256", NativeAssetIdentity.hash(payload.getBytes(StandardCharsets.UTF_8)))));
+      final IOException error = assertThrows(IOException.class, () -> NpcRegistry.read(this.state));
+      assertInstanceOf(RuntimeException.class, error.getCause());
+      assertDoesNotThrow(() -> UserNpcReplacement.activate(this.state, true));
+      assertFalse(UserNpcReplacement.hasActiveRules());
+    }
   }
 
   @Test void dryRunDiscardsReceiptOnSwapAndReloadAndNativeDoesNotReadState() throws IOException {
