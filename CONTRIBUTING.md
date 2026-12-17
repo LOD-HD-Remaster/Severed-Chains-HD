@@ -1,0 +1,46 @@
+# Contributing to LOD HD Player
+
+Use a branch in your fork and open a pull request against `main`. Keep each PR
+focused on one change. Explain the problem, link the issue if there is one, and
+report what you tested and what you could not run. Draft PRs are welcome when
+you want feedback before the change is ready.
+
+## Build and test without game data
+
+On Windows x64 with JDK 25, run from a fresh checkout:
+
+```powershell
+.\gradlew.bat --no-daemon jar studioUnitTest
+```
+
+Contributor CI runs the same tasks and points `-Dposestudio.tmpdir` at the
+runner's temporary directory. If Gradle rejects your local temporary directory,
+pass `"-Dposestudio.tmpdir=<absolute directory>"` before the task names. Use an
+existing writable directory outside the checkout's parent directory.
+
+The first run needs network access for Gradle and dependencies. The default `test` task does not run the
+Studio suite; name `studioUnitTest` explicitly. See [Build and Package](BUILD_AND_PACKAGE.md)
+for build outputs and the historical release instructions.
+
+## Checks that need local inputs
+
+- In-game Player smoke tests and Studio native actor, scene, or animation
+  checks need a compatible NTSC-U game extraction from your own discs (or an
+  existing compatible extraction). See the [Player setup guide](https://github.com/daemon2007/LOD-HD-Documentation/blob/main/PLAYER_INSTALL.md).
+- The Studio asset and packaged GUI tiers need prepared asset fixtures and a
+  compatible extraction for their retail-backed checks. Packaged and interactive
+  GUI checks also need a suitable Windows desktop. Some approved rigs and golden
+  fixtures are not part of this repository.
+- The Junction tier is not a public CI gate yet: one case still requires a
+  historical package fixture. File-symlink privilege checks are host-dependent.
+  Report these and other unrun checks explicitly; do not present skips as passes.
+
+Keep disc images, extracted game files, saves, private models, and historical
+fixtures out of commits, attachments, and workflow artifacts. Share the affected
+version, reproduction steps, and sanitized logs instead. Report security issues
+privately as described in [SECURITY.md](SECURITY.md); do not post credentials or private data in an issue.
+
+## License
+
+This repository is licensed under the [GNU Affero General Public License v3.0](LICENSE). By
+opening a pull request you agree that your contribution is licensed under the same terms.

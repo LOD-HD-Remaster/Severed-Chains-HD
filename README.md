@@ -132,6 +132,7 @@ Explore the full **[Interactive Before / After Drag Showcase →](https://daemon
     <a href="https://github.com/daemon2007/LOD-HD-Documentation/blob/main/PLAYER_INSTALL.md">Install &amp; Play Guide</a> &nbsp;·&nbsp;
     <a href="https://github.com/daemon2007/LOD-HD-Documentation/blob/main/KNOWN_LIMITATIONS.md">Known Limitations</a> &nbsp;·&nbsp;
     <a href="BUILD_AND_PACKAGE.md">Build &amp; Package</a> &nbsp;·&nbsp;
+    <a href="CONTRIBUTING.md">Contributing</a> &nbsp;·&nbsp;
     <a href="LICENSE">License</a> &nbsp;·&nbsp;
     <a href="CREDITS">Credits</a> &nbsp;·&nbsp;
     <a href="THIRD_PARTY.md">Third-Party Notices</a>
