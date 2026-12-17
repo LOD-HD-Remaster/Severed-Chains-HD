@@ -106,6 +106,7 @@ public final class PoseStudioView extends StudioEditorCommands {
   final Cylinder[] ikAxisShafts = new Cylinder[3];
   final Sphere[] ikAxisTips = new Sphere[3];
   final Sphere ikTargetSphere = new Sphere(1.0);
+  final StudioViewportRendering viewport = new StudioViewportRendering(this);
   final PhongMaterial matIkReachable = this.viewport.flatTranslucent(Color.web("#4dd96b"), 0.85);
   final PhongMaterial matIkUnreachable = this.viewport.flatTranslucent(Color.web("#ff9933"), 0.90);
   final PhongMaterial matJoint = this.viewport.flat(Color.web("#e8d27a"));
@@ -411,7 +412,6 @@ public final class PoseStudioView extends StudioEditorCommands {
   }
 
   final StudioDraftWorkflow drafts = new StudioDraftWorkflow(this);
-  final StudioViewportRendering viewport = new StudioViewportRendering(this);
   final StudioEditorExperience experience = new StudioEditorExperience(this);
   final StudioPoseEdits poseEdits = new StudioPoseEdits(this);
   final StudioGizmoInteraction gizmos = new StudioGizmoInteraction(this);
