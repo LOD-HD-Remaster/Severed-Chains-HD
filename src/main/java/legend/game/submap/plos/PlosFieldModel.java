@@ -56,7 +56,7 @@ public final class PlosFieldModel {
       // original order and the source vertex/triangle data remain unchanged.
       int[] adjacency=new int[data.indices().length*2];
       for(int i=0;i<data.indices().length;i++){adjacency[i*2]=data.indices()[i];adjacency[i*2+1]=data.indices()[i];}
-      made=RENDERER.api().makeMesh("Plos field mesh",VertexOrder.TRIANGLES_ADJACENCY,data.vertices(),adjacency,true,false,null,BufferUsage.DYNAMIC);
+      made=RENDERER.api().makeMesh("Plos field mesh",VertexOrder.TRIANGLES_ADJACENCY,legend.game.combat.trellis.HdLighting.vertices(data),adjacency,true,false,null,BufferUsage.DYNAMIC);
       int offset=0;int[] sizes={4,3,2,1,1,4,1};
       for(int i=0;i<sizes.length;i++){made.attribute(i,offset,sizes[i],16);offset+=sizes[i];}
       object=new MeshObj("Plos field mesh",new Mesh[]{made},true);texture=loaded;mesh=made;
@@ -70,9 +70,9 @@ public final class PlosFieldModel {
     GsGetLw(model.coord2_14,root);
     // The existing TMD shader supports direct RGB textures and field depth.
     // Vertex flag 2 selects unlit base color; no PBR/lighting equivalence claim.
-    RENDERER.queueModel(object,root,QueuedModelTmd.class).texture(texture,0)
+    legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(object,root,QueuedModelTmd.class).texture(texture,0)
       .screenspaceOffset(GPU.getOffsetX()+GTE.getScreenOffsetX()-184,GPU.getOffsetY()+GTE.getScreenOffsetY()-120)
-      .depthOffset(model.zOffset_a0*4).usePs1Depth(model.usePs1Depth);
+      .depthOffset(model.zOffset_a0*4).usePs1Depth(model.usePs1Depth));
     queuedFrames++;
   }
   public void delete(){object.delete();texture.delete();}

@@ -54,7 +54,7 @@ public final class ShanaBattleModel {
     Texture createdTexture=null;Mesh createdMesh=null;
     try {
       createdTexture=Texture.filteredPng("Shana base color",folder.resolve("basecolor.png"));
-      createdMesh=RENDERER.api().makeMesh("Shana HD",VertexOrder.TRIANGLES,data.vertices(),data.indices(),true,false,null,BufferUsage.DYNAMIC);
+      createdMesh=RENDERER.api().makeMesh("Shana HD",VertexOrder.TRIANGLES,legend.game.combat.trellis.HdLighting.vertices(data),data.indices(),true,false,null,BufferUsage.DYNAMIC);
       int offset=0;int[] sizes={4,3,2,1,1,4,1};
       for(int i=0;i<sizes.length;i++){createdMesh.attribute(i,offset,sizes[i],16);offset+=sizes[i];}
       this.mesh=createdMesh;this.texture=createdTexture;this.object=new MeshObj("Shana HD",new Mesh[]{mesh},false); // FBX CullingOff.
@@ -64,7 +64,7 @@ public final class ShanaBattleModel {
     long start=PROFILE?System.nanoTime():0;skin.apply(model,mesh.vertices());long skinned=PROFILE?System.nanoTime():0;mesh.update();
     if(PROFILE){lastSkinNanos=skinned-start;lastUploadNanos=System.nanoTime()-skinned;}
     legend.game.Graphics.GsGetLw(model.coord2_14,root);world.set(root).setTranslation(root.transfer);
-    var queued=RENDERER.queueModel(object,world,QueuedModelStandard.class).texture(texture,0).depthOffset(model.zOffset_a0*4);
+    var queued=legend.game.combat.trellis.HdLighting.queueStandard(RENDERER,object,world,root).texture(texture,0).depthOffset(model.zOffset_a0*4);
     if(useScissor)queued.scissor(scissor);queuedFrames++;
   }
   public void delete(){object.delete();texture.delete();}

@@ -75,7 +75,7 @@ public final class TrellisBattleModel {
     final float bindMaxY = manifest.has("geometry_derivative") ? manifest.getAsJsonArray("bounds_max").get(1).getAsFloat() : data.maxY();
     this.skin=Boolean.getBoolean("dart.trellis.skin")?new TrellisSkin(data.vertices(),folder.resolve("rig/bind.json"),bindMinY,bindMaxY):null;
     this.mesh = RENDERER.api().makeMesh("Approved TRELLIS Dart", VertexOrder.TRIANGLES,
-      data.vertices(), data.indices(), true, false, null, skin==null?BufferUsage.STATIC:BufferUsage.DYNAMIC);
+      HdLighting.vertices(data), data.indices(), true, false, null, skin==null?BufferUsage.STATIC:BufferUsage.DYNAMIC);
     final int[] sizes = {4, 3, 2, 1, 1, 4, 1};
     int offset = 0;
     for(int i = 0; i < sizes.length; i++) { mesh.attribute(i, offset, sizes[i], 16); offset += sizes[i]; }
@@ -103,7 +103,7 @@ public final class TrellisBattleModel {
       skinMotion=Math.max(skinMotion,skin.maxDisplacement);
     }
     lastPose = new Pose(this.root.transfer.x, this.root.transfer.y, this.root.transfer.z, model.currentKeyframe_94);
-    final var queued = RENDERER.queueModel(this.object, this.world, QueuedModelStandard.class)
+    final var queued = HdLighting.queueStandard(RENDERER, this.object, this.world, this.root)
       .texture(this.texture, 0).depthOffset(model.zOffset_a0 * 4);
     if(useScissor) queued.scissor(scissor);
     queuedFrames++;

@@ -269,7 +269,7 @@ final class RigBattleHdModel implements HdBattleBody {
         }
       }
       loaded = Texture.filteredPng("Battle " + label + " base color", body.resolve("basecolor.png"));
-      made = RENDERER.api().makeMesh("Battle " + label + " HD", VertexOrder.TRIANGLES, data.vertices(), data.indices(), true, false, null, BufferUsage.DYNAMIC);
+      made = RENDERER.api().makeMesh("Battle " + label + " HD", VertexOrder.TRIANGLES, legend.game.combat.trellis.HdLighting.vertices(data), data.indices(), true, false, null, BufferUsage.DYNAMIC);
       int offset = 0;
       final int[] sizes = {4, 3, 2, 1, 1, 4, 1};
       for(int i = 0; i < sizes.length; i++) {
@@ -404,7 +404,7 @@ final class RigBattleHdModel implements HdBattleBody {
     }
     this.mesh.update();
     this.world.set(this.root).setTranslation(this.root.transfer);
-    final var queued = RENDERER.queueModel(this.object, this.world, QueuedModelStandard.class).texture(this.texture, 0).depthOffset(model.zOffset_a0 * 4);
+    final var queued = legend.game.combat.trellis.HdLighting.queueStandard(RENDERER, this.object, this.world, this.root).texture(this.texture, 0).depthOffset(model.zOffset_a0 * 4);
     if(useScissor) {
       queued.scissor(scissor);
     }

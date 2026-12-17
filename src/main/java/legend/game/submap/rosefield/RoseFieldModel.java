@@ -142,7 +142,7 @@ final class RoseFieldModel {
     try {
       loaded = Texture.filteredPng("Rose HD field base color", assets.resolve("basecolor.png"));
       made = RENDERER.api().makeMesh("Rose HD field", VertexOrder.TRIANGLES_ADJACENCY,
-        source.clone(), adjacency, true, false, null, BufferUsage.DYNAMIC);
+        legend.game.combat.trellis.HdLighting.vertices(source.clone()), adjacency, true, false, null, BufferUsage.DYNAMIC);
       int[] sizes = {4, 3, 2, 1, 1, 4, 1};
       int offset = 0;
       for(int i = 0; i < sizes.length; i++) {
@@ -288,9 +288,9 @@ final class RoseFieldModel {
 
   void queue(Model124 model) {
     GsGetLw(model.coord2_14, root);
-    RENDERER.queueModel(object, root, QueuedModelTmd.class).texture(texture, 0)
+    legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(object, root, QueuedModelTmd.class).texture(texture, 0)
       .screenspaceOffset(GPU.getOffsetX() + GTE.getScreenOffsetX() - 184, GPU.getOffsetY() + GTE.getScreenOffsetY() - 120)
-      .depthOffset(model.zOffset_a0 * 4).usePs1Depth(model.usePs1Depth);
+      .depthOffset(model.zOffset_a0 * 4).usePs1Depth(model.usePs1Depth));
   }
 
   void delete() {

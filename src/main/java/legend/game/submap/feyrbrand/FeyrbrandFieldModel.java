@@ -34,12 +34,12 @@ public final class FeyrbrandFieldModel {
     var data=verifiedData(assets,master);skin=new FeyrbrandSkin(data.vertices(),assets);Texture loaded=null;Mesh made=null;
     try{
       loaded=Texture.filteredPng("Feyrbrand source base color",assets.resolve("basecolor.png"));int[] adjacency=new int[data.indices().length*2];for(int i=0;i<data.indices().length;i++){adjacency[i*2]=data.indices()[i];adjacency[i*2+1]=data.indices()[i];}
-      made=RENDERER.api().makeMesh("Feyrbrand HD field",VertexOrder.TRIANGLES_ADJACENCY,data.vertices(),adjacency,true,false,null,BufferUsage.DYNAMIC);int offset=0;for(int i=0;i<7;i++){int size=new int[]{4,3,2,1,1,4,1}[i];made.attribute(i,offset,size,16);offset+=size;}
+      made=RENDERER.api().makeMesh("Feyrbrand HD field",VertexOrder.TRIANGLES_ADJACENCY,legend.game.combat.trellis.HdLighting.vertices(data),adjacency,true,false,null,BufferUsage.DYNAMIC);int offset=0;for(int i=0;i<7;i++){int size=new int[]{4,3,2,1,1,4,1}[i];made.attribute(i,offset,size,16);offset+=size;}
       object=new MeshObj("Feyrbrand HD field",new Mesh[]{made},false);texture=loaded;mesh=made;liveObjects++;liveTextures++;liveMeshes++;
     }catch(Throwable e){if(made!=null)made.delete();if(loaded!=null)loaded.delete();throw e;}
   }
   public void update(Model124 model){long start=System.nanoTime();skin.apply(model,mesh.vertices());skinNanos=System.nanoTime()-start;start=System.nanoTime();mesh.update();uploadNanos=System.nanoTime()-start;}
-  public void queue(Model124 model){GsGetLw(model.coord2_14,root);RENDERER.queueModel(object,root,QueuedModelTmd.class).texture(texture,0).screenspaceOffset(GPU.getOffsetX()+GTE.getScreenOffsetX()-184,GPU.getOffsetY()+GTE.getScreenOffsetY()-120).depthOffset(model.zOffset_a0*4).usePs1Depth(model.usePs1Depth);}
+  public void queue(Model124 model){GsGetLw(model.coord2_14,root);legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(object,root,QueuedModelTmd.class).texture(texture,0).screenspaceOffset(GPU.getOffsetX()+GTE.getScreenOffsetX()-184,GPU.getOffsetY()+GTE.getScreenOffsetY()-120).depthOffset(model.zOffset_a0*4).usePs1Depth(model.usePs1Depth));}
   private boolean deleted;
   public void delete(){if(deleted)return;deleted=true;object.delete();texture.delete();liveObjects--;liveTextures--;liveMeshes--;}
 }

@@ -72,9 +72,9 @@ public final class FieldPartyProp {
     Texture loaded=null;Mesh made=null;
     try {
       loaded=Texture.filteredPng("Field party prop "+spec.name(),dir.resolve("basecolor.png"));
-      if(FieldPartyModel.standardRender){made=RENDERER.api().makeMesh("Field party prop "+spec.name(),VertexOrder.TRIANGLES,data.vertices(),data.indices(),true,false,null,BufferUsage.STATIC);}
+      if(FieldPartyModel.standardRender){made=RENDERER.api().makeMesh("Field party prop "+spec.name(),VertexOrder.TRIANGLES,legend.game.combat.trellis.HdLighting.vertices(data),data.indices(),true,false,null,BufferUsage.STATIC);}
       else{int[] adjacency=new int[data.indices().length*2];for(int i=0;i<data.indices().length;i++)adjacency[i*2]=adjacency[i*2+1]=data.indices()[i];
-      made=RENDERER.api().makeMesh("Field party prop "+spec.name(),VertexOrder.TRIANGLES_ADJACENCY,data.vertices(),adjacency,true,false,null,BufferUsage.STATIC);}
+      made=RENDERER.api().makeMesh("Field party prop "+spec.name(),VertexOrder.TRIANGLES_ADJACENCY,legend.game.combat.trellis.HdLighting.vertices(data),adjacency,true,false,null,BufferUsage.STATIC);}
       int offset=0;int[] sizes={4,3,2,1,1,4,1};for(int i=0;i<sizes.length;i++){made.attribute(i,offset,sizes[i],16);offset+=sizes[i];}
       object=new MeshObj("Field party prop "+spec.name(),new Mesh[]{made},false);mesh=made;texture=loaded;
     }catch(Throwable e){if(made!=null)made.delete();if(loaded!=null)loaded.delete();throw e;}
@@ -242,8 +242,8 @@ public final class FieldPartyProp {
     if(this.lavitzSpearPose != null) {
       this.lavitzSpearPose.placeWeapon(model, body, jointMv, jointMv2, world);
     }
-    if(FieldPartyModel.standardRender){standardWorld.set(world).setTranslation(world.transfer);RENDERER.queueModel(object,standardWorld,QueuedModelStandard.class).texture(texture,0).depthOffset(model.zOffset_a0*4);queuedFrames++;return true;}
-    RENDERER.queueModel(object,world,QueuedModelTmd.class).texture(texture,0).screenspaceOffset(GPU.getOffsetX()+GTE.getScreenOffsetX()-184,GPU.getOffsetY()+GTE.getScreenOffsetY()-120).depthOffset(model.zOffset_a0*4).usePs1Depth(model.usePs1Depth);
+    if(FieldPartyModel.standardRender){GsGetLw(model.coord2_14,rootMv);standardWorld.set(world).setTranslation(world.transfer);legend.game.combat.trellis.HdLighting.queueStandard(RENDERER,object,standardWorld,rootMv).texture(texture,0).depthOffset(model.zOffset_a0*4);queuedFrames++;return true;}
+    legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(object,world,QueuedModelTmd.class).texture(texture,0).screenspaceOffset(GPU.getOffsetX()+GTE.getScreenOffsetX()-184,GPU.getOffsetY()+GTE.getScreenOffsetY()-120).depthOffset(model.zOffset_a0*4).usePs1Depth(model.usePs1Depth));
     queuedFrames++;return true;
   }
   /** Bow frame from the two native limb parts: origin = midpoint of the part origins, axis = lower tip -> upper tip, belly = mean limb belly direction made orthogonal to the axis, third axis = belly x axis. */

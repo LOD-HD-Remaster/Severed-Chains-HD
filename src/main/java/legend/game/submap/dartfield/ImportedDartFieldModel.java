@@ -96,7 +96,7 @@ public final class ImportedDartFieldModel {
         adjacency[i * 2] = data.indices()[i];
         adjacency[i * 2 + 1] = data.indices()[i];
       }
-      made = RENDERER.api().makeMesh("Imported Dart field mesh", VertexOrder.TRIANGLES_ADJACENCY, data.vertices(), adjacency, true, false, null, BufferUsage.DYNAMIC);
+      made = RENDERER.api().makeMesh("Imported Dart field mesh", VertexOrder.TRIANGLES_ADJACENCY, legend.game.combat.trellis.HdLighting.vertices(data), adjacency, true, false, null, BufferUsage.DYNAMIC);
       int offset = 0;
       final int[] sizes = {4, 3, 2, 1, 1, 4, 1};
       for(int i = 0; i < sizes.length; i++) {
@@ -207,11 +207,11 @@ public final class ImportedDartFieldModel {
 
   public void queue(final Model124 model, final Texture nativeTexture) {
     GsGetLw(model.coord2_14, this.root);
-    RENDERER.queueModel(this.object, this.root, QueuedModelTmd.class)
+    legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(this.object, this.root, QueuedModelTmd.class)
       .texture(this.texture, 0)
       .screenspaceOffset(GPU.getOffsetX() + GTE.getScreenOffsetX() - 184, GPU.getOffsetY() + GTE.getScreenOffsetY() - 120)
       .depthOffset(model.zOffset_a0 * 4)
-      .usePs1Depth(model.usePs1Depth);
+      .usePs1Depth(model.usePs1Depth));
     this.queuedFrames++;
     if(this.sword != null) {
       // The HD body is empty-handed and the native hand is hidden, so this is the only sword drawn. As for production
