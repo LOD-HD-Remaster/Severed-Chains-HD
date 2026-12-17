@@ -7,6 +7,7 @@ import org.joml.Vector3f;
 /** Handles pointer gestures and inverse-kinematics editing. */
 final class StudioGizmoInteraction {
   private final PoseStudioView editorView;
+  private float[] revealedRingEuler;
 
   StudioGizmoInteraction(final PoseStudioView editorView) {
     this.editorView = editorView;
@@ -42,6 +43,7 @@ final class StudioGizmoInteraction {
     if(editorView.selected < 0 && !(editorView.selected == PoseStudioView.WEAPON && editorView.weapon != null)) {
       return;
     }
+    this.revealedRingEuler = null;
     editorView.dragAxis = axis;
     editorView.dragNormal = editorView.viewport.ringAxis(axis);
     if(editorView.selected == PoseStudioView.WEAPON) {
@@ -139,11 +141,28 @@ final class StudioGizmoInteraction {
     this.rotateAboutAxis(angle);
   }
 
+  void rememberRevealedRingPose() {
+    if(editorView.dragAxis >= 0) {
+      this.revealedRingEuler = (editorView.selected == PoseStudioView.WEAPON ? editorView.pose.weaponEuler : editorView.pose.euler[editorView.selected]).clone();
+    }
+  }
+
+  private float[] ringEuler(final Matrix3f rotation) {
+    final float[] fromDrag = StudioRig.eulerAngles(rotation);
+    if(this.revealedRingEuler == null) {
+      return fromDrag;
+    }
+    // Pointer angles remain relative to the original grab. Keep axes the gesture leaves alone at their revealed values.
+    final float[] euler = this.revealedRingEuler.clone();
+    StudioKeyCompose.overlayComponents(editorView.dragEuler, fromDrag, euler, 1e-3f);
+    return euler;
+  }
+
   void rotateAboutAxis(final float angle) {
     final Matrix3f d = new Matrix3f().rotation(angle, editorView.dragNormal.x, editorView.dragNormal.y, editorView.dragNormal.z);
     if(editorView.selected == PoseStudioView.WEAPON) {
       final Matrix3f q0 = StudioRig.eulerMatrix(editorView.dragEuler[0], editorView.dragEuler[1], editorView.dragEuler[2]);
-      editorView.pose.weaponEuler = StudioRig.eulerAngles(new Matrix3f(d).mul(q0));
+      editorView.pose.weaponEuler = this.ringEuler(new Matrix3f(d).mul(q0));
       if(editorView.weaponConstraint.mode == StudioWeaponConstraint.Mode.TWO_HAND_WEAPON_DRIVEN) {
         editorView.poseEdits.solveWeaponConstraint();
       } else {
@@ -161,7 +180,7 @@ final class StudioGizmoInteraction {
     final Matrix3f q0 = StudioRig.eulerMatrix(editorView.dragEuler[0], editorView.dragEuler[1], editorView.dragEuler[2]);
     // M' = D * M  with  M = Mp * B * Q * B^T   =>   Q' = B^T * Mp^T * D * Mp * B * Q
     final Matrix3f q = new Matrix3f(b).transpose().mul(new Matrix3f(editorView.dragParent).transpose()).mul(d).mul(editorView.dragParent).mul(b).mul(q0);
-    editorView.poseEdits.applyEuler(editorView.selected, StudioRig.eulerAngles(q));
+    editorView.poseEdits.applyEuler(editorView.selected, this.ringEuler(q));
   }
 
   void dragRingByAngle(final int axis, final float degrees) {
@@ -172,6 +191,7 @@ final class StudioGizmoInteraction {
   }
 
   void endRingDrag() {
+    this.revealedRingEuler = null;
     editorView.dragAxis = -1;
     editorView.frozenShiftY = null;
     editorView.lastEditNanos = System.nanoTime();

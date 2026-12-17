@@ -25,6 +25,7 @@ import java.nio.file.Path;
 /** Builds the playback and correction controls and binds them to the timeline. */
 final class StudioTimelineControls {
   private final PoseStudioView editorView;
+  private final Label savedBlendHint = new Label("This project keeps its saved blending for game export. Switch to Intermediate to preview or adjust it.");
 
   StudioTimelineControls(final PoseStudioView editorView) {
     this.editorView = editorView;
@@ -273,10 +274,12 @@ final class StudioTimelineControls {
     editorView.btnModeNative.setToggleGroup(editorView.previewGroup);
     editorView.btnModeCorrected.setToggleGroup(editorView.previewGroup);
     editorView.btnModeBlended.setToggleGroup(editorView.previewGroup);
-    editorView.btnModeBlended.setSelected(true);
-    editorView.btnModeNative.setOnAction(e -> { editorView.previewMode = PoseStudioView.PreviewMode.NATIVE; editorView.drafts.applyPlayheadPose(); });
-    editorView.btnModeCorrected.setOnAction(e -> { editorView.previewMode = PoseStudioView.PreviewMode.CORRECTED; editorView.drafts.applyPlayheadPose(); });
-    editorView.btnModeBlended.setOnAction(e -> { editorView.previewMode = PoseStudioView.PreviewMode.BLENDED; editorView.drafts.applyPlayheadPose(); });
+    editorView.correctionKeys.selectPreviewMode(editorView.previewMode);
+    editorView.btnModeNative.setOnAction(e -> editorView.correctionKeys.setPreviewMode(PoseStudioView.PreviewMode.NATIVE));
+    editorView.btnModeCorrected.setOnAction(e -> editorView.correctionKeys.setPreviewMode(PoseStudioView.PreviewMode.CORRECTED));
+    editorView.btnModeBlended.setOnAction(e -> editorView.correctionKeys.setPreviewMode(PoseStudioView.PreviewMode.BLENDED));
+    editorView.experience.tag(editorView.btnModeBlended, ExperienceMode.INTERMEDIATE, "timeline.showBlended");
+    editorView.experience.tag(editorView.btnModeCorrected, ExperienceMode.BEGINNER, "timeline.showEdits");
     editorView.btnModeNative.setText("Baseline only");
     editorView.btnModeNative.setTooltip(PoseStudioView.tip("Show the loaded baseline pose (Native or Production) with your corrective keys hidden. This is NOT the Native/Production baseline selector (Battle tab)"));
     editorView.btnModeCorrected.setTooltip(PoseStudioView.tip("Show the baseline with corrective keys applied at full strength"));
@@ -399,27 +402,8 @@ final class StudioTimelineControls {
     provRow.setAlignment(Pos.CENTER_LEFT);
     final Label optionSeparator = StudioTimelineControls.timelineSeparator();
     editorView.experience.tag(optionSeparator, ExperienceMode.INTERMEDIATE, "timeline.optionSeparator");
-    // Beginner view hides the Blending settings, so it gets one strength control for what "Blended" shows. It is the same saved value.
-    final Slider simpleStrength = new Slider(0, 100, editorView.strengthSlider.getValue());
-    simpleStrength.setPrefWidth(95);
-    simpleStrength.valueProperty().bindBidirectional(editorView.strengthSlider.valueProperty());
-    simpleStrength.setAccessibleText("How strong your changes are when Blended is shown");
-    simpleStrength.setTooltip(PoseStudioView.tip("How strong your changes are in the Blended preview and in the game: 100% is your full change, 0% is the original animation."));
-    simpleStrength.valueProperty().addListener((o, a, b) -> {
-      if(!editorView.syncingBlendControls && (simpleStrength.isValueChanging() || simpleStrength.isPressed() || simpleStrength.isFocused()) && !editorView.btnModeBlended.isSelected()) {
-        editorView.btnModeBlended.fire();
-      }
-    });
-    final Label simpleValue = new Label();
-    simpleValue.textProperty().bind(editorView.strengthLabel.textProperty());
-    simpleValue.setStyle("-fx-text-fill: #c8d1dc;");
-    final Label simpleName = StudioTimelineControls.timelineLabel("Change strength", simpleStrength);
-    simpleName.setStyle("-fx-text-fill: #c8d1dc;");
-    final HBox simpleBlend = new HBox(4, simpleName, simpleStrength, simpleValue);
-    simpleBlend.setAlignment(Pos.CENTER_LEFT);
-    editorView.experience.rule("timeline.simpleBlend", simpleBlend, () -> editorView.mode == ExperienceMode.BEGINNER);
     final FlowPane authorRow = new FlowPane(6, 4,
-      previewGroupBox, simpleBlend, editorView.nativeGhostBox, StudioTimelineControls.timelineSeparator(),
+      previewGroupBox, editorView.nativeGhostBox, StudioTimelineControls.timelineSeparator(),
       editorView.btnInsertKey, editorView.btnDeleteKey, editorView.btnResetFrame, editorView.btnBakeGrips, keysMenu, editorView.selectionLabel, editorView.autoKeyBox, scopeGroup, optionSeparator,
       editorView.btnTimelineBlend, editorView.btnTimelineMore);
     authorRow.setAlignment(Pos.CENTER_LEFT);
@@ -458,7 +442,12 @@ final class StudioTimelineControls {
     timelineBodyScroll.setStyle("-fx-background: #1f2329; -fx-background-color: #1f2329;");
     VBox.setVgrow(timelineBodyScroll, Priority.ALWAYS);
 
-    final VBox timelinePrimary = new VBox(4, provRow, authorRow, editorView.draftBar, editorView.noticeLabel);
+    this.savedBlendHint.setWrapText(true);
+    this.savedBlendHint.getStyleClass().add("timeline-saved-blend");
+    this.savedBlendHint.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+    editorView.modeNodes.put("timeline.savedBlend", this.savedBlendHint);
+    PoseStudioView.showNode(this.savedBlendHint, false);
+    final VBox timelinePrimary = new VBox(4, provRow, authorRow, this.savedBlendHint, editorView.draftBar, editorView.noticeLabel);
     timelinePrimary.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
     final VBox box = new VBox(4, timelinePrimary, timelineBodyScroll);
     box.setPadding(new Insets(6, 10, 6, 10));
@@ -740,6 +729,12 @@ final class StudioTimelineControls {
       editorView.drafts.refreshDocumentTitle();
     }
     final boolean hasClip = editorView.clip != null;
+    final boolean showSavedBlend = hasClip && editorView.mode == ExperienceMode.BEGINNER
+      && (editorView.correctionLayer.blendRangeEnabled || editorView.correctionLayer.strength != 1f);
+    if(this.savedBlendHint.isManaged() != showSavedBlend) {
+      PoseStudioView.showNode(this.savedBlendHint, showSavedBlend);
+      editorView.windowLayout.fitTimeline();
+    }
     final boolean multi = hasClip && editorView.clip.keyframeCount() > 1;
     editorView.btnFirst.setDisable(!multi);
     editorView.btnPrevKey.setDisable(!multi);

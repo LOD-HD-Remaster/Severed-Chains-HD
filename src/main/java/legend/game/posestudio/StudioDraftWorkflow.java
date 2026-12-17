@@ -191,6 +191,24 @@ final class StudioDraftWorkflow {
     return out;
   }
 
+  /** Start showing the correction without discarding the pose change or restarting the active gesture. */
+  void continueEditInMyEdits(final StudioPose before, final java.util.BitSet changed) {
+    final StudioPose edited = editorView.pose.copy();
+    editorView.pose.set(before);
+    this.parkFrameDraft();
+    editorView.correctionKeys.selectPreviewMode(PoseStudioView.PreviewMode.CORRECTED);
+    editorView.basis = null;
+    editorView.touched.clear();
+    editorView.pose.set(this.basis().shown());
+    if(this.retainedDraftAtPlayhead()) {
+      this.overlayDraft(StudioPose.parsePoseFields(editorView.rig, editorView.retainedDraft), StudioDraftWorkflow.editedList(editorView.retainedDraft));
+      editorView.unsavedFrameEdits = true;
+    }
+    editorView.gizmos.rememberRevealedRingPose();
+    StudioKeyCompose.overlayGesture(changed, before, edited, editorView.pose);
+    editorView.correctionKeys.captureActiveHandRelative();
+  }
+
   /** Only the listed channels are the user's: a draft never claims a channel by differing from the screen. */
   private void overlayDraft(final StudioPose draft, final com.google.gson.JsonArray edited) {
     final PoseStudioView.Basis b = this.basis();

@@ -28,7 +28,7 @@ final class StudioCorrectionKeys {
   String authoringBlocked() {
     // the shared gate for K, Auto Key, pose import and live-capture import
     if(editorView.clip != null && editorView.drafts.unverifiedDraftHere()) {
-      return PoseStudioView.UNVERIFIED_DRAFT_MESSAGE;
+      return editorView.unverifiedDraftMessage();
     }
     if(editorView.clip == null || editorView.mode == ExperienceMode.ADVANCED || editorView.scopeBox.getValue() == null) {
       return null;
@@ -62,11 +62,21 @@ final class StudioCorrectionKeys {
 
   void setPreviewMode(final PoseStudioView.PreviewMode mode) {
     editorView.timelineControls.commitPendingFadeEdits();
+    final PoseStudioView.PreviewMode previous = editorView.previewMode;
+    this.selectPreviewMode(mode);
+    if(editorView.mode == ExperienceMode.BEGINNER && editorView.previewMode != previous) {
+      editorView.lastEditNanos = 0;
+    }
+    editorView.drafts.applyPlayheadPose();
+  }
+
+  void selectPreviewMode(final PoseStudioView.PreviewMode preferred) {
+    final PoseStudioView.PreviewMode mode = editorView.mode == ExperienceMode.BEGINNER && preferred == PoseStudioView.PreviewMode.BLENDED
+      ? PoseStudioView.PreviewMode.CORRECTED : preferred;
     editorView.previewMode = mode;
     if(mode == PoseStudioView.PreviewMode.NATIVE) editorView.btnModeNative.setSelected(true);
     else if(mode == PoseStudioView.PreviewMode.CORRECTED) editorView.btnModeCorrected.setSelected(true);
     else editorView.btnModeBlended.setSelected(true);
-    editorView.drafts.applyPlayheadPose();
   }
 
   void insertOrUpdateCorrectiveKey() {
@@ -75,8 +85,8 @@ final class StudioCorrectionKeys {
     }
     editorView.timelineControls.commitPendingFadeEdits();
     if(editorView.drafts.unverifiedDraftHere()) {
-      editorView.say(PoseStudioView.UNVERIFIED_DRAFT_MESSAGE);
-      editorView.poseEdits.notice(PoseStudioView.UNVERIFIED_DRAFT_MESSAGE);
+      editorView.say(editorView.unverifiedDraftMessage());
+      editorView.poseEdits.notice(editorView.unverifiedDraftMessage());
       return;
     }
     if(editorView.scopeBox.getValue() == StudioCorrectionLayer.Scope.ROOT_TRANSLATION_ONLY && !editorView.clip.isBattle()) {
@@ -644,17 +654,21 @@ final class StudioCorrectionKeys {
       final java.util.BitSet changed = before == null ? new java.util.BitSet() : StudioKeyCompose.differing(editorView.pose, before);
       editorView.shownPose = editorView.pose.copy();
       if(editorView.drafts.unverifiedDraftHere()) {
-        this.refuseEdit(before, PoseStudioView.UNVERIFIED_DRAFT_MESSAGE);
+        this.refuseEdit(before, editorView.unverifiedDraftMessage());
         return;
       }
       if(editorView.previewMode == PoseStudioView.PreviewMode.NATIVE) {
-        // Editing over what Original preview hides would overwrite it.
-        final boolean hiddenDraft = !editorView.unsavedFrameEdits && editorView.drafts.retainedDraftAtPlayhead();
-        if(hiddenDraft || editorView.autoKeyBox.isSelected() && editorView.correctionLayer.findAt(editorView.playheadKeyPos, 0.05f) != null) {
-          editorView.drafts.applyPlayheadPose();
-          editorView.poseEdits.notice("Original preview shows the untouched animation, so this change was not applied. Switch Preview to Full Strength or Blended to edit "
-            + (hiddenDraft ? "your uncommitted draft." : "your correction here."));
-          return;
+        if(editorView.mode == ExperienceMode.BEGINNER && edited && !changed.isEmpty()) {
+          editorView.drafts.continueEditInMyEdits(before, changed);
+          editorView.shownPose = editorView.pose.copy();
+        } else {
+          final boolean hiddenDraft = !editorView.unsavedFrameEdits && editorView.drafts.retainedDraftAtPlayhead();
+          if(hiddenDraft || editorView.autoKeyBox.isSelected() && editorView.correctionLayer.findAt(editorView.playheadKeyPos, 0.05f) != null) {
+            editorView.drafts.applyPlayheadPose();
+            editorView.poseEdits.notice("Original preview shows the untouched animation, so this change was not applied. Switch Preview to Full Strength or Blended to edit "
+              + (hiddenDraft ? "your uncommitted draft." : "your correction here."));
+            return;
+          }
         }
       }
       // A partly blended value cannot be stored as shown, so the whole edit is refused: never half of it.

@@ -381,6 +381,7 @@ final class StudioPoseEdits {
         editorView.gizmos.initIkLimbFromPose(editorView.activeIkLimb);
       }
       editorView.autosave.playFromStart();
+      editorView.inspector.refreshControls();
       return;
     }
     if(editorView.selected < 0) {

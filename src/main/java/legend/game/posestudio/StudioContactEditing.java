@@ -42,7 +42,8 @@ final class StudioContactEditing {
       return "The game cannot replay joint corrections for this animation, so contacts are not offered here. " + editorView.experience.replaySupport().note();
     }
     if(editorView.clip != null && editorView.previewMode == PoseStudioView.PreviewMode.NATIVE) {
-      return "The view is set to Original, which shows the animation without your changes. Switch to Corrected to plant a contact.";
+      return editorView.btnModeNative.getText() + " shows the animation without your changes. Switch to "
+        + editorView.btnModeCorrected.getText() + " to plant a contact.";
     }
     if(!limb.isLeg && editorView.weaponConstraint.isTwoHandedActive() && (editorView.weaponConstraint.primary.limb == limb || editorView.weaponConstraint.secondary.limb == limb)) {
       return "The weapon's two-hand grip is holding the " + StudioContactEditing.limbName(limb).toLowerCase() + ". A contact would fight the grip, so it is refused. Set the weapon constraint to Free Weapon or Single-Hand first.";

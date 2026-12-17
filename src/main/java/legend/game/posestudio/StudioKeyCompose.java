@@ -114,6 +114,31 @@ final class StudioKeyCompose {
     }
   }
 
+  /** Keep the values the gesture changed and reveal the existing correction on untouched axes. */
+  static void overlayGesture(final BitSet channels, final StudioPose before, final StudioPose edited, final StudioPose corrected) {
+    for(int channel = channels.nextSetBit(0); channel >= 0; channel = channels.nextSetBit(channel + 1)) {
+      switch(channel) {
+        case GROUND -> corrected.ground = edited.ground;
+        case ROOT -> overlayComponents(before.rootOffset, edited.rootOffset, corrected.rootOffset, 1e-5f);
+        case WEAPON_POS -> overlayComponents(before.weaponPos, edited.weaponPos, corrected.weaponPos, 1e-5f);
+        case WEAPON_ROT -> overlayComponents(before.weaponEuler, edited.weaponEuler, corrected.weaponEuler, 1e-3f);
+        case WEAPON_VISIBLE -> corrected.weaponVisible = edited.weaponVisible;
+        default -> {
+          final int joint = channel - JOINTS;
+          overlayComponents(before.euler[joint], edited.euler[joint], corrected.euler[joint], 1e-3f);
+        }
+      }
+    }
+  }
+
+  static void overlayComponents(final float[] before, final float[] edited, final float[] corrected, final float tolerance) {
+    for(int axis = 0; axis < 3; axis++) {
+      if(Math.abs(edited[axis] - before[axis]) > tolerance) {
+        corrected[axis] = edited[axis];
+      }
+    }
+  }
+
   static JsonArray names(final StudioRig rig, final BitSet channels) {
     final JsonArray out = new JsonArray();
     for(int c = channels.nextSetBit(0); c >= 0; c = channels.nextSetBit(c + 1)) {

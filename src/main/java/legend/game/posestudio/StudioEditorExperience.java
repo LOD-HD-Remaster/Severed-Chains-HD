@@ -105,11 +105,14 @@ final class StudioEditorExperience {
     editorView.btnResetNative.setText(this.w("Clear All Keys", "Remove all my corrections"));
     editorView.btnResetNative.setTooltip(PoseStudioView.tip("Delete every correction you made. The animation goes back to the original (or the loaded baseline). You can undo this."));
     editorView.btnModeNative.setText(this.w("Baseline only", "Original"));
-    editorView.btnModeCorrected.setText(this.w("Corrected", "Full Strength"));
+    final boolean beginner = editorView.mode == ExperienceMode.BEGINNER;
+    editorView.btnModeCorrected.setText(beginner ? "My Edits" : this.w("Corrected", "Full Strength"));
     editorView.btnModeBlended.setText(this.w("Blended", "Blended"));
     editorView.blendRangeBox.setText(this.w("Use fade range", "Blend Corrections In and Out"));
     editorView.btnModeNative.setTooltip(PoseStudioView.tip("Show the animation without your corrections, for comparison. Your corrections are not deleted. (Technical name: baseline only.)"));
-    editorView.btnModeCorrected.setTooltip(PoseStudioView.tip("Show the animation with your corrections applied fully."));
+    editorView.btnModeCorrected.setTooltip(PoseStudioView.tip(beginner
+      ? "Show and edit your corrections. To see any saved blending, switch to Intermediate and choose Blended."
+      : "Show the animation with your corrections applied fully."));
     final boolean battleTimeline = editorView.clip != null && editorView.clip.isBattle();
     editorView.btnModeBlended.setTooltip(PoseStudioView.tip(battleTimeline
       ? "Preview the battle correction with its fade and strength. Fractional poses are interpolated from the loaded keys. The game samples native animation and applies its battle pose stages on each draw."
@@ -153,6 +156,9 @@ final class StudioEditorExperience {
     this.updateCapabilityState();
     this.updateScopeEffect();
     this.updateGuidePanel();
+    if(beginner && editorView.previewMode == PoseStudioView.PreviewMode.BLENDED) {
+      editorView.correctionKeys.setPreviewMode(PoseStudioView.PreviewMode.CORRECTED);
+    }
     editorView.timelineControls.updateTimelineUi();
     editorView.windowLayout.fitTimeline();
   }

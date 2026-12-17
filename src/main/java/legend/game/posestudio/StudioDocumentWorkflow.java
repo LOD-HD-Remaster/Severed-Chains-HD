@@ -471,8 +471,9 @@ final class StudioDocumentWorkflow {
         + (res.clipFile() != null ? "; baseline selector linked to " + res.clipFile().getFileName() : "; baseline selector unavailable")
         + (res.notes().isEmpty() ? "" : " (" + String.join("; ", res.notes()) + ")"));
       if(StudioDraftWorkflow.unverified(editorView.retainedDraft)) {
-        editorView.say(PoseStudioView.UNVERIFIED_DRAFT_MESSAGE);
-        editorView.poseEdits.notice(PoseStudioView.UNVERIFIED_DRAFT_MESSAGE);
+        final String message = editorView.unverifiedDraftMessage();
+        editorView.say(message);
+        editorView.poseEdits.notice(message);
       }
   }
 

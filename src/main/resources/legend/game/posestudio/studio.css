@@ -59,7 +59,14 @@
   -fx-padding: 2 10 2 10;
 }
 
-/* The Original / Full Strength / Blended choice on the dark timeline. */
+.timeline-saved-blend {
+    -fx-text-fill: #cfe8ff;
+    -fx-background-color: #253a4d;
+    -fx-background-radius: 4;
+    -fx-padding: 4 8 4 8;
+}
+
+/* Preview choices on the dark timeline. */
 .preview-choice {
   -fx-background-color: #2d333b;
   -fx-text-fill: #d0d7de;
