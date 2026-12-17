@@ -11,8 +11,6 @@ import javafx.scene.Group;
 import javafx.scene.Parent;
 import javafx.scene.SceneAntialiasing;
 import javafx.scene.SubScene;
-import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
@@ -202,6 +200,8 @@ public final class PoseStudioView {
   private final Button btnGuideClose = new Button("Close guide");
   private GuidedTask activeTask;
   private final StudioEditorHelp editorHelp;
+  private final StudioProjectDialogs projectDialogs;
+  private final StudioLiveGamePanel liveGame = new StudioLiveGamePanel(this);
   private final Label ikIntroLabel = new Label("");
   private final Button btnSnapPrimary = new Button("Snap RightHand");
   private final Button btnSnapSecondary = new Button("Snap LeftHand");
@@ -246,26 +246,7 @@ public final class PoseStudioView {
   private final StudioContacts contacts = new StudioContacts();
   private boolean contactBusy;
   private boolean contactAction;
-  private final VBox contactBox = new VBox(6);
-  private final Label contactTitle = new Label("Plant a foot or anchor a hand");
-  private final Label contactIntro = new Label();
-  private final Button btnPlantFoot = new Button("Plant Foot");
-  private final Button btnReleaseFoot = new Button("Release Foot");
-  private final Button btnAnchorHand = new Button("Anchor Hand");
-  private final Button btnReleaseHand = new Button("Release Hand");
-  private final Label contactStatus = new Label();
-  private final Spinner<Double> planeSpin = new Spinner<>(new SpinnerValueFactory.DoubleSpinnerValueFactory(-250, 250, 0, 1));
-  private final CheckBox showPlaneBox = new CheckBox("Show reference plane");
-  private final Button btnSnapPlane = new Button("Move contact to plane");
-  private final CheckBox contactOrientBox = new CheckBox("Keep foot/hand angle");
-  private final Button btnRecapture = new Button("Capture current position");
-  private final Button btnResetContact = new Button("Reset contact");
-  private final Button btnApplyContacts = new Button("Apply contacts to keys...");
-  @SuppressWarnings("unchecked")
-  private final Spinner<Double>[] contactTargetSpin = new Spinner[3];
-  private final Spinner<Double> contactSoleSpin = new Spinner<>(new SpinnerValueFactory.DoubleSpinnerValueFactory(0, 60, 0, 0.5));
-  private final Label contactDetail = new Label();
-  private final javafx.beans.property.SimpleBooleanProperty contactApplyDisabled = new javafx.beans.property.SimpleBooleanProperty(true);
+  private final StudioContactPanel contactPanel = new StudioContactPanel(this);
   private final javafx.scene.shape.Box contactPlane = new javafx.scene.shape.Box(260, 0.4, 260);
   private final Sphere[] contactMarkers = new Sphere[StudioIK.Limb.values().length];
   private final PhongMaterial matContactHeld = this.flatTranslucent(Color.web("#2d9cdb"), 0.90);
@@ -373,7 +354,6 @@ public final class PoseStudioView {
   private final ComboBox<String> speedBox = new ComboBox<>();
   private final Spinner<Integer> rangeStartSpin = new Spinner<>(0, 0, 0);
   private final Spinner<Integer> rangeEndSpin = new Spinner<>(0, 0, 0);
-  private final Slider zoomSlider = new Slider(1.0, 16.0, 1.0);
   private final Label timeLabel = new Label("Static pose (no animation loaded)");
   private final Label provenanceLabel = new Label("");
   private final Label unsavedLabel = new Label("");
@@ -424,9 +404,7 @@ public final class PoseStudioView {
   private final ComboBox<StudioCorrectionLayer.Easing> easingBox = new ComboBox<>();
   private final CheckBox holdPoseBox = new CheckBox("Hold Pose");
 
-  private final Canvas timelineCanvas = new Canvas(800, 120);
-
-  // Phase 8 Battle controls & overlays
+  private final Group trajectoryGroup = new Group();
   @FunctionalInterface
   public interface ContextSwitcher {
     void switchTo(Path rigDir, Path weaponDir, Path animFile, String character) throws Exception;
@@ -441,22 +419,9 @@ public final class PoseStudioView {
     }
   }
   private ContextSwitcher contextSwitcher;
-  private final Group trajectoryGroup = new Group();
-  private final CheckBox showTrajectory = new CheckBox("Show Root Trajectory");
-  private final CheckBox battleRootMotionBox = new CheckBox("Preserve Battle Root Y (No Grounding)");
-  /** Phase 8.1F.3C.2: Native / Production baseline of the loaded battle clip (the production file sits next to the native one as x.production.anim.json). */
-  private final ComboBox<String> baselineBox = new ComboBox<>();
-  private final Label baselineNote = new Label();
-  private final ComboBox<BattleAssetCatalog.BattleCharacter> battleCharBox = new ComboBox<>();
-  private final ComboBox<BattleAssetCatalog.BattleClipEntry> battleClipBox = new ComboBox<>();
-  private Path battleClipWorkspace;
-  private boolean clipSyncing;
-  private boolean baselineUpdating;
+  private final StudioBattlePanel battlePanel = new StudioBattlePanel(this);
   private Path clipFile;
-  private final Label battleMetaLabel = new Label("No battle clip loaded");
-  private final javafx.scene.control.ListView<String> battleTimingList = new javafx.scene.control.ListView<>();
-  private final Pane timelineTrackPane = new Pane(this.timelineCanvas);
-  private final ScrollPane timelineScroll = new ScrollPane(this.timelineTrackPane);
+  private final StudioTimelineTrack timelineTrack = new StudioTimelineTrack(this);
 
   private record TrackNode(String label, BodyRegion region, int jointIndex) {
     @Override public String toString() { return this.label; }
@@ -480,6 +445,7 @@ public final class PoseStudioView {
     final StudioFolders.Choice folder = StudioFolders.choose(saveDir, rig);
     this.saveDir = folder.folder();
     this.editorHelp = new StudioEditorHelp(this.saveDir, this::contextHelpTopic, this::say, this::notice);
+    this.projectDialogs = new StudioProjectDialogs(this, this.saveDir);
     if(!folder.note().isEmpty()) {
       javafx.application.Platform.runLater(() -> this.say(folder.note()));
     }
@@ -659,7 +625,7 @@ public final class PoseStudioView {
     this.buildGripMarkers();
     this.overlay.getChildren().addAll(this.primaryGripMarker, this.secondaryGripMarker, this.trajectoryGroup);
 
-    final Group world = new Group(this.modelGroup, this.liveObservation.scene(), new AmbientLight(Color.gray(0.5)), this.viewportCamera.headlight(), this.overlay, this.viewportCamera.camera());
+    final Group world = new Group(this.modelGroup, this.liveGame.observationScene(), new AmbientLight(Color.gray(0.5)), this.viewportCamera.headlight(), this.overlay, this.viewportCamera.camera());
     this.sub = new SubScene(world, 800, 700, true, SceneAntialiasing.BALANCED);
     this.sub.setCamera(this.viewportCamera.camera());
     this.sub.setFill(Color.web("#2b2f36"));
@@ -733,7 +699,7 @@ public final class PoseStudioView {
       dialog.close();
     }
     this.liveShutdown();
-    this.liveObservation.close();
+    this.liveGame.closeObservation();
     this.sub.widthProperty().unbind();
     this.sub.heightProperty().unbind();
     this.viewPane.getChildren().remove(this.sub);
@@ -855,13 +821,11 @@ public final class PoseStudioView {
 
   /** The latest live snapshot of this window's connection, or null when not connected. */
   LiveSnapshot explorerLive() {
-    return this.liveStatus.state() == LiveGameClient.State.CONNECTED ? this.liveSnap : null;
+    return this.liveGame.snapshot();
   }
 
   boolean hasLiveConnection() {
-    return this.liveStatus.state() == LiveGameClient.State.CONNECTED
-      || this.liveStatus.state() == LiveGameClient.State.CONNECTING
-      || this.liveClient != null && this.liveClient.isRunning();
+    return this.liveGame.hasConnection();
   }
 
   String explorerContextNotice(final ExplorerOpen.Plan plan) {
@@ -873,18 +837,12 @@ public final class PoseStudioView {
   }
 
   void reconnectLiveContext(final PoseStudioView previous) {
-    this.liveSessionFile = previous.liveSessionFile;
-    this.liveChosenGame = previous.liveChosenGame;
-    this.liveSessionField.setText(this.liveSessionFile == null ? "" : this.liveSessionFile.toString());
-    this.selectInspectorTab(InspectorTab.LIVE_GAME);
-    this.liveConnect();
+    this.liveGame.reconnectFrom(previous.liveGame);
   }
 
   /** Chooses the live character and asks the game for the pose it is drawing (the existing Capture Current Pose). */
   void explorerCapture(final String instanceId) {
-    this.liveSelectedId = instanceId;
-    this.liveCaptureNow();
-    this.selectInspectorTab(InspectorTab.LIVE_GAME);
+    this.liveGame.captureInstance(instanceId);
   }
 
   /**
@@ -1508,9 +1466,9 @@ public final class PoseStudioView {
     this.updateTrajectoryOverlay();
   }
 
-  private void updateTrajectoryOverlay() {
+  void updateTrajectoryOverlay() {
     this.trajectoryGroup.getChildren().clear();
-    if(!this.showTrajectory.isSelected() || this.clip == null || this.clip.keyframeCount() < 2) {
+    if(!this.battlePanel.showsTrajectory() || this.clip == null || this.clip.keyframeCount() < 2) {
       this.trajectoryGroup.setVisible(false);
       return;
     }
@@ -1809,17 +1767,17 @@ public final class PoseStudioView {
 
   // ================= Phase 9.1: experience modes, guided tasks, help (display only: no authoring state is read or written here) =================
 
-  private void tag(final javafx.scene.Node n, final ExperienceMode min, final String name) {
+  void tag(final javafx.scene.Node n, final ExperienceMode min, final String name) {
     this.modeNodes.put(name, n);
     this.modeRules.add(() -> showNode(n, this.mode.atLeast(min)));
   }
 
-  private void rule(final String name, final javafx.scene.Node n, final java.util.function.BooleanSupplier shown) {
+  void rule(final String name, final javafx.scene.Node n, final java.util.function.BooleanSupplier shown) {
     this.modeNodes.put(name, n);
     this.modeRules.add(() -> showNode(n, shown.getAsBoolean()));
   }
 
-  private static void showNode(final javafx.scene.Node n, final boolean visible) {
+  static void showNode(final javafx.scene.Node n, final boolean visible) {
     n.setVisible(visible);
     n.setManaged(visible);
   }
@@ -2512,7 +2470,7 @@ public final class PoseStudioView {
     final StudioCorrectionLayer l = this.correctionLayer;
     sb.append(l.blendInStart).append(l.blendInEnd).append(l.blendOutStart).append(l.blendOutEnd).append(l.strength).append(l.easing).append(l.holdPose).append(l.blendRangeEnabled).append('\n');
     sb.append(this.selectedKeys).append(this.playheadKeyPos).append(this.scopeBox.getValue()).append(this.regionBox.getValue()).append(this.weaponModeBox.getValue()).append(this.previewMode).append(this.ikMode).append(this.selected).append('\n');
-    sb.append(this.limits.isSelected()).append(this.mirror.isSelected()).append(this.autoKeyBox.isSelected()).append(this.groundBox.isSelected()).append(this.nativeGhostBox.isSelected()).append(this.loopBox.isSelected()).append(this.zoomSlider.getValue()).append('\n');
+    sb.append(this.limits.isSelected()).append(this.mirror.isSelected()).append(this.autoKeyBox.isSelected()).append(this.groundBox.isSelected()).append(this.nativeGhostBox.isSelected()).append(this.loopBox.isSelected()).append(this.timelineTrack.zoom().getValue()).append('\n');
     sb.append(this.contactsFingerprint()).append('\n');
     sb.append(this.weaponConstraint.mode).append(this.weaponConstraint.primary.locked).append(this.weaponConstraint.secondary.locked).append(this.weaponConstraint.primary.maintainOrientation).append('\n');
     sb.append(this.undo.size()).append('/').append(this.redo.size()).append('/').append(this.unsavedFrameEdits);
@@ -3211,274 +3169,7 @@ public final class PoseStudioView {
     this.refreshControls();
   }
 
-  // ================= Phase 11A: Live Game (read-only connection to a development game; changes nothing in the editor and nothing in the game) =================
-
-  private LiveGameClient liveClient;
-  /** The session file the user chose (launch option or the Advanced box), or null = automatic discovery of the running game (Phase 11B). */
-  private Path liveSessionFile = launchSessionFile();
-  /** Automatic discovery: where the games register, the latest scan, and the game the user picked when several run. */
-  private Path liveRegistryDir = SessionDiscovery.defaultRegistryDir();
-  private volatile SessionDiscovery.Result liveDiscovery = new SessionDiscovery.Result(java.util.List.of(), java.util.List.of());
-  private volatile Path liveChosenGame;
-  private final ComboBox<String> liveGameBox = new ComboBox<>();
-  /** Phase 11B preview and capture state (all written on the JavaFX thread or volatile). */
-  private volatile LiveGameClient.PreviewEvent livePreviewEvent;
-  private volatile long livePreviewSentRevision;
-  private volatile String livePreviewInstance = "";
-  private long livePreviewTargetGeneration;
-  private long liveRestoreRequestedNanos;
-  private final Object liveCallbacks = new Object();
-  private long liveConnectionGeneration;
-  private volatile com.google.gson.JsonObject liveCapture;
-  private volatile String liveCaptureMessage = "";
-  private final Label livePreviewStatus = new Label();
-  private final Label liveCaptureStatus = new Label();
-  private final Button btnLivePreview = new Button("Preview in Game");
-  private final Button btnLiveRestore = new Button("Restore Game Baseline");
-  private final Button btnLiveCapture = new Button("Capture Current Pose");
-  private final Button btnLiveImport = new Button("Import Captured Pose as Key...");
-  /** Phase 11C: follow the game's rendered key, pause, resume and step the game. */
-  private final CheckBox liveFollowBox = new CheckBox("Follow game animation");
-  private final Button btnLiveStopFollow = new Button("Stop following");
-  private final Button btnLivePause = new Button("Pause game");
-  private final Button btnLiveResume = new Button("Resume game");
-  private final Button btnLiveStepKey = new Button("Step forward (1 key)");
-  private final Button btnLiveStepTick = new Button("Step 1 tick");
-  private final Label liveFollowStatus = new Label();
-  private final Label liveGameStatus = new Label();
-  private final Label liveSyncInfo = new Label();
-  private volatile LiveGameClient.GameEvent liveGameEvent;
-  private String liveFollowSuspended = "";
-  private long liveFollowMoves;
-  private float liveFollowLastKey = -1f;
-  private volatile LiveGameClient.Status liveStatus = new LiveGameClient.Status(LiveGameClient.State.DISCONNECTED, "Not connected.", "", false, "", "", 0, java.util.List.of());
-  private volatile LiveSnapshot liveSnap;
-  private String liveSelectedId;
-  private final java.util.concurrent.atomic.AtomicBoolean livePending = new java.util.concurrent.atomic.AtomicBoolean();
-  private final Label liveStatusLabel = new Label("Not connected.");
-  private final Label liveMessage = new Label();
-  private final Label liveCharacter = new Label();
-  private final Label liveAnimation = new Label();
-  private final Label liveLatchedLabel = new Label();
-  private final Label liveModeLabel = new Label("Animation Editing");
-  private final Label liveKey = new Label();
-  private final Label liveCompat = new Label();
-  private final Label liveTiming = new Label();
-  private final Label liveDiag = new Label();
-  private final Button btnLiveConnect = new Button("Connect");
-  private final Button btnLiveDisconnect = new Button("Disconnect");
-  private final Button btnLivePin = new Button("Pin Current Animation");
-  private final Button btnLiveOpenTimeline = new Button("Open Selected Animation for Editing");
-  private final Button btnLiveEditCurrent = new Button("Edit Current In-Game Animation");
-  private final Button btnLiveObserve = new Button("Return to Live Observation");
-  private final Button btnLiveResumeEditing = new Button("Resume Editing");
-  private final ComboBox<LiveSnapshot.Instance> liveRecentBox = new ComboBox<>();
-  private final ComboBox<BattleTimelineResolver.PreparedPhase> livePhaseBox = new ComboBox<>();
-  private VBox livePhaseSubBox;
-  private final LiveObservation liveObservation = new LiveObservation();
-  private boolean observing;
-  private String livePhaseFamily = "";
-  private String liveHistorySession = "";
-  private LiveSnapshot.Instance livePhaseTarget;
-  private final Button btnLivePinRecent = new Button("Pin Recent");
-  private static final int LIVE_RECENT_MAX = 12;
-  private final java.util.Map<String, java.util.List<LiveSnapshot.Instance>> liveRecentByChar = new java.util.LinkedHashMap<>();
-  private volatile LiveSnapshot.Instance liveLatched;
-  private final ComboBox<String> liveInstanceBox = new ComboBox<>();
-  private final javafx.scene.control.TextField liveSessionField = new javafx.scene.control.TextField();
-  /** Test seam: builds the client (default: the real one). */
-  private java.util.function.BiFunction<Path, LiveGameClient.Listener, LiveGameClient> liveClientFactory = (p, l) -> new LiveGameClient(p, l, 250);
-  /** Test seam: builds the client that discovers the game by itself (default: the real one). */
-  private java.util.function.BiFunction<LiveGameClient.SessionResolver, LiveGameClient.Listener, LiveGameClient> liveAutoClientFactory = (r, l) -> new LiveGameClient(r, l, 250);
-
-  /** The session file named at launch ({@code -Dposestudio.liveSession}, the launcher's {@code -LiveSession}), or null: Studio then finds the running game by itself. */
-  static Path launchSessionFile() {
-    final String p = System.getProperty("posestudio.liveSession");
-    return p != null && !p.isBlank() ? Path.of(p) : null;
-  }
-
-  private VBox buildLiveTab() {
-    this.liveStatusLabel.setStyle("-fx-font-weight: bold;");
-    this.btnLiveConnect.setTooltip(tip("Connect to the development game that is running with the live bridge. Studio finds it by itself; connecting changes nothing in the game or in your work here."));
-    this.btnLiveDisconnect.setTooltip(tip("Close the connection. A preview you started is removed and the game shows its production animation again."));
-    this.btnLivePreview.setTooltip(tip("Show your corrective keys on the character in the running game, temporarily. Nothing is saved to the game: Restore, Disconnect or closing Studio puts the production animation back."));
-    this.btnLiveRestore.setTooltip(tip("Remove the preview. The game returns to its active baseline, including an installed correction when one applies."));
-    this.btnLiveCapture.setTooltip(tip("Ask the game for the pose it is drawing right now for the chosen character. Nothing is added to your animation until you import it."));
-    this.btnLiveImport.setTooltip(tip("Add the captured pose as a corrective key at the playhead. You are asked first; nothing changes before you confirm."));
-    this.btnLivePreview.setOnAction(e -> this.livePreviewInGame());
-    this.btnLiveRestore.setOnAction(e -> this.liveRestoreProduction());
-    this.btnLiveCapture.setOnAction(e -> this.liveCaptureNow());
-    this.btnLiveImport.setOnAction(e -> this.liveImportCaptured());
-    this.liveGameBox.setPromptText("Which game?");
-    this.liveGameBox.setTooltip(tip("More than one development game is running with the live bridge. Choose the one to connect to."));
-    this.liveGameBox.setOnAction(e -> {
-      if(!this.suppress && this.liveGameBox.getValue() != null) {
-        for(final SessionDiscovery.Candidate c : this.liveDiscovery.live()) {
-          if(c.label().equals(this.liveGameBox.getValue())) {
-            this.liveChosenGame = c.file();
-          }
-        }
-      }
-    });
-    this.btnLiveConnect.setOnAction(e -> {
-      if(this.clip == null) {
-        this.setObserving(true);
-      }
-      this.liveConnect();
-    });
-    this.btnLiveDisconnect.setOnAction(e -> this.liveDisconnect());
-    this.btnLivePin.setTooltip(tip("Pin the character's currently playing animation so rapid game transitions do not lose your selection."));
-    this.btnLiveOpenTimeline.setTooltip(tip("Open the prepared timeline for the selected phase, recent animation or current animation."));
-    this.liveRecentBox.setPromptText("Choose an animation");
-    this.liveRecentBox.setTooltip(tip("Choose an animation you saw earlier in this battle session."));
-    this.liveRecentBox.setConverter(new javafx.util.StringConverter<>() {
-      @Override public String toString(final LiveSnapshot.Instance value) { return value == null ? "" : liveRecentLabel(value); }
-      @Override public LiveSnapshot.Instance fromString(final String value) { return null; }
-    });
-    this.liveRecentBox.setOnAction(e -> {
-      if(!this.suppress) {
-        this.livePhaseFamily = "";
-        this.refreshLive();
-      }
-    });
-    this.livePhaseBox.setPromptText("Choose an Addition phase");
-    this.livePhaseBox.setConverter(new javafx.util.StringConverter<>() {
-      @Override public String toString(final BattleTimelineResolver.PreparedPhase phase) {
-        if(phase == null) {
-          return "";
-        }
-        final boolean observed = livePhaseObserved(phase);
-        return "Phase " + phase.number() + " (slot " + phase.slot() + ") · " + (observed ? "Observed" : "Prepared");
-      }
-      @Override public BattleTimelineResolver.PreparedPhase fromString(final String value) { return null; }
-    });
-    this.btnLivePinRecent.setTooltip(tip("Pin the selected animation from the recent history without changing your open editor project."));
-    this.btnLivePin.setOnAction(e -> this.livePinCurrent());
-    this.btnLiveOpenTimeline.setOnAction(e -> this.liveOpenSelection());
-    this.btnLiveEditCurrent.setOnAction(e -> this.openObservedTimeline(this.liveSelected(this.liveSnap), null));
-    this.btnLiveObserve.setOnAction(e -> this.setObserving(true));
-    this.btnLiveResumeEditing.setOnAction(e -> this.setObserving(false));
-    this.btnLivePinRecent.setOnAction(e -> this.livePinRecent());
-    this.liveInstanceBox.setTooltip(tip("Which character in the game to look at."));
-    this.liveInstanceBox.setOnAction(e -> {
-      if(!this.suppress && this.liveInstanceBox.getValue() != null) {
-        final LiveSnapshot s = this.liveSnap;
-        if(s != null) {
-          for(final LiveSnapshot.Instance i : s.instances()) {
-            if(this.liveInstanceLabel(i).equals(this.liveInstanceBox.getValue())) {
-              if(!i.id().equals(this.liveSelectedId)) {
-                this.restoreBeforeLiveChange();
-                this.liveLatched = null;
-                this.liveCapture = null;
-                this.liveCaptureMessage = "";
-                this.livePreviewEvent = null;
-                this.livePhaseFamily = "";
-                this.liveRecentBox.setValue(null);
-              }
-              this.liveSelectedId = i.id();
-              if(this.clip == null && !this.observing) {
-                this.setObserving(true);
-              }
-              break;
-            }
-          }
-          this.refreshLive();
-        }
-      }
-    });
-    this.liveSessionField.setText(this.liveSessionFile == null ? "" : this.liveSessionFile.toString());
-    this.liveSessionField.setPromptText("automatic: leave empty to find the running game");
-    this.liveSessionField.setTooltip(tip("Leave empty and Studio finds the running game by itself. Paste a session file only to connect to one particular game."));
-    // The box is applied on Enter, when it loses focus, and always when Connect is pressed (a pasted path used to be ignored until Enter).
-    this.liveSessionField.setOnAction(e -> this.applyLiveSessionFieldText());
-    this.liveSessionField.focusedProperty().addListener((o, was, now) -> {
-      if(!now) {
-        this.applyLiveSessionFieldText();
-      }
-    });
-    final Label sessionLabel = new Label("Session file (optional):");
-    final FlowPane buttons = new FlowPane(6, 4, this.btnLiveConnect, this.btnLiveDisconnect);
-    final FlowPane modeButtons = new FlowPane(6, 4, this.btnLiveObserve, this.btnLiveResumeEditing);
-    final FlowPane previewButtons = new FlowPane(6, 4, this.btnLivePreview, this.btnLiveRestore);
-    final FlowPane captureButtons = new FlowPane(6, 4, this.btnLiveCapture, this.btnLiveImport);
-    final Label phaseSubLabel = new Label("Choose phase (optional)");
-    phaseSubLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #3d4a5a;");
-    this.livePhaseSubBox = new VBox(3, phaseSubLabel, this.livePhaseBox);
-    this.livePhaseSubBox.setPadding(new Insets(0, 0, 0, 14));
-    this.livePhaseSubBox.setVisible(false);
-    this.livePhaseSubBox.setManaged(false);
-    this.liveGameBox.setVisible(false);
-    this.liveGameBox.setManaged(false);
-    final FlowPane followButtons = new FlowPane(6, 4, this.liveFollowBox, this.btnLiveStopFollow);
-    final FlowPane gameButtons = new FlowPane(6, 4, this.btnLivePause, this.btnLiveResume, this.btnLiveStepKey, this.btnLiveStepTick);
-    this.liveFollowBox.setTooltip(tip("Move the playhead to where the game is in the animation, while the game plays the animation loaded here. It only moves the playhead: no key is created, changed or deleted, and your animation is not replaced."));
-    this.liveFollowBox.setOnAction(e -> {
-      this.liveFollowSuspended = "";
-      this.refreshLive();
-    });
-    this.btnLiveStopFollow.setTooltip(tip("Stop following the game and go back to editing on your own. Nothing changes in your work."));
-    this.btnLiveStopFollow.setOnAction(e -> this.liveStopFollowing());
-    this.btnLivePause.setOnAction(e -> this.liveGamePause());
-    this.btnLiveResume.setOnAction(e -> this.liveGameResume());
-    this.btnLiveStepKey.setOnAction(e -> this.liveGameStep(true));
-    this.btnLiveStepTick.setOnAction(e -> this.liveGameStep(false));
-    this.liveFollowBox.setText("Follow selected animation's playhead");
-    final javafx.scene.control.TitledPane diagnostics = new javafx.scene.control.TitledPane("Live Game diagnostics", new VBox(6, this.liveKey, this.liveTiming, this.liveSyncInfo,
-      sessionLabel, this.liveSessionField, new FlowPane(6, 4, this.btnLivePin, this.btnLivePinRecent), this.liveDiag));
-    diagnostics.setExpanded(false);
-    final Button nativeActors = new Button("Live Actors…");
-    nativeActors.setOnAction(event -> PoseStudioApp.showNativeActors(this));
-    final VBox box = new VBox(8, this.liveStatusLabel, buttons, this.liveGameBox, this.liveMessage, nativeActors,
-      new Label("Live character"), this.liveInstanceBox, this.liveCharacter, this.liveModeLabel, modeButtons,
-      this.liveObservation.status(), this.liveAnimation, this.btnLiveEditCurrent, this.liveLatchedLabel,
-      new Label("Recently observed animations"), this.liveRecentBox, this.livePhaseSubBox, this.btnLiveOpenTimeline,
-      this.liveCompat, previewButtons, this.livePreviewStatus,
-      followButtons, this.liveFollowStatus, gameButtons, this.liveGameStatus, captureButtons, this.liveCaptureStatus, diagnostics);
-    box.setPadding(new Insets(8));
-    for(final Label l : java.util.List.of(this.liveMessage, this.liveCharacter, this.liveAnimation, this.liveLatchedLabel, this.liveKey, this.liveCompat, this.liveTiming, this.liveDiag, this.livePreviewStatus, this.liveCaptureStatus, this.liveFollowStatus, this.liveGameStatus, this.liveSyncInfo)) {
-      l.setWrapText(true);
-    }
-    this.liveCharacter.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
-    this.liveCompat.setStyle("-fx-text-fill: #3d4a5a;");
-    this.liveDiag.setStyle("-fx-font-family: monospace; -fx-font-size: 11px; -fx-text-fill: #555e6b;");
-    this.modeNodes.put("live.instance", this.liveInstanceBox);
-    this.tag(captureButtons, ExperienceMode.INTERMEDIATE, "live.capture");
-    this.modeNodes.put("live.follow", followButtons);
-    this.modeNodes.put("live.followStatus", this.liveFollowStatus);
-    this.modeNodes.put("live.game", gameButtons);
-    this.modeNodes.put("live.gameStatus", this.liveGameStatus);
-    this.tag(this.btnLiveStepTick, ExperienceMode.INTERMEDIATE, "live.stepTick");
-    this.tag(this.liveSyncInfo, ExperienceMode.INTERMEDIATE, "live.sync");
-    this.tag(this.liveCaptureStatus, ExperienceMode.INTERMEDIATE, "live.captureStatus");
-    this.modeNodes.put("live.preview", previewButtons);
-    this.modeNodes.put("live.previewStatus", this.livePreviewStatus);
-    this.livePreviewStatus.setStyle("-fx-text-fill: #1f4f7a;");
-    this.tag(diagnostics, ExperienceMode.ADVANCED, "live.diagnosticsPanel");
-    this.tag(this.liveTiming, ExperienceMode.ADVANCED, "live.timing");
-    this.tag(this.liveDiag, ExperienceMode.ADVANCED, "live.diagnostics");
-    this.tag(this.liveSessionField, ExperienceMode.ADVANCED, "live.sessionFile");
-    this.tag(sessionLabel, ExperienceMode.ADVANCED, "live.sessionLabel");
-    this.modeNodes.put("live.status", this.liveStatusLabel);
-    this.modeNodes.put("live.character", this.liveCharacter);
-    this.modeNodes.put("live.animation", this.liveAnimation);
-    this.modeNodes.put("live.key", this.liveKey);
-    this.modeNodes.put("live.compat", this.liveCompat);
-    this.modeNodes.put("live.connect", this.btnLiveConnect);
-    this.modeNodes.put("live.disconnect", this.btnLiveDisconnect);
-    this.refreshLive();
-    return box;
-  }
-
-  void setObserving(final boolean value) {
-    if(this.observing == value) {
-      return;
-    }
-    if(value) {
-      this.restoreBeforeLiveChange();
-    }
-    this.observing = value;
-    this.liveModeLabel.setText(value ? "Live Observation" : "Animation Editing");
-    this.liveFollowBox.setSelected(false);
+  void setLiveObservationUi(final boolean value) {
     this.setPlaying(false);
     this.modelGroup.setVisible(!value);
     this.overlay.setVisible(!value);
@@ -3492,517 +3183,150 @@ public final class PoseStudioView {
     }
     if(value) {
       this.selectInspectorTab(InspectorTab.LIVE_GAME);
-    } else {
-      this.liveObservation.clear("");
     }
-    this.refreshLive();
   }
 
-  /** The path typed or pasted into the session file box, without surrounding quotes ("Copy as path") or spaces; null when empty. */
+  void openLiveTimeline(final ProductionBaseline.Reference reference, final StudioCorrectionLayer layer) {
+    this.installClipFile(reference.file(), reference.clip());
+    if(layer != null) {
+      this.correctionLayer.set(layer);
+      this.applyPlayheadPose();
+      this.refreshBlendControls();
+      this.updateTimelineUi();
+    }
+    this.setObserving(false);
+    this.setTimelineCollapsed(false, false);
+  }
+
+  float followLivePlayhead(final float keyPos) {
+    final int last = this.clip.keyframeCount() - 1;
+    this.playing = false;
+    this.parkFrameDraft();
+    this.playheadKeyPos = Math.max(0f, Math.min(last, keyPos));
+    this.applyPlayheadPose();
+    return this.playheadKeyPos;
+  }
+
+  boolean controlEventsSuppressed() {
+    return this.suppress;
+  }
+
+  void setControlEventsSuppressed(final boolean suppress) {
+    this.suppress = suppress;
+  }
+
+  boolean hasUnsavedFrameEdits() {
+    return this.unsavedFrameEdits;
+  }
+
+  boolean hasRetainedDraft() {
+    return this.retainedDraft != null;
+  }
+
+  StudioWeapon selectedWeapon() {
+    return this.weapon;
+  }
+
+  StudioCorrectionLayer.Scope correctionScope() {
+    return this.scopeBox.getValue();
+  }
+
+  BodyRegion liveRegion() {
+    return this.regionBox.getValue();
+  }
+
+  void registerModeControl(final String id, final javafx.scene.Node control) {
+    this.modeNodes.put(id, control);
+  }
+
+  javafx.scene.Node liveControl(final String id) {
+    return this.modeNodes.get(id);
+  }
+
+  // Live Game entry points used by the editor, Explorer and fixtures.
+
+  static Path launchSessionFile() {
+    return StudioLiveGamePanel.launchSessionFile();
+  }
+
+  void setObserving(final boolean value) {
+    this.liveGame.setObserving(value);
+  }
+
   static String cleanSessionPathText(final String raw) {
-    if(raw == null) {
-      return null;
-    }
-    String t = raw.trim();
-    while(t.length() >= 2 && ((t.startsWith("\"") && t.endsWith("\"")) || (t.startsWith("'") && t.endsWith("'")))) {
-      t = t.substring(1, t.length() - 1).trim();
-    }
-    return t.isEmpty() ? null : t;
+    return StudioLiveGamePanel.cleanSessionPathText(raw);
   }
 
-  /** Makes the session file box the file Connect will use. Returns false (with a message) when the text is not a usable path. */
   boolean applyLiveSessionFieldText() {
-    final String t = cleanSessionPathText(this.liveSessionField.getText());
-    if(t == null) {
-      if(this.liveSessionFile != null) {
-        this.setLiveSessionFile(null);   // an empty box means automatic discovery (Phase 11B)
-      }
-      return true;
-    }
-    final Path p;
-    try {
-      p = Path.of(t);
-    } catch(final java.nio.file.InvalidPathException ex) {
-      this.liveStatus = new LiveGameClient.Status(LiveGameClient.State.ERROR, "The session file box does not hold a valid path: " + ex.getReason() + ".", "bad_path", true, "", "", 0, java.util.List.of());
-      this.refreshLive();
-      return false;
-    }
-    if(!p.equals(this.liveSessionFile)) {
-      this.setLiveSessionFile(p);
-    }
-    return true;
+    return this.liveGame.applyLiveSessionFieldText();
   }
 
-  /** Points the next connection at another session file (disconnects first). */
   void setLiveSessionFile(final Path p) {
-    this.liveDisconnect();
-    this.liveSessionFile = p;
-    this.liveSessionField.setText(p == null ? "" : p.toString());
+    this.liveGame.setLiveSessionFile(p);
   }
 
-  /** Starts the read-only connection. Changes nothing in the editor (animation, keys, playhead, settings stay exactly as they are). */
   public void liveConnect() {
-    if(this.disposed || this.liveClient != null && this.liveClient.isRunning()) {
-      return;
-    }
-    if(!this.applyLiveSessionFieldText()) {
-      return;
-    }
-    this.liveShutdown();
-    this.liveSelectedId = null;
-    final long generation = this.liveConnectionGeneration;
-    final LiveGameClient.Listener listener = new LiveGameClient.Listener() {
-      @Override
-      public void onStatus(final LiveGameClient.Status status) {
-        publishLive(generation, () -> {
-          if(status.state() != LiveGameClient.State.CONNECTED) {
-            resetLiveSession();
-          }
-          liveStatus = status;
-        });
-      }
-
-      @Override
-      public void onSnapshot(final LiveSnapshot snapshot) {
-        publishLive(generation, () -> liveSnap = snapshot);
-      }
-
-      @Override
-      public void onPreview(final LiveGameClient.PreviewEvent event) {
-        publishLive(generation, () -> livePreviewEvent = event);
-      }
-
-      @Override
-      public void onGame(final LiveGameClient.GameEvent event) {
-        publishLive(generation, () -> liveGameEvent = event);
-      }
-
-      @Override
-      public void onCapture(final LiveGameClient.CaptureEvent event) {
-        publishLive(generation, () -> {
-          liveCapture = event.ok() ? event.capture() : null;
-          liveCaptureMessage = event.ok() ? "" : "The game could not capture the pose: " + event.message();
-        });
-      }
-    };
-    this.liveClient = this.liveSessionFile != null ? this.liveClientFactory.apply(this.liveSessionFile, listener) : this.liveAutoClientFactory.apply(this::resolveLiveSession, listener);
-    this.liveClient.connect();
-    this.say("Live Game: connecting.");
+    this.liveGame.liveConnect();
   }
 
   public void liveDisconnect() {
-    this.liveShutdown();
-    this.liveFollowSuspended = "";
-    this.liveStatus = new LiveGameClient.Status(LiveGameClient.State.DISCONNECTED, "Not connected.", "", false, "", "", 0, java.util.List.of());
-    this.refreshLive();
+    this.liveGame.liveDisconnect();
   }
 
-  private void resetLiveSession() {
-    this.liveSnap = null;
-    this.liveLatched = null;
-    this.livePreviewEvent = null;
-    this.livePreviewSentRevision = 0;
-    this.livePreviewInstance = "";
-    this.livePreviewTargetGeneration = 0;
-    this.liveRestoreRequestedNanos = 0;
-    this.liveCapture = null;
-    this.liveCaptureMessage = "";
-    this.liveGameEvent = null;
-  }
-
-  private void publishLive(final long generation, final Runnable update) {
-    synchronized(this.liveCallbacks) {
-      if(this.disposed || generation != this.liveConnectionGeneration) {
-        return;
-      }
-      update.run();
-    }
-    this.postLiveRefresh();
-  }
-
-  /** Ends the worker thread (window close, context switch). Idempotent. */
   public void liveShutdown() {
-    synchronized(this.liveCallbacks) {
-      this.liveConnectionGeneration++;
-      this.resetLiveSession();
-    }
-    final LiveGameClient client = this.liveClient;
-    this.liveClient = null;
-    if(client != null) {
-      client.close();
-    }
+    this.liveGame.liveShutdown();
   }
 
-  private void postLiveRefresh() {
-    if(!this.disposed && this.livePending.compareAndSet(false, true)) {
-      try {
-        javafx.application.Platform.runLater(() -> {
-          this.livePending.set(false);
-          if(!this.disposed) {
-            this.refreshLive();
-          }
-        });
-      } catch(final IllegalStateException toolkitGone) {
-        this.livePending.set(false);
-      }
-    }
-  }
-
-  // ---- Phase 11B: automatic discovery, correction preview, pose capture -----------------------------------------------------------------------------
-
-  /**
-   * Chooses the session file at every connection attempt (runs on the client's thread): the file the user named, else the one running game found in the registry. Several running games are never resolved by a
-   * guess: the user picks one in the Game list (the choice is remembered while it is still running); until then this reports "ambiguous" so the panel asks.
-   */
-  private Path resolveLiveSession() throws LiveGameClient.SessionException {
-    if(this.disposed) {
-      throw new LiveGameClient.SessionException("session_closed", "The editor closed.", true);
-    }
-    if(this.liveSessionFile != null) {
-      return this.liveSessionFile;
-    }
-    final SessionDiscovery.Result r = SessionDiscovery.scan(this.liveRegistryDir, SessionDiscovery.legacySessionFile());
-    this.liveDiscovery = r;
-    this.postLiveRefresh();
-    if(r.live().isEmpty()) {
-      throw new LiveGameClient.SessionException("session_missing", "No running game with the live bridge was found" + (r.stale().isEmpty() ? "" : " (" + r.stale().size() + " leftover entr" + (r.stale().size() == 1 ? "y" : "ies") + " of a game that is no longer running " + (r.stale().size() == 1 ? "was" : "were") + " ignored)")
-        + ". Start the development game with the live bridge (see Help); Studio connects as soon as it appears.", false);
-    }
-    if(r.live().size() == 1) {
-      return r.live().get(0).file();
-    }
-    final Path chosen = this.liveChosenGame;
-    if(chosen != null && r.live().stream().anyMatch(c -> c.file().equals(chosen))) {
-      return chosen;
-    }
-    throw new LiveGameClient.SessionException("ambiguous_session", "More than one game is running with the live bridge (" + r.live().size() + "). Choose one in the Game list, then press Connect. Studio never picks one for you.", true);
-  }
-
-  /** Why Preview in Game cannot run now, in plain words, or null when it can. Never silently does something else. */
   String livePreviewBlocked() {
-    return this.livePreviewBlocked(this.liveSnap);
+    return this.liveGame.livePreviewBlocked();
   }
 
-  private String livePreviewBlocked(final LiveSnapshot snapshot) {
-    if(this.observing) {
-      return "Open an animation for editing before previewing a correction.";
-    }
-    if(this.clip != null && !this.clip.isBattle()) {
-      return "Only battle animations can be previewed in the game.";
-    }
-    final String correctionProblem = ReplaySupport.correctionProblem(this.rig, this.clip, this.weapon);
-    if(correctionProblem != null) {
-      return correctionProblem;
-    }
-    if(this.scopeBox.getValue() != null) {
-      final BodyRegion region = this.regionBox.getValue() == null ? BodyRegion.FULL_BODY : this.regionBox.getValue();
-      final String scopeProblem = this.replaySupport().scopeProblem(this.scopeBox.getValue(), region, this.selected == WEAPON);
-      if(scopeProblem != null) {
-        return scopeProblem + ".";
-      }
-    }
-    final LiveGameClient c = this.liveClient;
-    if(c == null || this.liveStatus.state() != LiveGameClient.State.CONNECTED) {
-      return "connect to the game first.";
-    }
-    if(!c.supportsPreview()) {
-      return "this game does not offer the correction preview (start it with the live bridge of this version).";
-    }
-    final LiveSnapshot.Instance sel = this.liveSelected(snapshot);
-    if(sel == null) {
-      return "there is no supported character in the game right now.";
-    }
-    if(this.rig.imported) {
-      final String problem = ReplaySupport.liveImportedProblem(this.rig, this.clip, sel);
-      if(problem != null) {
-        return problem;
-      }
-    } else if(!sel.character().equalsIgnoreCase(this.rig.character)) {
-      return "the game character (" + sel.character() + ") is not the character open here (" + this.rig.character + ").";
-    }
-    if(!sel.nativeFingerprint().isEmpty() && !this.rig.nativeModelFingerprint.isEmpty()
-      && !sel.nativeFingerprint().equals(this.rig.nativeModelFingerprint)) {
-      return "The game is using a different native model than the loaded rig.";
-    }
-    if(this.unsavedFrameEdits) {
-      return this.authoringBlocked();
-    }
-    if(this.retainedDraft != null) {
-      return "Return to your retained draft or discard it before previewing.";
-    }
-    if(this.correctionLayer.keyframes.isEmpty()) {
-      return "there are no corrective keys yet: save at least one key (or import a pose) first.";
-    }
-    return null;
-  }
-
-  /** Sends the current corrective keys to the character chosen in the game, temporarily. Nothing is written to the game's files; Restore, Disconnect or closing Studio removes it. */
   public void livePreviewInGame() {
-    final String why = this.livePreviewBlocked(this.liveSnap);
-    if(why != null) {
-      this.say("Preview in Game: " + why);
-      this.livePreviewEvent = new LiveGameClient.PreviewEvent("blocked", 0, "", "blocked", "Cannot preview: " + why);
-      this.refreshLive();
-      return;
-    }
-    if(this.unsavedFrameEdits && !this.commitDraftForPreview()) {
-      return;
-    }
-    final LiveSnapshot snapshot = this.liveSnap;
-    final LiveSnapshot.Instance sel = this.liveSelected(snapshot);
-    final com.google.gson.JsonObject payload;
-    try {
-      payload = StudioProjectIO.buildCorrectionPackage(this.rig, this.clip, this.correctionLayer, this.weapon, this.scopeBox.getValue());
-    } catch(final RuntimeException e) {
-      this.say("Preview in Game: the correction could not be built: " + e.getMessage());
-      return;
-    }
-    payload.remove("rig_dir");           // a path on this computer: the game has no use for it and never opens a path it is sent
-    payload.remove("native_anim_file");
-    final long revision = this.liveClient.nextRevision();
-    this.livePreviewEvent = null;
-    if(!this.liveClient.submitPreview(snapshot, sel, revision, this.clip.keyframeFingerprint, payload)) {
-      this.say("Preview in Game: the connection is busy, try again in a moment.");
-      return;
-    }
-    this.livePreviewSentRevision = revision;
-    this.livePreviewInstance = sel.id();
-    this.livePreviewTargetGeneration = sel.targetGeneration();
-    this.liveRestoreRequestedNanos = 0;
-    this.say("Preview sent to " + sel.character() + ".");
-    this.refreshLive();
+    this.liveGame.livePreviewInGame();
   }
 
-  private boolean commitDraftForPreview() {
-    final LiveSnapshot.Instance before = this.liveSelected(this.liveSnap);
-    final ButtonType commit = new ButtonType("Commit and Preview", javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
-    final Alert dialog = mkAlert(Alert.AlertType.CONFIRMATION,
-      "Apply this adjustment to the current animation key and preview it in the game?", commit, ButtonType.CANCEL);
-    dialog.setTitle("Commit and Preview");
-    final var window = this.documentWindow();
-    if(window != null) {
-      dialog.initOwner(window);
-    }
-    if(dialog.showAndWait().orElse(ButtonType.CANCEL) != commit) {
-      return false;
-    }
-    final LiveSnapshot.Instance after = this.liveSelected(this.liveSnap);
-    if(after == null || before == null || !before.id().equals(after.id()) || before.targetGeneration() != after.targetGeneration()
-      || this.livePreviewBlocked(this.liveSnap) != null || !this.unsavedFrameEdits) {
-      this.say("The live target or draft changed. Review the adjustment before previewing.");
-      return false;
-    }
-    this.insertOrUpdateCorrectiveKey();
-    return !this.unsavedFrameEdits && !this.correctionLayer.keyframes.isEmpty();
-  }
-
-  /** Removes this Studio's preview: the game shows its production animation again. */
   public void liveRestoreProduction() {
-    if(!this.requestLiveRestore()) {
-      this.say("Restore Game Baseline: not connected, or nothing to restore.");
-    }
+    this.liveGame.liveRestoreProduction();
   }
 
-  private boolean requestLiveRestore() {
-    final LiveGameClient c = this.liveClient;
-    final LiveSnapshot snapshot = this.liveSnap;
-    final LiveSnapshot.Instance sel = this.liveSelected(snapshot);
-    final String instanceId = !this.livePreviewInstance.isEmpty() ? this.livePreviewInstance
-      : (sel != null && isLivePreviewActive(sel) ? sel.id() : "");
-    final long targetGen = !this.livePreviewInstance.isEmpty() ? this.livePreviewTargetGeneration
-      : (sel != null ? sel.targetGeneration() : 0);
-    if(c == null || !c.controlling() || instanceId.isEmpty()
-      || !c.restorePreview(snapshot, instanceId, targetGen)) {
-      return false;
-    }
-    this.livePreviewInstance = instanceId;
-    this.livePreviewTargetGeneration = targetGen;
-    this.livePreviewSentRevision = 0;
-    this.liveRestoreRequestedNanos = System.nanoTime();
-    this.say("Restore requested. The game will resume its active baseline.");
-    return true;
-  }
-
-  private static boolean isLivePreviewActive(final LiveSnapshot.Instance sel) {
-    if(sel == null) {
-      return false;
-    }
-    final String state = sel.previewState();
-    return "applying".equals(state) || "armed".equals(state) || "submitted".equals(state);
-  }
-
-  private void restoreBeforeLiveChange() {
-    if(!this.livePreviewInstance.isEmpty() && this.hasLiveConnection()) {
-      // Closing the lease reliably clears its overlay even when a restore request is queued or refused.
-      this.liveDisconnect();
-      this.liveConnect();
-    }
-  }
-
-  /** Asks the game for the pose it is drawing for the chosen character. Adds nothing to the animation. */
   public void liveCaptureNow() {
-    final LiveGameClient c = this.liveClient;
-    final LiveSnapshot snapshot = this.liveSnap;
-    final LiveSnapshot.Instance sel = this.liveSelected(snapshot);
-    if(c == null || sel == null || this.liveStatus.state() != LiveGameClient.State.CONNECTED) {
-      this.say("Capture Current Pose: connect to the game and choose a character first.");
-      return;
-    }
-    this.liveCapture = null;
-    this.liveCaptureMessage = "Asking the game for the pose it is drawing...";
-    if(!c.requestCapture(snapshot, sel)) {
-      this.liveCaptureMessage = "The connection is busy, try again in a moment.";
-    }
-    this.refreshLive();
+    this.liveGame.liveCaptureNow();
   }
 
-  /** Why the captured pose cannot be imported as a corrective key now, or null. */
   String liveImportBlocked() {
-    final com.google.gson.JsonObject c = this.liveCapture;
-    if(c == null) {
-      return "capture a pose first.";
-    }
-    if(this.clip == null) {
-      return "load an animation first (a captured pose imports as a corrective key at the playhead).";
-    }
-    if(this.rig.imported) {
-      return "imported characters cannot import live-game captures.";
-    }
-    final String authoring = this.authoringBlocked();
-    if(authoring != null) {
-      return authoring;
-    }
-    if(!c.has("source_sha256") || !this.rig.sourceSha.equals(c.get("source_sha256").getAsString())) {
-      return "the pose was captured from a different HD body than the one open here.";
-    }
-    final String clipFp = c.has("clip") && c.get("clip").isJsonObject() && c.getAsJsonObject("clip").has("fingerprint") ? c.getAsJsonObject("clip").get("fingerprint").getAsString() : "";
-    if(this.clip.keyframeFingerprint.isEmpty() || !this.clip.keyframeFingerprint.equals(clipFp)) {
-      return "the game was playing a different animation from the one loaded here when it was captured.";
-    }
-    final StudioCorrectionLayer.Scope scope = this.scopeBox.getValue();
-    if(scope == StudioCorrectionLayer.Scope.WEAPON_ONLY || scope == StudioCorrectionLayer.Scope.BODY_AND_WEAPON
-      || (scope == StudioCorrectionLayer.Scope.SELECTED_JOINTS && this.selected == WEAPON)
-      || (scope == StudioCorrectionLayer.Scope.SELECTED_REGION && (this.regionBox.getValue() == BodyRegion.WEAPON_POS || this.regionBox.getValue() == BodyRegion.WEAPON_ROT))) {
-      return "a live capture carries the body only, not the weapon: choose a body scope.";
-    }
-    return null;
+    return this.liveGame.liveImportBlocked();
   }
 
-  /** The captured pose as a Studio pose document (body joints and character position only). */
-  private String capturedPoseText(final com.google.gson.JsonObject capture) {
-    final com.google.gson.JsonObject pose = capture.getAsJsonObject("pose");
-    final com.google.gson.JsonObject o = new com.google.gson.JsonObject();
-    o.addProperty("version", StudioPose.VERSION);
-    o.addProperty("format", "hd-pose-studio");
-    o.addProperty("character", this.rig.character);
-    o.addProperty("source_sha256", this.rig.sourceSha);
-    o.add("joints", pose.getAsJsonObject("joints"));
-    o.add("root_offset_m", pose.getAsJsonArray("root_offset_m"));
-    o.addProperty("ground", true);
-    return o.toString();
-  }
-
-  /**
-   * The explicit import: adds the captured pose as ONE corrective key at the playhead (what the scope covers only; the rest stays the baseline), refusing to replace a key unless {@code replace}. The Import button
-   * asks the user first; capturing alone never touches the animation.
-   */
   StudioKeyOps.Result importCapturedPose(final boolean replace) {
-    final String why = this.liveImportBlocked();
-    if(why != null) {
-      this.say("Import Captured Pose refused: " + why);
-      return new StudioKeyOps.Result(false, "Import refused: " + why, java.util.List.of(), 0, 0, 0);
-    }
-    return this.importPoseText(this.capturedPoseText(this.liveCapture), "the live capture", replace);
+    return this.liveGame.importCapturedPose(replace);
   }
 
-  private void liveImportCaptured() {
-    final String why = this.liveImportBlocked();
-    if(why != null) {
-      this.say("Import Captured Pose: " + why);
-      return;
-    }
-    final boolean exists = this.correctionLayer.findAt(this.playheadKeyPos, StudioKeyOps.COLLISION) != null;
-    final com.google.gson.JsonObject c = this.liveCapture;
-    final String kind = "preview_corrected".equals(c.has("kind") ? c.get("kind").getAsString() : "") ? "with a preview applied (not the production pose)" : "production only";
-    final Alert a = mkAlert(Alert.AlertType.CONFIRMATION, String.format("Add the captured pose (%s) as a corrective key at the playhead, key %.1f? Scope: %s.%s", kind, this.playheadKeyPos, this.scopeBox.getValue().label,
-      exists ? " A key already exists there: it will be replaced (Undo restores it)." : " Undo removes it."), ButtonType.OK, ButtonType.CANCEL);
-    a.setHeaderText("Import the captured pose?");
-    if(a.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
-      this.say("Import Captured Pose cancelled: nothing was changed.");
-      return;
-    }
-    this.importCapturedPose(exists);
-  }
-
-  /** The plain-words preview status for the selected character: what was sent, what the game acknowledged, what it applies. */
   String livePreviewStatusText(final LiveSnapshot.Instance sel) {
-    final LiveGameClient.PreviewEvent ev = this.livePreviewEvent;
-    final long sent = this.livePreviewSentRevision;
-    final String state = sel == null ? "none" : sel.previewState();
-    if(ev != null && "lease_lost".equals(ev.kind())) {
-      return ev.message();
-    }
-    if(ev != null && "uncertain".equals(ev.kind())) {
-      return ev.message();
-    }
-    if(sel != null && sent > 0 && sel.previewRejected() == sent && sel.id().equals(this.livePreviewInstance)
-      && sel.targetGeneration() == this.livePreviewTargetGeneration && this.liveClient != null && sel.previewRequestOwner().equals(this.liveClient.controllerOwner())) {
-      return "The game dropped preview revision " + sent + " before applying it (" + sel.previewRejectionCode() + ").";
-    }
-    if(ev != null && ("rejected".equals(ev.kind()) || "restore_rejected".equals(ev.kind()) || "control_denied".equals(ev.kind()) || "blocked".equals(ev.kind()))) {
-      final String kept = sel != null && ("applying".equals(state) || "armed".equals(state)) ? " The game still reports preview revision " + sel.previewApplied() + "." : "";
-      return ("blocked".equals(ev.kind()) ? ev.message() : "The game refused the preview: " + ev.message()) + kept;
-    }
-    return switch(state) {
-      case "applying" -> "Showing in the game (revision " + sel.previewApplied() + ", " + sel.previewFrames() + " frames so far).";
-      case "armed" -> "Sent and acknowledged (revision " + sel.previewApplied() + "). The game is waiting for its matching animation.";
-      case "submitted" -> "Sent to the game (revision " + sel.previewSubmitted() + "), waiting for it to apply.";
-      case "restoring" -> "Restoring the game baseline…";
-      case "unsupported" -> sel == null ? "" : "This game does not offer the correction preview.";
-      default -> sent > 0 && ev != null && "submitted".equals(ev.kind()) && ev.revision() == sent ? "Accepted by the game (revision " + sent + "); waiting for its next frame to apply it."
-        : sent > 0 ? "Sent (revision " + sent + "); waiting for the game's answer."
-        : ev != null && "restoring".equals(ev.kind()) ? "Game baseline restored." : "Not previewing. The game is using its active baseline.";
-    };
+    return this.liveGame.livePreviewStatusText(sel);
   }
 
-  /** The plain-words capture status. */
   String liveCaptureStatusText() {
-    final com.google.gson.JsonObject c = this.liveCapture;
-    if(c == null) {
-      return this.liveCaptureMessage;
-    }
-    final String kind = "preview_corrected".equals(c.has("kind") ? c.get("kind").getAsString() : "") ? "with a temporary preview" : "without a temporary preview";
-    final float key = c.has("timing") && c.get("timing").isJsonObject() && c.getAsJsonObject("timing").has("key_pos") ? c.getAsJsonObject("timing").get("key_pos").getAsFloat() : -1f;
-    final String why = this.liveImportBlocked();
-    return String.format("Captured %s at game key %.1f, %s. %s", c.has("character") ? c.get("character").getAsString() : "?", key, kind, why == null ? "It can be imported as a corrective key at the playhead." : "Cannot import: " + why);
+    return this.liveGame.liveCaptureStatusText();
   }
 
-  /** Screenshot hook (selftest only): shows a labelled fixture snapshot of the loaded clip as if a game were connected. It is NOT a real game and nothing connects. */
   public void selftestLive() {
-    final String fp = this.clip != null ? this.clip.keyframeFingerprint : "";
-    final int keys = this.clip != null ? this.clip.keyframeCount() : 44;
-    final LiveSnapshot.Instance i = new LiveSnapshot.Instance("battle-p0-c5", this.rig.character.isEmpty() ? "Albert" : Character.toUpperCase(this.rig.character.charAt(0)) + this.rig.character.substring(1), 5, 0, 3, "fixture-native-fp", 21, fp, keys, keys * 2, 13, 0, 2, 12.5f, 4242, 16, 17,
-      true, true, true, false, "unavailable", "unavailable");
-    this.liveStatus = new LiveGameClient.Status(LiveGameClient.State.CONNECTED, "Connected (screenshot fixture: no game is running).", "", false, "fixture-session", "fixture-engine", 1, java.util.List.of("snapshot", "ping", "domain.battle"));
-    this.liveSnap = new LiveSnapshot("fixture-session", 1, "fixture-engine", "ok", "battle", "ok", "", "battle stage 0, encounter 0", java.util.List.of(i), System.nanoTime());
-    this.selectInspectorTab(InspectorTab.LIVE_GAME);
-    this.refreshLive();
+    this.liveGame.selftestLive();
   }
 
   javafx.scene.control.TextField liveSessionFieldForTest() {
-    return this.liveSessionField;
+    return this.liveGame.liveSessionFieldForTest();
   }
 
   Button liveConnectButtonForTest() {
-    return this.btnLiveConnect;
+    return this.liveGame.liveConnectButtonForTest();
   }
 
   Path liveSessionFileForTest() {
-    return this.liveSessionFile;
+    return this.liveGame.liveSessionFileForTest();
   }
 
   void setSessionForTest(final Path p) {
-    this.setLiveSessionFile(p);
+    this.liveGame.setSessionForTest(p);
   }
 
   float playheadKeyPosForTest() {
@@ -4010,266 +3334,89 @@ public final class PoseStudioView {
   }
 
   String liveDiagnosticsForTest() {
-    return this.liveDiag.getText();
+    return this.liveGame.liveDiagnosticsForTest();
   }
 
   int liveInstanceCountForTest() {
-    return this.liveInstanceBox.getItems().size();
+    return this.liveGame.liveInstanceCountForTest();
   }
 
   void selectLiveInstanceForTest(final String id) {
-    this.liveSelectedId = id;
-    this.refreshLive();
+    this.liveGame.selectLiveInstanceForTest(id);
   }
 
   LiveGameClient liveClientForTest() {
-    return this.liveClient;
+    return this.liveGame.liveClientForTest();
   }
 
   void setLiveClientFactoryForTest(final java.util.function.BiFunction<Path, LiveGameClient.Listener, LiveGameClient> f) {
-    this.liveClientFactory = f;
+    this.liveGame.setLiveClientFactoryForTest(f);
   }
 
   void setLiveRegistryDirForTest(final Path dir) {
-    this.liveRegistryDir = dir;
+    this.liveGame.setLiveRegistryDirForTest(dir);
   }
 
   void setLiveAutoClientFactoryForTest(final java.util.function.BiFunction<LiveGameClient.SessionResolver, LiveGameClient.Listener, LiveGameClient> f) {
-    this.liveAutoClientFactory = f;
+    this.liveGame.setLiveAutoClientFactoryForTest(f);
   }
 
   java.util.List<String> liveGameChoicesForTest() {
-    return new java.util.ArrayList<>(this.liveGameBox.getItems());
+    return this.liveGame.liveGameChoicesForTest();
   }
 
   boolean liveGameChoiceVisibleForTest() {
-    return this.liveGameBox.isVisible();
+    return this.liveGame.liveGameChoiceVisibleForTest();
   }
 
   void chooseLiveGameForTest(final int index) {
-    this.liveChosenGame = this.liveDiscovery.live().get(index).file();
+    this.liveGame.chooseLiveGameForTest(index);
   }
 
   String livePreviewStatusForTest() {
-    return this.livePreviewStatus.getText();
+    return this.liveGame.livePreviewStatusForTest();
   }
 
   String liveCaptureStatusForTest() {
-    return this.liveCaptureStatus.getText();
+    return this.liveGame.liveCaptureStatusForTest();
   }
 
   boolean liveButtonDisabledForTest(final String which) {
-    return switch(which) {
-      case "preview" -> this.btnLivePreview.isDisabled();
-      case "restore" -> this.btnLiveRestore.isDisabled();
-      case "capture" -> this.btnLiveCapture.isDisabled();
-      case "import" -> this.btnLiveImport.isDisabled();
-      default -> throw new IllegalArgumentException(which);
-    };
+    return this.liveGame.liveButtonDisabledForTest(which);
   }
 
   boolean liveNodeVisibleForTest(final String id) {
-    final javafx.scene.Node n = this.modeNodes.get(id);
-    return n != null && n.isVisible();
+    return this.liveGame.liveNodeVisibleForTest(id);
   }
 
   void setLiveCaptureForTest(final com.google.gson.JsonObject c) {
-    this.liveCapture = c;
-    this.refreshLive();
+    this.liveGame.setLiveCaptureForTest(c);
   }
 
-  /** Pins the selected character's currently playing animation so rapid clip transitions do not lose it. Never changes the open editor project. */
   public boolean livePinCurrent() {
-    final LiveSnapshot.Instance sel = this.liveSelected(this.liveSnap);
-    if(sel == null || sel.clipFingerprint().isEmpty()) {
-      this.say("Pin Current Animation: no active battle animation to pin.");
-      return false;
-    }
-    this.liveLatched = sel;
-    final String name = !sel.animName().isEmpty() ? sel.animName() : sel.character() + " clip";
-    this.say("Pinned live animation: " + name + ".");
-    this.refreshLive();
-    return true;
+    return this.liveGame.livePinCurrent();
   }
 
   LiveSnapshot.Instance liveLatchedForTest() {
-    return this.liveLatched;
+    return this.liveGame.liveLatchedForTest();
   }
 
-  private static String liveRecentKey(final LiveSnapshot.Instance i) {
-    return i.clipFingerprint() + "|" + i.animKind() + "|" + i.animAdditionId() + "|" + i.animNativeSlot();
-  }
-
-  private static String liveRecentLabel(final LiveSnapshot.Instance i) {
-    final String base = !i.animName().isEmpty()
-      ? i.animName()
-      : (i.character() + " clip " + i.clipFingerprint().substring(0, Math.min(8, i.clipFingerprint().length())));
-    return base + " (" + i.keyCount() + " keys)";
-  }
-
-  private void recordLiveRecent(final LiveSnapshot.Instance sel) {
-    if(sel == null || sel.character().isEmpty() || sel.clipFingerprint().isEmpty()) {
-      return;
-    }
-    final String charKey = sel.character().toLowerCase(java.util.Locale.ROOT);
-    final java.util.List<LiveSnapshot.Instance> list = this.liveRecentByChar.computeIfAbsent(charKey, k -> new java.util.ArrayList<>());
-    final String key = liveRecentKey(sel);
-    for(int idx = 0; idx < list.size(); idx++) {
-      if(liveRecentKey(list.get(idx)).equals(key)) {
-        list.remove(idx);
-        break;
-      }
-    }
-    list.add(0, sel);
-    while(list.size() > LIVE_RECENT_MAX) {
-      list.remove(list.size() - 1);
-    }
-  }
-
-  private void refreshLiveRecentBox(final LiveSnapshot.Instance sel) {
-    final boolean prev = this.suppress;
-    this.suppress = true;
-    try {
-      final String charKey = sel != null ? sel.character().toLowerCase(java.util.Locale.ROOT)
-        : (this.liveLatched != null ? this.liveLatched.character().toLowerCase(java.util.Locale.ROOT) : "");
-      final java.util.List<LiveSnapshot.Instance> list = this.liveRecentByChar.getOrDefault(charKey, java.util.List.of());
-      final LiveSnapshot.Instance current = this.liveRecentBox.getValue();
-      if(!this.liveRecentBox.getItems().stream().map(PoseStudioView::liveRecentKey).toList()
-        .equals(list.stream().map(PoseStudioView::liveRecentKey).toList())) {
-        this.liveRecentBox.getItems().setAll(list);
-        this.liveRecentBox.setValue(current == null ? null : list.stream()
-          .filter(entry -> liveRecentKey(entry).equals(liveRecentKey(current))).findFirst().orElse(null));
-      }
-      this.btnLivePinRecent.setDisable(list.isEmpty());
-    } finally {
-      this.suppress = prev;
-    }
-  }
-
-  private void refreshLivePhases(final LiveSnapshot.Instance current) {
-    final LiveSnapshot.Instance recent = this.liveRecentBox.getValue();
-    final LiveSnapshot.Instance anchor = recent == null ? current : recent;
-    if(anchor == null || !"addition".equals(anchor.animKind())) {
-      if(anchor == null || recent != null || this.livePhaseTarget == null || !anchor.id().equals(this.livePhaseTarget.id())) {
-        this.livePhaseTarget = null;
-        this.livePhaseFamily = "";
-        this.livePhaseBox.getItems().clear();
-      }
-    } else {
-      final String family = anchor.id() + "/" + anchor.animDrgnGroup() + "/" + anchor.animAdditionId();
-      if(!family.equals(this.livePhaseFamily)) {
-        this.livePhaseTarget = anchor;
-        this.livePhaseFamily = family;
-        this.livePhaseBox.getItems().setAll(BattleTimelineResolver.preparedPhases(BattleAssetCatalog.findWorkspaceRoot(this.rig.rigDir), anchor));
-        this.livePhaseBox.setValue(null);
-      }
-    }
-    final boolean hasPhases = !this.livePhaseBox.getItems().isEmpty();
-    this.livePhaseBox.setVisible(hasPhases);
-    this.livePhaseBox.setManaged(hasPhases);
-    if(this.livePhaseSubBox != null) {
-      this.livePhaseSubBox.setVisible(hasPhases);
-      this.livePhaseSubBox.setManaged(hasPhases);
-    }
-  }
-
-  private boolean livePhaseObserved(final BattleTimelineResolver.PreparedPhase phase) {
-    final LiveSnapshot.Instance anchor = this.livePhaseTarget;
-    if(anchor == null) {
-      return false;
-    }
-    return this.liveRecentForTest(anchor.character()).stream().anyMatch(entry -> entry.animDrgnGroup() == anchor.animDrgnGroup()
-      && entry.animAdditionId().equals(anchor.animAdditionId()) && entry.animNativeSlot() == phase.slot()
-      && entry.clipFingerprint().equals(phase.fingerprint()));
-  }
-
-  private boolean liveOpenSelection() {
-    final var phase = this.livePhaseBox.getValue();
-    if(phase != null && this.livePhaseTarget != null) {
-      return this.openObservedTimeline(this.livePhaseTarget, phase);
-    }
-    final var recent = this.liveRecentBox.getValue();
-    return recent == null ? this.liveOpenFullTimeline() : this.openObservedTimeline(recent, null);
-  }
-
-  /** Pins the selected entry from the bounded recent-animation history without touching the open editor project. */
   public boolean livePinRecent() {
-    final int idx = this.liveRecentBox.getSelectionModel().getSelectedIndex();
-    return this.livePinRecentAt(idx);
+    return this.liveGame.livePinRecent();
   }
 
   boolean livePinRecentAt(final int idx) {
-    final LiveSnapshot.Instance sel = this.liveSelected(this.liveSnap);
-    final String charKey = sel != null ? sel.character().toLowerCase(java.util.Locale.ROOT)
-      : (this.liveLatched != null ? this.liveLatched.character().toLowerCase(java.util.Locale.ROOT) : "");
-    final java.util.List<LiveSnapshot.Instance> list = this.liveRecentByChar.getOrDefault(charKey, java.util.List.of());
-    if(idx < 0 || idx >= list.size()) {
-      this.say("Pin Recent: choose a recently observed animation first.");
-      return false;
-    }
-    final LiveSnapshot.Instance chosen = list.get(idx);
-    this.liveLatched = chosen;
-    this.say("Pinned recent animation: " + liveRecentLabel(chosen) + ".");
-    this.refreshLive();
-    return true;
+    return this.liveGame.livePinRecentAt(idx);
   }
 
   java.util.List<LiveSnapshot.Instance> liveRecentForTest(final String character) {
-    if(character == null) {
-      return java.util.List.of();
-    }
-    return java.util.List.copyOf(this.liveRecentByChar.getOrDefault(character.toLowerCase(java.util.Locale.ROOT), java.util.List.of()));
+    return this.liveGame.liveRecentForTest(character);
   }
 
   static Path configuredCorrectionsDir() {
-    try {
-      final Path preference = correctionFolderPreference();
-      if(Files.isRegularFile(preference)) {
-        final Path chosen = Path.of(Files.readString(preference).strip());
-        if(Files.isDirectory(chosen)) {
-          return chosen;
-        }
-      }
-    } catch(final IOException | RuntimeException ignored) {
-      // Fall back to the launcher setting when the saved preference is unavailable.
-    }
-    final String dir = System.getProperty("posestudio.correctionsDir");
-    if(dir != null && !dir.isBlank()) {
-      return Path.of(dir).toAbsolutePath().normalize();
-    }
-    // Nothing chosen: the matching companion's corrections folder, when it already exists.
-    final Path state = StudioCompanion.detectState();
-    return state != null && Files.isDirectory(state.resolve("corrections")) ? state.resolve("corrections") : null;
+    return StudioLiveGamePanel.configuredCorrectionsDir();
   }
 
-  private static Path correctionFolderPreference() {
-    return ExperienceMode.prefsPath().toAbsolutePath().resolveSibling("game-corrections-folder.txt");
-  }
-
-  private void chooseGameCorrectionsFolder() {
-    final javafx.stage.DirectoryChooser chooser = new javafx.stage.DirectoryChooser();
-    chooser.setTitle("Choose the game's state/corrections folder");
-    final Path initial = configuredCorrectionsDir();
-    if(initial != null && Files.isDirectory(initial)) {
-      chooser.setInitialDirectory(initial.toFile());
-    }
-    final java.io.File chosen = chooser.showDialog(this.documentWindow());
-    if(chosen == null) {
-      return;
-    }
-    try {
-      final Path folder = chosen.toPath().toRealPath();
-      AuthoringFile.requireUserDestination(folder.resolve("correction.animcorr.json"));
-      final Path preference = correctionFolderPreference();
-      Files.createDirectories(preference.getParent());
-      Files.writeString(preference, folder.toString());
-      this.say("Game corrections folder set to " + folder + ".");
-    } catch(final IOException failure) {
-      this.say("Could not set the game corrections folder. " + failure.getMessage());
-    }
-  }
-
-  /** Imports a verified persistent correction into the current open timeline, distinguishing engine-active vs unapplied local files. */
   void applyInstalledCorrection(final Path corrFile, final String displayName, final BattleTimelineResolver.CorrectionState corrState) {
     if(corrFile == null || this.clip == null) {
       return;
@@ -4298,223 +3445,56 @@ public final class PoseStudioView {
     }
   }
 
-  /**
-   * Opens the complete prepared editable timeline (and matching character/weapon plus any verified persistent correction)
-   * for the pinned live animation (or the currently observed animation if none is pinned). Preserves unsaved edits via the
-   * existing project guard and refuses ambiguous or mismatched timelines.
-   */
   public boolean liveOpenFullTimeline() {
-    final LiveSnapshot.Instance target = this.liveLatched != null ? this.liveLatched : this.liveSelected(this.liveSnap);
-    return this.openObservedTimeline(target, null);
+    return this.liveGame.liveOpenFullTimeline();
   }
 
-  private boolean openObservedTimeline(final LiveSnapshot.Instance target, final BattleTimelineResolver.PreparedPhase phase) {
-    if(target == null) {
-      this.say("Connect to the game and select an active character first.");
-      return false;
-    }
-    final Path wsRoot = BattleAssetCatalog.findWorkspaceRoot(this.rig.rigDir);
-    final LiveSnapshot.Instance current = this.liveSelected(this.liveSnap);
-    final boolean sameTarget = current != null && current.id().equals(target.id()) && current.targetGeneration() == target.targetGeneration();
-    final boolean liveIdentity = sameTarget && (phase == null
-      ? liveRecentKey(current).equals(liveRecentKey(target))
-      : current.animDrgnGroup() == target.animDrgnGroup() && current.animNativeSlot() == phase.slot() && current.clipFingerprint().equals(phase.fingerprint()));
-    final boolean recentEngineActive = !liveIdentity && sameTarget && phase == null && target.activeCorrectionLoaded();
-    final BattleTimelineResolver.Resolution res = liveIdentity
-      ? BattleTimelineResolver.resolve(wsRoot, current, configuredCorrectionsDir())
-      : BattleTimelineResolver.resolve(wsRoot, target.character(), target.animKind(), target.animAdditionId(), target.animAdditionName(),
-        target.animDrgnGroup(), phase == null ? target.animNativeSlot() : phase.slot(),
-        phase == null ? target.clipFingerprint() : phase.fingerprint(), target.nativeFingerprint(), configuredCorrectionsDir(),
-        recentEngineActive, recentEngineActive ? target.activeCorrectionSha256() : "");
-    if(res.status() != BattleTimelineResolver.Status.RESOLVED || res.clipFile() == null || res.character() == null) {
-      this.say(res.message());
-      return false;
-    }
-    try {
-      final Path rigDir = res.character().rigDir().toAbsolutePath().normalize();
-      final Path weaponDir = res.character().weaponDir();
-      final boolean sameRig = this.rig.rigDir.equals(rigDir);
-      final StudioRig selectedRig = sameRig ? this.rig : new StudioRig(rigDir, res.character().id());
-      final StudioWeapon selectedWeapon = weaponDir == null ? null : sameRig && this.weapon != null && this.weapon.dir.equals(weaponDir)
-        ? this.weapon : new StudioWeapon(weaponDir, rigDir, false);
-      final ProductionBaseline.Reference reference = ProductionBaseline.liveReference(res.clipFile(), selectedRig, selectedWeapon);
-      final String expected = phase == null ? target.clipFingerprint() : phase.fingerprint();
-      if(!expected.equals(reference.clip().keyframeFingerprint) || selectedRig.bindVersion != target.rigVersion()) {
-        throw new IOException("The prepared timeline or rig differs from the live target.");
-      }
-      final StudioCorrectionLayer layer = this.readLiveCorrection(res, liveIdentity ? current : target, selectedRig, selectedWeapon, reference.clip());
-      if(!this.allowDocumentReplacement("open " + res.displayName())) {
-        return false;
-      }
-      this.restoreBeforeLiveChange();
-      this.installDocument(new StudioDocumentAssets.Context(selectedRig, selectedWeapon), view -> {
-        view.installClipFile(reference.file(), reference.clip());
-        if(layer != null) {
-          view.correctionLayer.set(layer);
-          view.applyPlayheadPose();
-          view.refreshBlendControls();
-          view.updateTimelineUi();
-        }
-        view.setObserving(false);
-        view.setTimelineCollapsed(false, false);
-        view.say(res.displayName() + " · " + reference.label() + " · " + res.message()
-          + (layer != null ? " Loaded the active game correction."
-            : res.correctionState() == BattleTimelineResolver.CorrectionState.LOCAL_EXPORT_UNAPPLIED
-              ? " A local export is available through Import Game Correction." : ""));
-      });
-      this.liveLatched = target;
-      return true;
-    } catch(final Exception ex) {
-      this.say("Could not open the animation. " + ex.getMessage());
-      return false;
-    }
-  }
-
-  private StudioCorrectionLayer readLiveCorrection(final BattleTimelineResolver.Resolution result, final LiveSnapshot.Instance observed,
-                                                   final StudioRig selectedRig, final StudioWeapon selectedWeapon, final StudioClip selectedClip) throws IOException {
-    if(result.correctionFile() == null || result.correctionState() != BattleTimelineResolver.CorrectionState.ENGINE_ACTIVE) {
-      return null;
-    }
-    final byte[] bytes = AuthoringFile.read(result.correctionFile()).bytes();
-    if(bytes == null || !ProductionBaseline.sha256(bytes).equalsIgnoreCase(observed.activeCorrectionSha256())) {
-      throw new IOException("The active game correction changed on disk. Refresh the selection or restart the game.");
-    }
-    final var json = StudioProjectIO.decode(bytes);
-    final var context = new StudioDocumentAssets(selectedRig, selectedWeapon, false).context(json, json);
-    final StudioCorrectionLayer layer = StudioProjectIO.importCorrection(selectedRig, selectedClip, json, result.correctionFile());
-    final boolean usesWeapon = layer.keyframes.stream().anyMatch(key -> key.hasWeaponPos || key.hasWeaponRot);
-    if(context.rig() != selectedRig || usesWeapon && context.weapon() != selectedWeapon) {
-      throw new IOException("The correction requires a different rig or weapon.");
-    }
-    return layer;
-  }
-
-  /** Test seam: shows this status and snapshot as if the client had delivered them. */
   void injectLiveForTest(final LiveGameClient.Status status, final LiveSnapshot snap) {
-    this.liveStatus = status;
-    this.liveSnap = snap;
-    this.refreshLive();
+    this.liveGame.injectLiveForTest(status, snap);
   }
 
-  private String liveInstanceLabel(final LiveSnapshot.Instance i) {
-    return i.character() + (i.partyIndex() >= 0 ? " (party slot " + (i.partyIndex() + 1) + ")" : "") + " [" + i.id() + "]";
-  }
-
-  /** Respect the user's selection and prefer the loaded character for an automatic selection. */
-  private LiveSnapshot.Instance liveSelected(final LiveSnapshot s) {
-    if(s == null || s.instances().isEmpty()) {
-      return null;
-    }
-    final LiveSnapshot.Instance chosen = this.liveSelectedId == null ? null : s.find(this.liveSelectedId);
-    if(chosen != null) {
-      return chosen;
-    }
-    if(ReplaySupport.supportsImportedBattle(this.rig)) {
-      return s.instances().stream().filter(i -> ReplaySupport.liveImportedProblem(this.rig, null, i) == null).findFirst().orElse(s.instances().getFirst());
-    }
-    return s.instances().stream().filter(i -> this.rig.character.equalsIgnoreCase(i.character()) && this.rig.bindVersion == i.rigVersion()
-      && !this.rig.nativeModelFingerprint.isEmpty() && this.rig.nativeModelFingerprint.equals(i.nativeFingerprint())).findFirst().orElse(s.instances().getFirst());
-  }
-
-  /** Plain-English compatibility of the game's character and clip with what is loaded here. Never claims a match it did not check. */
   String liveCompatibilityText(final LiveSnapshot.Instance i) {
-    if(ReplaySupport.supportsImportedBattle(this.rig)) {
-      final String problem = ReplaySupport.liveImportedProblem(this.rig, this.clip, i);
-      return problem != null ? problem : this.clip == null ? "The imported battle package matches. Open a native animation to preview a correction."
-        : "The imported battle package and native animation match. Joint and root corrections can be previewed.";
-    }
-    final boolean sameChar = i.character().equalsIgnoreCase(this.rig.character);
-    final StringBuilder sb = new StringBuilder();
-    sb.append(sameChar ? "The game character matches the character open here." : "The game character (" + i.character() + ") is not the character open here (" + this.rig.character + ").");
-    if(this.clip == null) {
-      sb.append(" No animation is loaded here to compare.");
-    } else if(!this.clip.keyframeFingerprint.isEmpty() && this.clip.keyframeFingerprint.equals(i.clipFingerprint())) {
-      sb.append(" The game is playing the animation loaded here (").append(this.friendlyClipName()).append(").");
-    } else if(this.clip.keyframeFingerprint.isEmpty()) {
-      sb.append(" The loaded animation has no fingerprint, so it cannot be compared with the game's.");
-    } else {
-      sb.append(" The game is playing a different animation from the one loaded here.");
-    }
-    if(i.capJoints() && !i.capWeapon()) {
-      sb.append(" The game can replay joint corrections for this character (not weapon corrections).");
-    } else if(i.capJoints()) {
-      sb.append(" The game can replay joint, weapon and character-position corrections for this character.");
-    }
-    return sb.toString();
+    return this.liveGame.liveCompatibilityText(i);
   }
 
-  /** The text shown for the selected instance, for tests and for the three views. */
   String liveInfoText() {
-    final StringBuilder sb = new StringBuilder();
-    sb.append(this.liveCharacter.getText()).append('\n').append(this.liveAnimation.getText()).append('\n').append(this.liveKey.getText()).append('\n').append(this.liveCompat.getText());
-    return sb.toString();
+    return this.liveGame.liveInfoText();
   }
 
   String liveStatusText() {
-    return this.liveStatusLabel.getText() + " | " + this.liveMessage.getText();
+    return this.liveGame.liveStatusText();
   }
 
-  // ---- Phase 11C: follow the game's playhead, pause, resume and step the game ----------------------------------------------------------------------------
-
-  /** Why the playhead cannot follow the selected game character now (character, rig or animation differ), or null when it can. Identity checks only; nothing is loaded or replaced. */
   String liveFollowIncompatibility(final LiveSnapshot.Instance sel) {
-    if(sel == null) {
-      return "there is no supported character in the game right now";
-    }
-    if(this.clip == null) {
-      return "no animation is loaded here";
-    }
-    if(!sel.character().equalsIgnoreCase(this.rig.character)) {
-      return "the game character (" + sel.character() + ") is not the character open here (" + this.rig.character + ")";
-    }
-    if(sel.rigVersion() != this.rig.bindVersion || (sel.rigVersion() != 3 && sel.rigVersion() != 2)) {
-      return "the game character uses a different rig version";
-    }
-    if(this.clip.keyframeFingerprint.isEmpty() || !this.clip.keyframeFingerprint.equals(sel.clipFingerprint())) {
-      return "the game is playing a different animation from the one loaded here";
-    }
-    return null;
+    return this.liveGame.liveFollowIncompatibility(sel);
   }
 
-  /** Stops following; nothing in the animation, the keys or the game changes. */
   public void liveStopFollowing() {
-    this.liveFollowBox.setSelected(false);
-    this.liveFollowSuspended = "";
-    this.refreshLive();
+    this.liveGame.liveStopFollowing();
   }
 
-  /** Test and follow seam: turns following on or off exactly like the checkbox. */
   void setLiveFollowForTest(final boolean on) {
-    this.liveFollowBox.setSelected(on);
-    this.liveFollowSuspended = "";
-    this.refreshLive();
+    this.liveGame.setLiveFollowForTest(on);
   }
 
   String liveFollowStatusForTest() {
-    return this.liveFollowStatus.getText();
+    return this.liveGame.liveFollowStatusForTest();
   }
 
   String liveGameStatusForTest() {
-    return this.liveGameStatus.getText();
+    return this.liveGame.liveGameStatusForTest();
   }
 
   String liveSyncInfoForTest() {
-    return this.liveSyncInfo.getText();
+    return this.liveGame.liveSyncInfoForTest();
   }
 
   boolean liveGameButtonDisabledForTest(final String which) {
-    return switch(which) {
-      case "pause" -> this.btnLivePause.isDisabled();
-      case "resume" -> this.btnLiveResume.isDisabled();
-      case "stepKey" -> this.btnLiveStepKey.isDisabled();
-      case "stepTick" -> this.btnLiveStepTick.isDisabled();
-      case "stopFollow" -> this.btnLiveStopFollow.isDisabled();
-      default -> throw new IllegalArgumentException(which);
-    };
+    return this.liveGame.liveGameButtonDisabledForTest(which);
   }
 
   long liveFollowMovesForTest() {
-    return this.liveFollowMoves;
+    return this.liveGame.liveFollowMovesForTest();
   }
 
   boolean unsavedFrameEditsForTest() {
@@ -4529,296 +3509,20 @@ public final class PoseStudioView {
     this.autoKeyBox.setSelected(on);
   }
 
-  /** Moves the playhead to the game's rendered key. Read-only for the work: it goes through the same sampling path as scrubbing, which suppresses Auto Key, and creates no key, undo step, autosave or selection change. */
-  private void followPlayhead(final float keyPos) {
-    final int last = this.clip.keyframeCount() - 1;
-    this.playing = false;
-    this.parkFrameDraft();
-    this.playheadKeyPos = Math.max(0f, Math.min(last, keyPos));
-    this.applyPlayheadPose();
-    this.liveFollowMoves++;
-    this.liveFollowLastKey = this.playheadKeyPos;
-  }
-
   public void liveGamePause() {
-    if(this.liveClient == null || !this.liveClient.pauseGame(this.liveSnap)) {
-      this.say("Pause game: not connected, or the connection is busy.");
-      return;
-    }
-    this.say("Pause game: asked the game to pause its battle (the screen keeps drawing).");
+    this.liveGame.liveGamePause();
   }
 
   public void liveGameResume() {
-    if(this.liveClient == null || !this.liveClient.resumeGame(this.liveSnap)) {
-      this.say("Resume game: not connected, or the connection is busy.");
-      return;
-    }
-    this.say("Resume game: asked the game to continue.");
+    this.liveGame.liveGameResume();
   }
 
-  /** {@code key}: advance one animation key (the selected character's frames per key, in engine ticks); otherwise one engine tick. They are different units and are never mixed up. */
   public void liveGameStep(final boolean key) {
-    final LiveSnapshot.Instance sel = this.liveSelected(this.liveSnap);
-    final int ticks = key && sel != null ? Math.max(1, sel.framesPerKey()) : 1;
-    if(this.liveClient == null || !this.liveClient.stepGame(this.liveSnap, ticks)) {
-      this.say("Step: not connected, or the connection is busy.");
-      return;
-    }
-    this.say("Step: asked the game to run " + ticks + " engine tick(s)" + (key ? " (one animation key)" : "") + " and pause again.");
-  }
-
-  private void refreshLiveFollowPart(final LiveGameClient.Status st, final LiveSnapshot snap, final LiveSnapshot.Instance sel) {
-    final boolean connected = st.state() == LiveGameClient.State.CONNECTED && this.liveClient != null;
-    final LiveSnapshot.Game g = snap != null ? snap.game() : LiveSnapshot.Game.UNKNOWN;
-    final boolean bridgePause = g.known() && "bridge".equals(g.pausedBy());
-    final boolean gamePause = g.known() && "game".equals(g.pausedBy());
-    final boolean mine = connected && this.liveClient.controlling() && g.owner().equals(this.liveClient.controllerOwner());
-    String why = null;
-    if(!connected) {
-      why = "Connect to the game first.";
-    } else if(!this.liveClient.supportsPause()) {
-      why = "This game does not offer pausing (start it with the live bridge of this version).";
-    } else if(sel == null) {
-      why = "There is no supported character in the game right now.";
-    } else if(gamePause) {
-      why = "The game is paused by something else (a scene change or another tool); Studio does not take that over.";
-    }
-    final String noPause = why;
-    final String needPause = why != null ? why : !bridgePause || !mine ? "Pause the game with this Studio first." : null;
-    final boolean paused = bridgePause;
-    this.btnLivePause.setDisable(noPause != null || paused);
-    this.btnLiveResume.setDisable(!mine);
-    this.btnLiveStepKey.setDisable(needPause != null);
-    this.btnLiveStepTick.setDisable(needPause != null);
-    this.btnLivePause.setTooltip(tip(noPause != null ? "Cannot pause: " + noPause : paused ? "The game is already paused." : "Pause the battle in the game (its scripts, damage, enemies and animations stop; the screen keeps drawing). Studio releases the pause by itself if it disconnects."));
-    this.btnLiveResume.setTooltip(tip(mine && gamePause ? "Release Studio's pause. The game's pause remains." : mine ? "Let the game continue." : "This Studio holds no pause."));
-    this.btnLiveStepKey.setTooltip(tip(needPause != null ? "Cannot step: " + needPause : "Advance the paused game by one animation key: " + (sel == null ? "?" : Math.max(1, sel.framesPerKey())) + " engine ticks of the chosen character. The game pauses again."));
-    this.btnLiveStepTick.setTooltip(tip(needPause != null ? "Cannot step: " + needPause : "Advance the paused game by one engine tick (one script frame): half an animation key at the usual speed. The game pauses again."));
-
-    final String incompat = this.liveFollowIncompatibility(sel);
-    final boolean following = this.liveFollowBox.isSelected();
-    this.btnLiveStopFollow.setDisable(!following);
-    String status;
-    if(!connected) {
-      status = following ? "Following is on: it starts when you are connected." : "";
-    } else if(!following) {
-      status = "Not following the game: the playhead is yours.";
-    } else if(incompat != null) {
-      status = "Following is suspended: " + incompat + ". It resumes by itself when the game plays the animation loaded here again.";
-    } else {
-      final long age = snap == null ? Long.MAX_VALUE : (System.nanoTime() - snap.receivedNanos()) / 1_000_000L;
-      if(age > 2000) {
-        status = "Following is waiting: the game's data is out of date.";
-      } else if(this.unsavedFrameEdits) {
-        status = "Following is paused: you have unsaved pose changes on this frame. Save them (Insert Key) or discard them (Reset Pose), then following continues. Nothing was discarded.";
-      } else {
-        if(Math.abs(sel.keyPos() - this.playheadKeyPos) > 1e-4f) {
-          this.followPlayhead(sel.keyPos());
-        }
-        status = String.format("Following the game at key %.2f of %d.", sel.keyPos(), sel.keyCount() - 1);
-      }
-    }
-    this.liveFollowSuspended = following && incompat != null ? incompat : "";
-    this.liveFollowStatus.setText(status);
-
-    String gs;
-    final LiveGameClient.GameEvent ev = this.liveGameEvent;
-    if(!connected) {
-      gs = "";
-    } else if(!g.known()) {
-      gs = "The game did not report whether it is paused.";
-    } else if(bridgePause) {
-      gs = (mine ? "Game paused by this Studio" : "Game paused by another Studio (" + g.owner() + ")") + (sel == null ? "" : String.format(" at key %.2f", sel.keyPos()))
-        + ". Step forward (1 key) = " + (sel == null ? "?" : Math.max(1, sel.framesPerKey())) + " engine ticks; Step 1 tick = one script frame. " + g.ticksStepped() + " tick(s) stepped so far.";
-    } else if(gamePause) {
-      gs = "The game is paused by something else (a scene change or another tool). Studio does not change that.";
-    } else {
-      gs = "Game running.";
-    }
-    if(connected && ev != null && "rejected".equals(ev.kind())) {
-      gs += " The game refused the last request: " + ev.message();
-    } else if(connected && ev != null && "uncertain".equals(ev.kind())) {
-      gs += " " + ev.message();
-    }
-    this.liveGameStatus.setText(gs);
-
-    if(this.mode != ExperienceMode.BEGINNER) {
-      this.liveSyncInfo.setText(sel == null ? "" : String.format("Synchronization: game key %.2f (counter %d, sub-frame %d of %d), Studio playhead %.2f; %s.", sel.keyPos(), sel.counter(), sel.subFrame(), sel.framesPerKey(), this.playheadKeyPos,
-        !following ? "not following" : incompat != null ? "suspended (" + incompat + ")" : "following"));
-    }
-  }
-
-  /** The Phase 11B part of the panel: which game (only when several run), preview and capture buttons and their status lines. */
-  private void refreshLivePreviewPart(final LiveGameClient.Status st, final LiveSnapshot.Instance sel) {
-    final java.util.List<SessionDiscovery.Candidate> games = this.liveDiscovery.live();
-    final boolean ambiguous = this.liveSessionFile == null && games.size() > 1 && st.state() != LiveGameClient.State.CONNECTED;
-    final boolean prev = this.suppress;
-    this.suppress = true;
-    try {
-      this.liveGameBox.getItems().clear();
-      if(ambiguous) {
-        for(final SessionDiscovery.Candidate c : games) {
-          this.liveGameBox.getItems().add(c.label());
-        }
-        for(final SessionDiscovery.Candidate c : games) {
-          if(c.file().equals(this.liveChosenGame)) {
-            this.liveGameBox.setValue(c.label());
-          }
-        }
-      }
-    } finally {
-      this.suppress = prev;
-    }
-    this.liveGameBox.setVisible(ambiguous);
-    this.liveGameBox.setManaged(ambiguous);
-    final boolean connected = st.state() == LiveGameClient.State.CONNECTED && this.liveClient != null;
-    final boolean canPreview = connected && !this.observing && this.liveClient.supportsPreview();
-    this.btnLivePreview.setText(this.unsavedFrameEdits ? "Commit and Preview" : "Preview in Game");
-    this.btnLivePreview.setDisable(!canPreview || sel == null);
-    final boolean hasActivePreview = !this.livePreviewInstance.isEmpty() || isLivePreviewActive(sel);
-    this.btnLiveRestore.setDisable(!canPreview || !this.liveClient.controlling() || !hasActivePreview);
-    this.btnLiveCapture.setDisable(!canPreview || sel == null);
-    this.btnLiveImport.setDisable(this.liveCapture == null);
-    this.livePreviewStatus.setText(connected ? this.livePreviewStatusText(sel) : "");
-    this.liveCaptureStatus.setText(connected ? this.liveCaptureStatusText() : "");
+    this.liveGame.liveGameStep(key);
   }
 
   void refreshLive() {
-    final LiveGameClient.Status st = this.liveStatus;
-    final LiveSnapshot snap = this.liveSnap;
-    final boolean adv = this.mode == ExperienceMode.ADVANCED;
-    final String word = switch(st.state()) {
-      case CONNECTED -> "Connected";
-      case CONNECTING -> "Waiting for the game";
-      case ERROR -> "Cannot connect";
-      case DISCONNECTED -> "Not connected";
-    };
-    this.liveStatusLabel.setText(word);
-    this.liveStatusLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: " + switch(st.state()) {
-      case CONNECTED -> "#1b7a36";
-      case ERROR -> "#c45d00";
-      case CONNECTING -> "#8a6d00";
-      case DISCONNECTED -> "#555e6b";
-    } + ";");
-    final boolean running = this.liveClient != null && this.liveClient.isRunning();
-    this.btnLiveConnect.setDisable(running || st.state() == LiveGameClient.State.CONNECTED);
-    this.btnLiveDisconnect.setDisable(st.state() == LiveGameClient.State.DISCONNECTED && !running);
-    String msg = st.message();
-    final long ageMs = snap == null ? 0 : (System.nanoTime() - snap.receivedNanos()) / 1_000_000L;
-    final boolean stale = snap != null && st.state() == LiveGameClient.State.CONNECTED && ageMs > 2000;
-    if(stale) {
-      msg += " No update for " + (ageMs / 1000) + " s: the information below may be out of date.";
-    }
-    this.liveMessage.setText(msg);
-
-    final LiveSnapshot.Instance sel = st.state() == LiveGameClient.State.CONNECTED ? this.liveSelected(snap) : null;
-    if(snap != null && !this.livePreviewInstance.isEmpty()) {
-      final LiveSnapshot.Instance previewTarget = snap.find(this.livePreviewInstance);
-      final boolean targetGone = previewTarget == null || previewTarget.targetGeneration() != this.livePreviewTargetGeneration;
-      final boolean restored = this.liveRestoreRequestedNanos != 0 && snap.receivedNanos() > this.liveRestoreRequestedNanos
-        && this.livePreviewEvent != null && "restoring".equals(this.livePreviewEvent.kind())
-        && previewTarget != null && "none".equals(previewTarget.previewState());
-      if(targetGone || restored) {
-        this.livePreviewInstance = "";
-        this.livePreviewTargetGeneration = 0;
-        this.liveRestoreRequestedNanos = 0;
-      }
-    }
-    if(snap != null && !this.liveHistorySession.equals(snap.sessionId())) {
-      this.liveHistorySession = snap.sessionId();
-      this.liveRecentByChar.clear();
-      this.liveLatched = null;
-      this.livePhaseFamily = "";
-    }
-    this.btnLiveObserve.setVisible(!this.observing);
-    this.btnLiveObserve.setManaged(!this.observing);
-    this.btnLiveResumeEditing.setVisible(this.observing);
-    this.btnLiveResumeEditing.setManaged(this.observing);
-    this.liveObservation.status().setVisible(this.observing);
-    this.liveObservation.status().setManaged(this.observing);
-    if(this.observing) {
-      if(stale) {
-        this.liveObservation.clear("Waiting for an updated game observation.");
-      } else {
-        this.liveObservation.observe(sel == null ? null : BattleAssetCatalog.findWorkspaceRoot(this.rig.rigDir), sel);
-      }
-    }
-    this.refreshLivePreviewPart(st, sel);
-    this.refreshLiveFollowPart(st, snap, this.observing ? null : sel);
-    final boolean prev = this.suppress;
-    this.suppress = true;
-    try {
-      final var actors = snap == null || st.state() != LiveGameClient.State.CONNECTED ? java.util.List.<String>of()
-        : snap.instances().stream().map(this::liveInstanceLabel).toList();
-      if(!this.liveInstanceBox.getItems().equals(actors)) {
-        this.liveInstanceBox.getItems().setAll(actors);
-      }
-      this.liveInstanceBox.setValue(sel == null ? null : this.liveInstanceLabel(sel));
-    } finally {
-      this.suppress = prev;
-    }
-    if(sel == null) {
-      this.liveCharacter.setText(st.state() == LiveGameClient.State.CONNECTED
-        ? (snap != null && snap.nativeActors().version() == 1
-          ? "No HD battle character is being observed. Open Live Actors to inspect native models."
-          : snap != null && !snap.domainReason().isEmpty() ? "No supported character to show. " + snap.domainReason() : "No supported character to show.")
-        : (st.state() == LiveGameClient.State.DISCONNECTED ? "Start a development game with the live bridge enabled, then press Connect." : ""));
-      if(this.liveSelectedId != null && snap != null && st.state() == LiveGameClient.State.CONNECTED && snap.find(this.liveSelectedId) == null) {
-        this.liveCharacter.setText("The character you were looking at is no longer in the game. " + this.liveCharacter.getText());
-      }
-      this.liveAnimation.setText("Currently playing in game · Unavailable");
-      this.btnLivePin.setDisable(true);
-      this.liveKey.setText("");
-      this.liveCompat.setText("");
-      this.liveTiming.setText("");
-    } else {
-      this.recordLiveRecent(sel);
-      this.liveCharacter.setText(this.liveSelectedId != null && snap.find(this.liveSelectedId) == null ? sel.character() + " (the character you chose is no longer in the game)" : sel.character());
-      final boolean same = this.clip != null && !this.clip.keyframeFingerprint.isEmpty() && this.clip.keyframeFingerprint.equals(sel.clipFingerprint());
-      final String liveName = !sel.animName().isEmpty() ? sel.animName() : (same ? this.friendlyClipName() : "Animation name unavailable");
-      this.liveAnimation.setText("Currently playing in game · " + liveName);
-      this.btnLivePin.setDisable(sel.clipFingerprint().isEmpty());
-      final int shown = (int)Math.floor(sel.keyPos());
-      this.liveKey.setText("Key " + shown + " of " + (sel.keyCount() - 1));
-      this.liveCompat.setText(this.liveCompatibilityText(sel));
-      this.liveTiming.setText(String.format("Rendered key position %.2f (counter %d, sub-frame %d of %d per key). Last draw %d ms ago. Engine animation index %s.", sel.keyPos(), sel.counter(), sel.subFrame(), sel.framesPerKey(), sel.ageMs(),
-        sel.engineAnimIndex() < 0 ? "not reported" : Integer.toString(sel.engineAnimIndex())));
-    }
-    this.refreshLiveRecentBox(sel);
-    this.refreshLivePhases(sel);
-    this.liveLatchedLabel.setText("Animation being edited · " + (this.clip == null ? "None" : this.rig.character + " · " + this.friendlyClipName()));
-    this.btnLiveEditCurrent.setDisable(stale || sel == null || sel.clipFingerprint().isEmpty());
-    this.btnLiveOpenTimeline.setDisable(this.liveLatched == null && this.liveRecentBox.getValue() == null
-      && (sel == null || sel.clipFingerprint().isEmpty()));
-    if(adv) {
-      final StringBuilder d = new StringBuilder();
-      d.append("state=").append(st.state()).append(" code=").append(st.code().isEmpty() ? "-" : st.code()).append(" protocol=").append(st.protocol()).append('\n');
-      d.append("session=").append(st.sessionId().isEmpty() ? "-" : st.sessionId()).append(" engine=").append(st.engineId().isEmpty() ? "-" : st.engineId()).append('\n');
-      d.append("capabilities=").append(st.capabilities()).append('\n');
-      if(this.liveClient != null) {
-        d.append("requests=").append(this.liveClient.requests.get()).append(" errors=").append(this.liveClient.errors.get()).append(" reconnects=").append(this.liveClient.reconnects.get()).append(" rtt=").append(this.liveClient.lastRttMillis()).append(" ms\n");
-      }
-      if(snap != null) {
-        d.append("snapshot seq=").append(snap.seq()).append(" domain=").append(snap.domainStatus()).append(':').append(snap.domain().isEmpty() ? "-" : snap.domain()).append(" scene=").append(snap.sceneText()).append('\n');
-      }
-      if(sel != null) {
-        d.append("instance=").append(sel.id()).append(" rig v").append(sel.rigVersion()).append(" parts=").append(sel.nativeParts()).append('\n');
-        d.append("native model fp=").append(sel.nativeFingerprint()).append('\n');
-        d.append("clip fp=").append(sel.clipFingerprint()).append(" keys=").append(sel.keyCount()).append(" frames=").append(sel.totalFrames()).append('\n');
-        d.append("draw serial=").append(sel.drawSerial()).append(" animation name=").append(sel.animationNameStatus()).append(" playback=").append(sel.playbackStatus()).append('\n');
-        d.append("preview state=").append(sel.previewState()).append(" submitted rev=").append(sel.previewSubmitted()).append(" applied rev=").append(sel.previewApplied()).append(" owner=").append(sel.previewOwner().isEmpty() ? "-" : sel.previewOwner()).append(" frames=").append(sel.previewFrames()).append(" armed clip=").append(sel.previewClip().isEmpty() ? "-" : sel.previewClip()).append('\n');
-        d.append("this Studio controls=").append(this.liveClient != null && this.liveClient.controlling()).append(" sent rev=").append(this.livePreviewSentRevision).append(" lease and limits come from the game's hello");
-        if(snap != null) {
-          final LiveSnapshot.Game gm = snap.game();
-          d.append("\n").append("game pause: known=").append(gm.known()).append(" paused=").append(gm.paused()).append(" by=").append(gm.pausedBy()).append(" owner=").append(gm.owner().isEmpty() ? "-" : gm.owner()).append(" ticks stepped=").append(gm.ticksStepped()).append(" pending=").append(gm.stepsPending());
-        }
-        if(sel != null) {
-          d.append("\n").append(String.format("rendered key=%.4f counter=%d sub=%d per key=%d; studio playhead=%.4f", sel.keyPos(), sel.counter(), sel.subFrame(), sel.framesPerKey(), this.playheadKeyPos));
-        }
-        d.append("\n").append("follow: on=").append(this.liveFollowBox.isSelected()).append(" moves=").append(this.liveFollowMoves).append(" last followed key=").append(String.format("%.4f", this.liveFollowLastKey)).append(" suspended=").append(this.liveFollowSuspended.isEmpty() ? "no" : this.liveFollowSuspended);
-      }
-      this.liveDiag.setText(d.toString());
-    }
+    this.liveGame.refreshLive();
   }
 
   // ================= Phase 10: environmental contact constraints (editor only; reuses StudioIK; nothing here is exported or replayed) =================
@@ -4841,23 +3545,13 @@ public final class PoseStudioView {
     return this.contacts.planeSet ? this.contacts.planeHeightM : this.restMinY;
   }
 
-  private static String limbName(final StudioIK.Limb l) {
+  static String limbName(final StudioIK.Limb l) {
     return switch(l) {
       case RIGHT_ARM -> "Right hand";
       case LEFT_ARM -> "Left hand";
       case RIGHT_LEG -> "Right foot";
       case LEFT_LEG -> "Left foot";
     };
-  }
-
-  /** The limb the contact buttons act on: the one chosen in "Which hand or foot?" (same side, matching leg or arm). */
-  private StudioIK.Limb contactLimbFor(final boolean foot) {
-    StudioIK.Limb l = this.ikLimbBox.getValue() != null ? this.ikLimbBox.getValue() : StudioIK.Limb.LEFT_LEG;
-    if(l.isLeg != foot) {
-      final boolean left = l == StudioIK.Limb.LEFT_ARM || l == StudioIK.Limb.LEFT_LEG;
-      l = foot ? (left ? StudioIK.Limb.LEFT_LEG : StudioIK.Limb.RIGHT_LEG) : (left ? StudioIK.Limb.LEFT_ARM : StudioIK.Limb.RIGHT_ARM);
-    }
-    return l;
   }
 
   /** Why a contact cannot be planted or locked now, or null. Never silently disables another constraint. */
@@ -5161,222 +3855,28 @@ public final class PoseStudioView {
     return sb.append('.').toString();
   }
 
-  /** "Apply Contacts to Keyframes" dialog: choose selected keys or the playback range, see the counts first, then confirm. */
-  private void applyContactsDialog() {
-    final String why = this.contactApplyBlocked();
-    if(why != null) {
-      this.say("Apply contacts: " + why);
-      this.notice("Apply contacts: " + why);
-      return;
-    }
-    final java.util.List<Float> selection = this.operandKeys();
-    final int rs = this.rangeStartSpin.getValue() == null ? 0 : this.rangeStartSpin.getValue();
-    final int re = this.rangeEndSpin.getValue() == null ? 0 : this.rangeEndSpin.getValue();
-    final String selLabel = "Only my selected keys (" + selection.size() + "); no keys are added";
-    final String rangeLabel = "Every key in the playback range " + rs + " to " + re + "; adds new keys where there is none";
-    final ComboBox<String> choice = new ComboBox<>();
-    choice.getItems().setAll(selLabel, rangeLabel);
-    choice.setValue(selection.isEmpty() ? rangeLabel : selLabel);
-    final Label summary = new Label();
-    summary.setWrapText(true);
-    summary.setPrefWidth(420);
-    final Runnable refresh = () -> {
-      final boolean range = choice.getValue().equals(rangeLabel);
-      final StudioContactApply.Plan p = this.previewContactApply(range ? StudioContactApply.rangePositions(rs, re) : selection, range);
-      summary.setText("Before you confirm: " + p.changedExisting().size() + " existing key(s) will change and " + p.newKeys().size() + " new key(s) will be created"
-        + (p.alreadyHeld() > 0 ? "; " + p.alreadyHeld() + " already hold the contact" : "")
-        + (p.skippedNoKey() > 0 ? "; " + p.skippedNoKey() + " selected position(s) have no key" : "")
-        + (p.unreachable() > 0 ? "; " + p.unreachable() + " key(s) cannot reach the contact and stay as they are (" + p.firstUnreachableReason() + ")" : "")
-        + ". Only the joints of the held limbs are written; the character's position, the weapon and every other joint are untouched. Undo restores everything.");
-    };
-    choice.valueProperty().addListener((o, a, b) -> refresh.run());
-    refresh.run();
-    final VBox content = new VBox(8, new Label("Apply the planted contacts to:"), choice, summary);
-    final Alert a = mkAlert(Alert.AlertType.CONFIRMATION, "", ButtonType.OK, ButtonType.CANCEL);
-    a.setHeaderText("Apply Contacts to Keyframes");
-    a.getDialogPane().setContent(content);
-    if(a.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
-      return;
-    }
-    final boolean range = choice.getValue().equals(rangeLabel);
-    this.applyContactsToKeys(range ? StudioContactApply.rangePositions(rs, re) : selection, range);
+  StudioIK contactSolver() {
+    return this.ik;
   }
 
-  // ---- contact interface (progressive disclosure: Beginner buttons and plain status; Intermediate plane, range and angle; Advanced coordinates and numbers)
-
-  @SuppressWarnings("unchecked")
-  private VBox buildContactSection() {
-    final String foot = "Plant Foot", hand = "Anchor Hand";
-    this.contactTitle.setStyle("-fx-font-weight: bold;");
-    this.contactIntro.setText("Keep a foot or hand where it is while you move the body. 1) Choose the foot or hand above. 2) Press Plant Foot or Anchor Hand while it is where it should stay. 3) Move the character or rotate the body: the planted foot stays and the knee bends. A warning says when it cannot reach; the leg is never stretched.");
-    this.btnPlantFoot.setText(foot);
-    this.btnAnchorHand.setText(hand);
-    this.btnPlantFoot.setTooltip(tip("Holds the chosen foot at the place it is now. Move the pelvis or body and the foot stays put. Editor only: the game is not told about it. (Technical name: contact constraint on the leg's IK chain.)"));
-    this.btnReleaseFoot.setTooltip(tip("Stops holding the foot. It stays where it is now."));
-    this.btnAnchorHand.setTooltip(tip("Holds the chosen hand where it is now while you move the body. Not available for a hand that a two-hand weapon grip is holding."));
-    this.btnReleaseHand.setTooltip(tip("Stops holding the hand. It stays where it is now."));
-    this.btnPlantFoot.setOnAction(e -> this.plantContact(this.contactLimbFor(true)));
-    this.btnReleaseFoot.setOnAction(e -> this.releaseContact(this.contactLimbFor(true)));
-    this.btnAnchorHand.setOnAction(e -> this.plantContact(this.contactLimbFor(false)));
-    this.btnReleaseHand.setOnAction(e -> this.releaseContact(this.contactLimbFor(false)));
-    this.contactStatus.setWrapText(true);
-
-    this.planeSpin.setEditable(true);
-    this.planeSpin.setPrefWidth(80);
-    this.planeSpin.setTooltip(tip("Height of the flat reference plane in the scene (cm). It is only a guide for placing contacts; nothing detects terrain. Default: the character's rest floor."));
-    this.planeSpin.valueProperty().addListener((o, a, b) -> {
-      if(!this.suppress && b != null && Math.abs(b / 100.0 - this.contactPlaneHeight()) > 1e-4) {
-        this.setContactPlaneHeight(b.floatValue() / 100f);
-      }
-    });
-    this.showPlaneBox.setTooltip(tip("Draw the reference plane in the 3D view."));
-    this.showPlaneBox.setOnAction(e -> this.setContactPlaneVisible(this.showPlaneBox.isSelected()));
-    this.btnSnapPlane.setTooltip(tip("Put the chosen contact's held spot on the reference plane (its left/right and forward/back position stay). The limb follows if it can reach."));
-    this.btnSnapPlane.setOnAction(e -> this.snapContactToPlane(this.ikLimbBox.getValue()));
-    this.btnRecapture.setTooltip(tip("Hold the chosen contact at the place it is now (use after moving the foot or hand by hand)."));
-    this.btnRecapture.setOnAction(e -> this.recaptureContact(this.ikLimbBox.getValue()));
-    this.btnResetContact.setTooltip(tip("Forget the chosen contact completely (spot, angle lock and contact point)."));
-    this.btnResetContact.setOnAction(e -> this.resetContact(this.ikLimbBox.getValue()));
-    this.contactOrientBox.setTooltip(tip("Keep the foot's or hand's own angle fixed in the scene while the limb moves (uses the hands-and-feet tool's orientation support). It is reported when the ankle or wrist limit prevents it."));
-    this.contactOrientBox.setOnAction(e -> {
-      if(!this.suppress) {
-        this.setContactOrientationLock(this.ikLimbBox.getValue(), this.contactOrientBox.isSelected());
-      }
-    });
-    this.btnApplyContacts.setTooltip(tip("Write the held contacts into your animation as ordinary corrections, on the keys you selected or across the playback range. You see how many keys change first. Only the joints of the held limbs are written."));
-    this.btnApplyContacts.setOnAction(e -> this.applyContactsDialog());
-
-    final String[] axes = {"X", "Y", "Z"};
-    final FlowPane targetRow = new FlowPane(4, 4);
-    for(int k = 0; k < 3; k++) {
-      final int axis = k;
-      final Spinner<Double> sp = new Spinner<>(new SpinnerValueFactory.DoubleSpinnerValueFactory(-250, 250, 0, 0.5));
-      sp.setEditable(true);
-      sp.setPrefWidth(76);
-      sp.valueProperty().addListener((o, a, b) -> {
-        final StudioIK.Limb l = this.ikLimbBox.getValue();
-        if(this.suppress || b == null || l == null || !this.contacts.of(l).captured) {
-          return;
-        }
-        final Vector3f t = new Vector3f(this.contacts.of(l).targetWorld);
-        final float m = b.floatValue() / 100f;
-        if(Math.abs((axis == 0 ? t.x : axis == 1 ? t.y : t.z) - m) < 1e-5f) {
-          return;
-        }
-        if(axis == 0) t.x = m;
-        else if(axis == 1) t.y = m;
-        else t.z = m;
-        this.setContactTarget(l, t);
-      });
-      this.contactTargetSpin[k] = sp;
-      targetRow.getChildren().addAll(new Label(axes[k] + ":"), sp);
-    }
-    this.contactSoleSpin.setEditable(true);
-    this.contactSoleSpin.setPrefWidth(76);
-    this.contactSoleSpin.setTooltip(tip("How far below the foot joint the held point is (cm). Measured from the rig's foot weights when possible; type a value to place it by hand."));
-    this.contactSoleSpin.valueProperty().addListener((o, a, b) -> {
-      final StudioIK.Limb l = this.ikLimbBox.getValue();
-      if(!this.suppress && b != null && l != null && this.contacts.of(l).captured && Math.abs(b / 100.0 + this.contacts.of(l).offsetLocal.y) > 1e-4) {
-        this.setContactSoleDrop(l, b.floatValue());
-      }
-    });
-    this.contactDetail.setWrapText(true);
-
-    final FlowPane mainRow = new FlowPane(6, 4, this.btnPlantFoot, this.btnReleaseFoot, this.btnAnchorHand, this.btnReleaseHand);
-    final FlowPane planeRow = new FlowPane(6, 4, new Label("Reference height (cm):"), this.planeSpin, this.showPlaneBox, this.btnSnapPlane);
-    final FlowPane toolsRow = new FlowPane(6, 4, this.contactOrientBox, this.btnRecapture, this.btnResetContact, this.btnApplyContacts);
-    final FlowPane soleRow = new FlowPane(6, 4, new Label("Contact point below joint (cm):"), this.contactSoleSpin);
-    final VBox advBox = new VBox(4, new Label("Held spot in the scene (cm):"), targetRow, soleRow, this.contactDetail);
-    this.contactBox.setStyle("-fx-background-color: #f1f6ee; -fx-padding: 8; -fx-border-color: #bcd0b3; -fx-border-radius: 3;");
-    this.contactBox.getChildren().addAll(this.contactTitle, this.contactIntro, mainRow, this.contactStatus, planeRow, toolsRow, advBox);
-    this.tag(planeRow, ExperienceMode.INTERMEDIATE, "contact.plane");
-    this.tag(toolsRow, ExperienceMode.INTERMEDIATE, "contact.tools");
-    this.tag(advBox, ExperienceMode.ADVANCED, "contact.advanced");
-    this.rule("contact.box", this.contactBox, () -> this.mode == ExperienceMode.ADVANCED || (this.ik != null && (this.ik.chain(StudioIK.Limb.LEFT_LEG) != null || this.ik.chain(StudioIK.Limb.RIGHT_LEG) != null || this.ik.chain(StudioIK.Limb.LEFT_ARM) != null) && (this.clip == null || this.replaySupport().joints())));
-    this.modeNodes.put("contact.plant", this.btnPlantFoot);
-    this.modeNodes.put("contact.releaseFoot", this.btnReleaseFoot);
-    this.modeNodes.put("contact.anchor", this.btnAnchorHand);
-    this.modeNodes.put("contact.releaseHand", this.btnReleaseHand);
-    this.modeNodes.put("contact.status", this.contactStatus);
-    this.modeNodes.put("contact.apply", this.btnApplyContacts);
-    this.modeNodes.put("contact.intro", this.contactIntro);
-    this.ikLimbBox.valueProperty().addListener((o, a, b) -> this.refreshContactUi());
-    return this.contactBox;
+  ComboBox<StudioIK.Limb> contactLimbSelector() {
+    return this.ikLimbBox;
   }
 
-  /** Plain-English status of every contact (the same facts in every view; Advanced adds the measured error). */
+  int contactRangeStart() {
+    return this.rangeStartSpin.getValue() == null ? 0 : this.rangeStartSpin.getValue();
+  }
+
+  int contactRangeEnd() {
+    return this.rangeEndSpin.getValue() == null ? 0 : this.rangeEndSpin.getValue();
+  }
+
   String contactStatusText() {
-    final StringBuilder sb = new StringBuilder();
-    final boolean adv = this.mode == ExperienceMode.ADVANCED;
-    for(final StudioContacts.Contact c : this.contacts.all()) {
-      if(!c.captured) {
-        continue;
-      }
-      if(sb.length() > 0) {
-        sb.append('\n');
-      }
-      final String n = limbName(c.limb);
-      if(!c.locked) {
-        sb.append(n).append(": released (its spot is remembered).");
-      } else if(c.reachable) {
-        sb.append(n).append(" is ").append(c.limb.isLeg ? "planted" : "anchored").append(" and holding").append(adv ? String.format(" (error %.2f mm)", c.errorM * 1000f) : ".");
-        if(!c.orientationHeld()) {
-          sb.append(String.format(" Its angle could not be kept (off by %.0f degrees: the %s limit stops it).", c.orientErrorDeg, c.limb.isLeg ? "ankle" : "wrist"));
-        }
-      } else {
-        sb.append(n).append(" cannot reach its spot: it is ").append(String.format("%.1f cm", c.errorM * 100f)).append(" away (").append(c.reason).append("). The ").append(c.limb.isLeg ? "leg" : "arm").append(" was not stretched and the character was not moved; move the spot closer, lower the body, or release it.");
-      }
-    }
-    if(sb.length() == 0) {
-      return "Nothing is planted yet.";
-    }
-    return sb.toString();
+    return this.contactPanel.contactStatusText();
   }
 
   void refreshContactUi() {
-    final StudioIK.Limb l = this.ikLimbBox.getValue();
-    final boolean hasLegs = this.ik != null && (this.ik.chain(StudioIK.Limb.LEFT_LEG) != null || this.ik.chain(StudioIK.Limb.RIGHT_LEG) != null);
-    this.contactStatus.setText(this.contactStatusText());
-    boolean anyUnreachable = false;
-    for(final StudioContacts.Contact c : this.contacts.locked()) {
-      anyUnreachable |= !c.reachable;
-    }
-    this.contactStatus.setStyle(anyUnreachable ? "-fx-text-fill: #c45d00; -fx-font-weight: bold;" : "-fx-text-fill: #1b7a36;");
-    final StudioIK.Limb footLimb = l == null ? null : this.contactLimbFor(true);
-    final StudioIK.Limb handLimb = l == null ? null : this.contactLimbFor(false);
-    this.btnPlantFoot.setDisable(footLimb == null || this.ik.chain(footLimb) == null);
-    this.btnReleaseFoot.setDisable(footLimb == null || !this.contacts.of(footLimb).locked);
-    this.btnAnchorHand.setDisable(handLimb == null || this.ik.chain(handLimb) == null);
-    this.btnReleaseHand.setDisable(handLimb == null || !this.contacts.of(handLimb).locked);
-    showNode(this.btnPlantFoot, hasLegs);
-    showNode(this.btnReleaseFoot, hasLegs);
-    final boolean prev = this.suppress;
-    this.suppress = true;
-    try {
-      this.planeSpin.getValueFactory().setValue(Math.round(this.contactPlaneHeight() * 1000) / 10.0);
-      this.showPlaneBox.setSelected(this.contacts.showPlane);
-      if(l != null) {
-        final StudioContacts.Contact c = this.contacts.of(l);
-        this.contactOrientBox.setSelected(c.lockOrientation);
-        this.contactOrientBox.setDisable(!c.captured);
-        this.btnSnapPlane.setDisable(!c.captured);
-        this.btnRecapture.setDisable(this.ik.chain(l) == null);
-        this.btnResetContact.setDisable(!c.captured);
-        for(int k = 0; k < 3; k++) {
-          this.contactTargetSpin[k].getValueFactory().setValue(Math.round((k == 0 ? c.targetWorld.x : k == 1 ? c.targetWorld.y : c.targetWorld.z) * 1000) / 10.0);
-          this.contactTargetSpin[k].setDisable(!c.captured);
-        }
-        this.contactSoleSpin.getValueFactory().setValue(Math.round(-c.offsetLocal.y * 1000) / 10.0);
-        this.contactSoleSpin.setDisable(!c.captured || !l.isLeg);
-        this.contactDetail.setText(c.captured
-          ? String.format("%s: contact point from the %s; orientation %s%s; last error %.2f mm (%s).", limbName(l), c.offsetSource.label, c.lockOrientation ? "locked" : "free", c.lockOrientation ? String.format(" (off %.1f deg)", c.orientErrorDeg) : "", c.errorM * 1000f, c.locked ? (c.reachable ? "holding" : "unreachable") : "released")
-          : limbName(l) + ": no contact captured.");
-      }
-    } finally {
-      this.suppress = prev;
-    }
-    this.contactApplyDisabled.set(this.contactApplyBlocked() != null);
-    this.btnApplyContacts.setDisable(this.contactApplyBlocked() != null);
+    this.contactPanel.refreshContactUi();
   }
 
   private void updateContactOverlay(final float k) {
@@ -5773,7 +4273,7 @@ public final class PoseStudioView {
     switchBox.managedProperty().bind(this.btnModeFk.selectedProperty());
     switchBox.visibleProperty().bind(switchBox.managedProperty());
     this.ikPanel.getChildren().addFirst(switchBox);
-    final VBox ikTabBox = new VBox(8, this.ikIntroLabel, this.ikPanel, this.buildContactSection());
+    final VBox ikTabBox = new VBox(8, this.ikIntroLabel, this.ikPanel, this.contactPanel.buildContactSection());
     ikTabBox.setPadding(new Insets(8));
 
     final VBox weaponTabBox = new VBox(8);
@@ -5884,7 +4384,7 @@ public final class PoseStudioView {
       views
     );
 
-    final VBox battleTabBox = this.buildBattleTab();
+    final VBox battleTabBox = this.battlePanel.build();
 
     this.inspectorTabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
     this.inspectorTabs.setMinWidth(0);
@@ -5901,7 +4401,7 @@ public final class PoseStudioView {
     this.addInspectorTab(InspectorTab.WEAPON, "Weapon", weaponTabBox);
     this.addInspectorTab(InspectorTab.BATTLE, "Battle", battleTabBox);
     this.addInspectorTab(InspectorTab.DISPLAY, "Display", displayTabBox);
-    this.addInspectorTab(InspectorTab.LIVE_GAME, "Live Game", this.buildLiveTab());
+    this.addInspectorTab(InspectorTab.LIVE_GAME, "Live Game", this.liveGame.buildLiveTab());
     if(this.rig.imported) {
       this.importedPanel = new ImportedCharacterPanel(this, this.rig);
       this.addInspectorTab(InspectorTab.IMPORTED, "Imported Character", this.importedPanel.build());
@@ -6022,7 +4522,7 @@ public final class PoseStudioView {
     this.root.setTop(topBox);
     this.root.setCenter(this.windowLayout.content());
     this.root.setOnKeyPressed(e -> {
-      if(this.observing) {
+      if(this.liveGame.isObserving()) {
         if(e.getCode() == KeyCode.ESCAPE) {
           this.setObserving(false);
           e.consume();
@@ -6108,8 +4608,8 @@ public final class PoseStudioView {
       case RIGHT -> { this.setPlaying(false); this.stepFrame(1); return true; }
       case HOME -> { this.setPlaying(false); this.setPlayheadKeyPos(this.rangeStart()); return true; }
       case END -> { this.setPlaying(false); this.setPlayheadKeyPos(this.rangeEnd()); return true; }
-      case PLUS, ADD, EQUALS -> { this.zoomSlider.setValue(Math.min(this.zoomSlider.getMax(), this.zoomSlider.getValue() * 1.25)); return true; }
-      case MINUS, SUBTRACT -> { this.zoomSlider.setValue(Math.max(this.zoomSlider.getMin(), this.zoomSlider.getValue() * 0.8)); return true; }
+      case PLUS, ADD, EQUALS -> { this.timelineTrack.zoom().setValue(Math.min(this.timelineTrack.zoom().getMax(), this.timelineTrack.zoom().getValue() * 1.25)); return true; }
+      case MINUS, SUBTRACT -> { this.timelineTrack.zoom().setValue(Math.max(this.timelineTrack.zoom().getMin(), this.timelineTrack.zoom().getValue() * 0.8)); return true; }
       case DIGIT0, NUMPAD0, F -> { this.zoomToSelectionOrFit(); return true; }
       default -> { return false; }
     }
@@ -6175,18 +4675,16 @@ public final class PoseStudioView {
       if(b != null && this.rangeEndSpin.getValue() != null && b > this.rangeEndSpin.getValue()) {
         this.rangeEndSpin.getValueFactory().setValue(b);
       }
-      this.redrawTimeline();
+      this.timelineTrack.redraw();
     });
     this.rangeEndSpin.valueProperty().addListener((o, a, b) -> {
       if(b != null && this.rangeStartSpin.getValue() != null && b < this.rangeStartSpin.getValue()) {
         this.rangeStartSpin.getValueFactory().setValue(b);
       }
-      this.redrawTimeline();
+      this.timelineTrack.redraw();
     });
 
-    this.zoomSlider.setPrefWidth(80);
-    this.zoomSlider.setTooltip(tip("Timeline zoom"));
-    this.zoomSlider.valueProperty().addListener((o, a, b) -> this.updateTimelineTrackSize());
+    this.timelineTrack.configureZoom();
 
     this.timeLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #e6edf3;");
     this.provenanceLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #9aa5b4;");
@@ -6195,10 +4693,10 @@ public final class PoseStudioView {
     this.btnSaveAnim.setTooltip(tip("Save the project to the file it was loaded from or last saved to (Ctrl+S). Use Save As the first time."));
     this.btnSaveAnim.setOnAction(e -> this.saveProject());
     this.btnLoadProject.setTooltip(tip("Load Animation Project (*.animproj.json)"));
-    this.btnLoadProject.setOnAction(e -> this.chooseAndLoadProject());
+    this.btnLoadProject.setOnAction(e -> this.projectDialogs.chooseAndLoadProject());
     this.btnExportCorr.setText("Export Correction...");
     this.btnExportCorr.setTooltip(tip("Export the corrective keys as an Animation Correction (*.animcorr.json): choose the destination, existing files are never overwritten without confirmation"));
-    this.btnExportCorr.setOnAction(e -> this.exportCorrectionFile());
+    this.btnExportCorr.setOnAction(e -> this.projectDialogs.exportCorrectionFile());
     this.btnSaveAs.setTooltip(tip("Save the project to a new file and continue working in it (Ctrl+Shift+S)."));
     this.btnSaveAs.setOnAction(e -> this.saveProjectAs());
     this.btnResetNative.setText("Clear All Keys");
@@ -6220,7 +4718,7 @@ public final class PoseStudioView {
     final FlowPane moreRow = new FlowPane(6, 4,
       new Label("Speed:"), this.speedBox,
       new Label("Range:"), this.rangeStartSpin, new Label("-"), this.rangeEndSpin,
-      new Label("Zoom:"), this.zoomSlider, this.holdPoseBox,
+      new Label("Zoom:"), this.timelineTrack.zoom(), this.holdPoseBox,
       new Label("Weapon mode"), this.weaponModeBox, this.btnResetNative
     );
     moreRow.setAlignment(Pos.CENTER_LEFT);
@@ -6426,87 +4924,12 @@ public final class PoseStudioView {
     this.trackTree.setPrefHeight(96);
     this.trackTree.setShowRoot(false);
     this.trackTree.setStyle("-fx-control-inner-background: #181b20; -fx-text-fill: #d0d7de;");
-    this.trackTree.expandedItemCountProperty().addListener((o, a, b) -> this.redrawTimeline());
+    this.trackTree.expandedItemCountProperty().addListener((o, a, b) -> this.timelineTrack.redraw());
 
-    this.timelineTrackPane.setMinHeight(96);
-    this.timelineTrackPane.setPrefHeight(104);
-    this.timelineCanvas.heightProperty().bind(this.timelineTrackPane.heightProperty());
-    this.timelineScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-    this.timelineScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-    this.timelineScroll.setFitToHeight(true);
-    this.timelineScroll.setStyle("-fx-background: #181b20; -fx-background-color: #181b20; -fx-border-color: #2d333b;");
-    this.timelineScroll.viewportBoundsProperty().addListener((o, a, b) -> this.updateTimelineTrackSize());
-    this.timelineCanvas.widthProperty().addListener((o, a, b) -> this.redrawTimeline());
-    this.timelineCanvas.heightProperty().addListener((o, a, b) -> this.redrawTimeline());
-    this.timelineTrackPane.setOnMousePressed(e -> {
-      this.setPlaying(false);
-      final float clickedKey = this.xToKeyPos(e.getX());
-      if(e.getY() >= 26 && this.clip != null) {
-        final StudioCorrectionLayer.CorrectiveKeyframe hit = this.correctionLayer.findAt(clickedKey, this.keyHitRadius());
-        if(hit != null) {
-          // Phase 9: Ctrl toggles, Shift selects a range, a plain click selects this key only (and keeps a multi-selection when it starts a group drag)
-          final boolean modifier = e.isControlDown() || e.isShiftDown();
-          if(modifier || !this.selectedKeys.contains(hit.keyPos)) {
-            this.selectKey(hit.keyPos, e.isControlDown(), e.isShiftDown());
-          }
-          this.draggingKeyframe = modifier ? null : hit;
-          if(this.draggingKeyframe != null) {
-            this.dragStartPositions = new java.util.ArrayList<>(this.selectedKeys);
-            this.dragGrabKey = hit.keyPos;
-            this.dragUndoPushed = false;
-            this.dragSnapshot = this.editorSnapshot();
-          }
-          this.setPlayheadKeyPos(hit.keyPos);
-          return;
-        }
-      }
-      this.draggingKeyframe = null;
-      if(!e.isControlDown() && !e.isShiftDown() && !this.selectedKeys.isEmpty()) {
-        this.selectedKeys.clear();
-        this.selectionAnchor = null;
-      }
-      this.scrubTimeline(e.getX(), e.isShiftDown());
-    });
-    this.timelineTrackPane.setOnMouseDragged(e -> {
-      if(this.draggingKeyframe != null && this.clip != null) {
-        // group drag: the whole selection moves by the same offset (spacing preserved); a move that would collide or leave the clip is not applied (the keys stay at the last valid place)
-        final float target = Math.max(0f, Math.min(this.clip.keyframeCount() - 1, this.xToKeyPos(e.getX())));
-        final float snapped = e.isShiftDown() ? Math.round(target) : StudioKeyOps.snap(target);
-        final float delta = snapped - this.dragGrabKey;
-        final EditorSnapshot orig = this.dragSnapshot;
-        final StudioCorrectionLayer trial = orig.layer().copy();
-        final StudioKeyOps.Result r = StudioKeyOps.move(trial, this.dragStartPositions, delta, this.clip.keyframeCount());
-        if(r.ok()) {
-          if(!this.dragUndoPushed) {
-            this.undo.push(orig);
-            this.redo.clear();
-            this.dragUndoPushed = true;
-          }
-          final java.util.List<Float> moved = r.positions();
-          this.correctionLayer.set(trial);
-          this.selectedKeys.clear();
-          this.selectedKeys.addAll(moved);
-          this.selectionAnchor = this.selectedKeys.first();
-          this.setPlayheadKeyPos(this.dragGrabKey + StudioKeyOps.snap(delta));
-          this.autosave.playFromStart();
-        } else if(Math.abs(delta) > 1e-4f) {
-          this.say(r.message());
-        }
-      } else {
-        this.scrubTimeline(e.getX(), e.isShiftDown());
-      }
-    });
-    this.timelineTrackPane.setOnMouseReleased(e -> { this.draggingKeyframe = null; this.dragSnapshot = null; });
-    this.timelineTrackPane.setOnScroll(e -> {
-      if(e.isControlDown() && this.clip != null) {
-        final double z = this.zoomSlider.getValue() * (e.getDeltaY() > 0 ? 1.25 : 0.8);
-        this.zoomSlider.setValue(Math.max(this.zoomSlider.getMin(), Math.min(this.zoomSlider.getMax(), z)));
-        e.consume();
-      }
-    });
+    this.timelineTrack.install();
 
-    final HBox tracksArea = new HBox(4, this.trackTree, this.timelineScroll);
-    HBox.setHgrow(this.timelineScroll, Priority.ALWAYS);
+    final HBox tracksArea = new HBox(4, this.trackTree, this.timelineTrack.content());
+    HBox.setHgrow(this.timelineTrack.content(), Priority.ALWAYS);
     VBox.setVgrow(tracksArea, Priority.ALWAYS);
 
     final HBox playbackGroup = new HBox(4, this.btnPlay, this.btnFirst, this.btnPrevKey, this.btnPrevFrame, this.btnNextFrame, this.btnNextKey, this.btnLast, this.loopBox);
@@ -6727,13 +5150,13 @@ public final class PoseStudioView {
     final MenuItem mLoadAnim = new MenuItem("Load Animation...");
     mLoadAnim.setOnAction(e -> this.chooseAndLoadClip());
     final MenuItem mLoadProj = new MenuItem("Open Project...");
-    mLoadProj.setOnAction(e -> this.chooseAndLoadProject());
+    mLoadProj.setOnAction(e -> this.projectDialogs.chooseAndLoadProject());
     final MenuItem mImportCorr = new MenuItem("Import Game Correction...");
-    mImportCorr.setOnAction(e -> this.chooseCorrectionImport());
+    mImportCorr.setOnAction(e -> this.projectDialogs.chooseCorrectionImport());
     final MenuItem mRecoverPrevious = new MenuItem("Recover Previous Project...");
-    mRecoverPrevious.setOnAction(e -> this.choosePreviousProject());
+    mRecoverPrevious.setOnAction(e -> this.projectDialogs.choosePreviousProject());
     final MenuItem mRecover = new MenuItem("Recover Interrupted Session...");
-    mRecover.setOnAction(e -> this.chooseRecovery());
+    mRecover.setOnAction(e -> this.projectDialogs.chooseRecovery());
     final MenuItem mSavePose = new MenuItem("Save Pose (single pose file)");
     mSavePose.setOnAction(e -> { if(this.clip != null) this.writeClipFile(this.animSavedFile, true); else this.writeFile(this.savedFile, true); });
     this.menuSave.setOnAction(e -> this.saveProject());
@@ -6741,9 +5164,9 @@ public final class PoseStudioView {
     final MenuItem mExportPose = new MenuItem("Export Pose Copy (not the game file)");
     mExportPose.setOnAction(e -> this.export());
     final MenuItem mExportCorr = new MenuItem("Export for the Game...");
-    mExportCorr.setOnAction(e -> this.exportCorrectionFile());
+    mExportCorr.setOnAction(e -> this.projectDialogs.exportCorrectionFile());
     final MenuItem mCorrectionFolder = new MenuItem("Set Game Corrections Folder...");
-    mCorrectionFolder.setOnAction(e -> this.chooseGameCorrectionsFolder());
+    mCorrectionFolder.setOnAction(e -> this.liveGame.chooseGameCorrectionsFolder());
     final MenuItem mImportWeapon = new MenuItem("Import Custom Weapon...");
     mImportWeapon.setOnAction(e -> WeaponImportUi.showImportDialog(this));
     final MenuItem mOpenImported = new MenuItem("Open Imported Weapon...");
@@ -7260,7 +5683,7 @@ public final class PoseStudioView {
     this.setPlayheadKeyPos(nextTick * 0.5f);
   }
 
-  private int rangeStart() {
+  int rangeStart() {
     if(this.clip == null) {
       return 0;
     }
@@ -7268,7 +5691,7 @@ public final class PoseStudioView {
     return v == null ? 0 : Math.max(0, Math.min(this.clip.keyframeCount() - 1, v));
   }
 
-  private int rangeEnd() {
+  int rangeEnd() {
     if(this.clip == null) {
       return 0;
     }
@@ -7276,58 +5699,77 @@ public final class PoseStudioView {
     return v == null ? this.clip.keyframeCount() - 1 : Math.max(this.rangeStart(), Math.min(this.clip.keyframeCount() - 1, v));
   }
 
-  private void updateTimelineTrackSize() {
-    final double vw = this.timelineScroll.getViewportBounds() != null ? this.timelineScroll.getViewportBounds().getWidth() : 800.0;
-    final double baseW = Math.max(300.0, vw - 2.0);
-    final double zoomed = baseW * this.zoomSlider.getValue();
-    this.timelineTrackPane.setPrefWidth(zoomed);
-    this.timelineTrackPane.setMinWidth(zoomed);
-    this.timelineCanvas.setWidth(zoomed);
-    this.redrawTimeline();
+  void pressTimelineTrack(final MouseEvent e) {
+    this.setPlaying(false);
+    final float clickedKey = this.timelineTrack.xToKeyPos(e.getX());
+    if(e.getY() >= 26 && this.clip != null) {
+      final StudioCorrectionLayer.CorrectiveKeyframe hit = this.correctionLayer.findAt(clickedKey, this.timelineTrack.keyHitRadius());
+      if(hit != null) {
+        // Phase 9: Ctrl toggles, Shift selects a range, a plain click selects this key only (and keeps a multi-selection when it starts a group drag)
+        final boolean modifier = e.isControlDown() || e.isShiftDown();
+        if(modifier || !this.selectedKeys.contains(hit.keyPos)) {
+          this.selectKey(hit.keyPos, e.isControlDown(), e.isShiftDown());
+        }
+        this.draggingKeyframe = modifier ? null : hit;
+        if(this.draggingKeyframe != null) {
+          this.dragStartPositions = new java.util.ArrayList<>(this.selectedKeys);
+          this.dragGrabKey = hit.keyPos;
+          this.dragUndoPushed = false;
+          this.dragSnapshot = this.editorSnapshot();
+        }
+        this.setPlayheadKeyPos(hit.keyPos);
+        return;
+      }
+    }
+    this.draggingKeyframe = null;
+    if(!e.isControlDown() && !e.isShiftDown() && !this.selectedKeys.isEmpty()) {
+      this.selectedKeys.clear();
+      this.selectionAnchor = null;
+    }
+    this.scrubTimeline(e.getX(), e.isShiftDown());
   }
 
-  /** Scrolls the zoomed timeline so the playhead is in view (centred when it is outside the viewport). */
-  private void ensurePlayheadVisible() {
-    if(this.clip == null || this.clip.keyframeCount() < 2 || this.zoomSlider.getValue() <= 1.0001) {
-      return;
-    }
-    final double vw = this.timelineScroll.getViewportBounds() != null ? this.timelineScroll.getViewportBounds().getWidth() : 800.0;
-    final double total = this.timelineTrackPane.getPrefWidth();
-    if(total <= vw + 1.0) {
-      return;
-    }
-    final double px = 16.0 + (this.playheadKeyPos / Math.max(1, this.clip.keyframeCount() - 1)) * (total - 32.0);
-    final double left = this.timelineScroll.getHvalue() * (total - vw);
-    if(px < left + 24.0 || px > left + vw - 24.0) {
-      this.timelineScroll.setHvalue(Math.max(0.0, Math.min(1.0, (px - vw / 2.0) / (total - vw))));
+  void dragTimelineTrack(final MouseEvent e) {
+    if(this.draggingKeyframe != null && this.clip != null) {
+      // group drag: the whole selection moves by the same offset (spacing preserved); a move that would collide or leave the clip is not applied (the keys stay at the last valid place)
+      final float target = Math.max(0f, Math.min(this.clip.keyframeCount() - 1, this.timelineTrack.xToKeyPos(e.getX())));
+      final float snapped = e.isShiftDown() ? Math.round(target) : StudioKeyOps.snap(target);
+      final float delta = snapped - this.dragGrabKey;
+      final EditorSnapshot orig = this.dragSnapshot;
+      final StudioCorrectionLayer trial = orig.layer().copy();
+      final StudioKeyOps.Result r = StudioKeyOps.move(trial, this.dragStartPositions, delta, this.clip.keyframeCount());
+      if(r.ok()) {
+        if(!this.dragUndoPushed) {
+          this.undo.push(orig);
+          this.redo.clear();
+          this.dragUndoPushed = true;
+        }
+        final java.util.List<Float> moved = r.positions();
+        this.correctionLayer.set(trial);
+        this.selectedKeys.clear();
+        this.selectedKeys.addAll(moved);
+        this.selectionAnchor = this.selectedKeys.first();
+        this.setPlayheadKeyPos(this.dragGrabKey + StudioKeyOps.snap(delta));
+        this.autosave.playFromStart();
+      } else if(Math.abs(delta) > 1e-4f) {
+        this.say(r.message());
+      }
+    } else {
+      this.scrubTimeline(e.getX(), e.isShiftDown());
     }
   }
 
-  /** Corrective-key hit radius in key units: about 8 px at the current zoom, kept between 0.1 and 0.5 keys. */
-  private float keyHitRadius() {
-    if(this.clip == null) {
-      return 0.35f;
-    }
-    final double trackW = Math.max(1.0, this.timelineCanvas.getWidth() - 32.0);
-    final double keys = 8.0 / trackW * Math.max(1, this.clip.keyframeCount() - 1);
-    return (float)Math.max(0.1, Math.min(0.5, keys));
+  void releaseTimelineTrack() {
+    this.draggingKeyframe = null;
+    this.dragSnapshot = null;
   }
 
-  /** Zoom to fit the whole clip (zoom 1) or to the selected keys (with a margin). */
+  boolean isTimelineKeySelected(final float keyPos) {
+    return this.selectedKeys.contains(keyPos);
+  }
+
   public void zoomToSelectionOrFit() {
-    if(this.clip == null || this.clip.keyframeCount() < 2) {
-      return;
-    }
-    if(this.selectedKeys.size() < 2) {
-      this.zoomSlider.setValue(1.0);
-      return;
-    }
-    final double span = Math.max(1.0, this.selectedKeys.last() - this.selectedKeys.first() + 2.0);
-    final double z = Math.max(1.0, Math.min(this.zoomSlider.getMax(), (this.clip.keyframeCount() - 1) / span));
-    this.zoomSlider.setValue(z);
-    this.updateTimelineTrackSize();
-    this.timelineScroll.setHvalue(0.0);
-    this.ensurePlayheadVisible();
+    this.timelineTrack.zoomToSelectionOrFit(this.selectedKeys);
   }
 
   public StudioCorrectionLayer correctionLayer() {
@@ -7540,7 +5982,7 @@ public final class PoseStudioView {
   }
 
   /** The keys an operation acts on: the selection, or the key at the playhead when nothing is selected. */
-  private java.util.List<Float> operandKeys() {
+  java.util.List<Float> operandKeys() {
     if(!this.selectedKeys.isEmpty()) {
       return new java.util.ArrayList<>(this.selectedKeys);
     }
@@ -7793,8 +6235,8 @@ public final class PoseStudioView {
     nudge.setOnAction(e -> this.adjustDialog());
     nudge.disableProperty().bind(this.btnAdjust.disableProperty());
     final MenuItem applyC = mk.apply("Apply Contacts to Keyframes...", "Writes the planted feet and anchored hands into your animation as ordinary corrections on the selected keys or across the playback range. You see how many keys change before confirming. Only the joints of the held limbs change.");
-    applyC.setOnAction(e -> this.applyContactsDialog());
-    applyC.disableProperty().bind(this.contactApplyDisabled);
+    applyC.setOnAction(e -> this.contactPanel.applyContactsDialog());
+    applyC.disableProperty().bind(this.contactPanel.applyDisabledProperty());
     final MenuItem imp = mk.apply("Import Saved Pose at Playhead...  (Ctrl+I)", "Loads a saved pose file (*.pose.json) as one key at the playhead. Only the part chosen in Scope is taken. The pose must be for the same character.");
     imp.setOnAction(e -> this.importPoseDialog());
     imp.disableProperty().bind(this.btnImportPose.disableProperty());
@@ -7834,7 +6276,7 @@ public final class PoseStudioView {
   }
 
   /** The import itself for a pose document already in memory ({@code label} names its source in messages): shared by Import Pose and the explicit import of a live capture. */
-  private StudioKeyOps.Result importPoseText(final String text, final String label, final boolean replace) {
+  StudioKeyOps.Result importPoseText(final String text, final String label, final boolean replace) {
     final StudioCorrectionLayer.Scope scope = this.scopeBox.getValue();
     if(scope == StudioCorrectionLayer.Scope.ROOT_TRANSLATION_ONLY && !this.clip.isBattle()) {
       final StudioKeyOps.Result r = new StudioKeyOps.Result(false, "Import refused: Root translation only is for battle clips", java.util.List.of(), 0, 0, 0);
@@ -8153,7 +6595,7 @@ public final class PoseStudioView {
     this.projectBaselineRefs = BaselineRefs.of(loaded, file);
     this.document.saved(this.authoringState());
     this.refreshDocumentTitle();
-    this.updateBattleTabState();
+    this.battlePanel.refresh();
     this.say("Loaded animation " + file.getFileName() + " (" + loaded.keyframeCount() + " keys" + (loaded.isProduction() ? ", PRODUCTION baseline" : "") + ")");
   }
 
@@ -8218,7 +6660,7 @@ public final class PoseStudioView {
     this.redo.clear();
     this.applyPlayheadPose();
     this.autosave.playFromStart();
-    this.updateBattleTabState();
+    this.battlePanel.refresh();
     this.say("Baseline switched to " + (production ? "PRODUCTION" : "NATIVE") + "; " + this.correctionLayer.keyframes.size() + " authored key(s) kept unchanged");
     return true;
   }
@@ -8262,7 +6704,7 @@ public final class PoseStudioView {
     this.correctionLayer.blendOutEnd = last;
     this.refreshBlendControls();
     this.applyPlayheadPose();
-    this.updateBattleTabState();
+    this.battlePanel.refresh();
     if(!this.windowLayout.isTimelineCollapsedExplicit()) {
       this.setTimelineCollapsed(false, false);
     }
@@ -8271,7 +6713,7 @@ public final class PoseStudioView {
     this.applyExperienceMode();
   }
 
-  private void chooseAndLoadClip() {
+  void chooseAndLoadClip() {
     final FileChooser fc = new FileChooser();
     fc.setTitle("Load LOD Character Studio Animation");
     fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("LOD Character Studio Animation (*.anim.json, *.clip.json)", "*.anim.json", "*.clip.json"));
@@ -8332,18 +6774,11 @@ public final class PoseStudioView {
     }
   }
 
-  private float xToKeyPos(final double mouseX) {
-    final double pad = 16.0;
-    final double w = Math.max(1.0, this.timelineCanvas.getWidth() - pad * 2);
-    final float frac = (float)Math.max(0.0, Math.min(1.0, (mouseX - pad) / w));
-    return frac * Math.max(1, this.clip.keyframeCount() - 1);
-  }
-
   private void scrubTimeline(final double mouseX, final boolean snapToKey) {
     if(this.clip == null) {
       return;
     }
-    float target = this.xToKeyPos(mouseX);
+    float target = this.timelineTrack.xToKeyPos(mouseX);
     if(snapToKey) {
       target = Math.round(target);
     }
@@ -8473,7 +6908,7 @@ public final class PoseStudioView {
     this.speedBox.setDisable(!multi);
     this.rangeStartSpin.setDisable(!multi);
     this.rangeEndSpin.setDisable(!multi);
-    this.zoomSlider.setDisable(!multi);
+    this.timelineTrack.zoom().setDisable(!multi);
     // Save needs a file to write to; until then Save As is the way (Ctrl+S opens it too).
     this.btnSaveAnim.setDisable(!hasClip || this.currentProjectFile == null);
     this.menuSave.setDisable(!hasClip || this.currentProjectFile == null);
@@ -8495,7 +6930,7 @@ public final class PoseStudioView {
     this.selectionLabel.setText(this.selectedKeys.isEmpty()
       ? (hasClip ? "No keys selected (click a key; Ctrl toggles, Shift selects a range)" : "")
       : this.selectedKeys.size() + " key(s) selected: " + String.format("%.1f..%.1f", this.selectedKeys.first(), this.selectedKeys.last()));
-    this.ensurePlayheadVisible();
+    this.timelineTrack.ensurePlayheadVisible();
     this.btnResetFrame.setDisable(!hasClip);
     this.btnPlay.setText(this.playing ? "Pause" : "Play");
 
@@ -8554,95 +6989,7 @@ public final class PoseStudioView {
         + "  |  Project: " + (this.currentProjectFile == null ? "(not saved yet)" : this.currentProjectFile.getFileName().toString()));
     }
     this.updateScopeEffect();
-    this.redrawTimeline();
-  }
-
-  private void redrawTimeline() {
-    final double w = this.timelineCanvas.getWidth();
-    final double h = this.timelineCanvas.getHeight();
-    if(w <= 0 || h <= 0) {
-      return;
-    }
-    final GraphicsContext g = this.timelineCanvas.getGraphicsContext2D();
-    g.setFill(Color.web("#181b20"));
-    g.fillRect(0, 0, w, h);
-
-    final double pad = 16.0;
-    final double trackW = Math.max(1.0, w - pad * 2);
-    final double nativeY = 16.0;
-    final double corrY = 44.0;
-    final double blendTop = 62.0;
-    final double blendBot = h - 8.0;
-
-    g.setStroke(Color.web("#3a424e"));
-    g.setLineWidth(2.0);
-    g.strokeLine(pad, nativeY, pad + trackW, nativeY);
-    g.strokeLine(pad, corrY, pad + trackW, corrY);
-
-    if(this.clip == null) {
-      return;
-    }
-    final int count = this.clip.keyframeCount();
-    final int last = Math.max(1, count - 1);
-    final double rx0 = pad + (this.rangeStart() / (double)last) * trackW;
-    final double rx1 = pad + (this.rangeEnd() / (double)last) * trackW;
-    g.setFill(Color.web("#253342"));
-    g.fillRect(rx0, nativeY - 7, Math.max(2, rx1 - rx0), 14);
-
-    // Blend-weight curve (M3)
-    if(!this.correctionLayer.keyframes.isEmpty() && blendBot > blendTop + 4) {
-      g.setStroke(Color.web("#3fb950"));
-      g.setLineWidth(1.5);
-      final int steps = 64;
-      double prevX = pad;
-      double prevY = blendBot - this.correctionLayer.blendWeightAt(0) * (blendBot - blendTop);
-      for(int s = 1; s <= steps; s++) {
-        final float kp = (s / (float)steps) * last;
-        final double x = pad + (s / (double)steps) * trackW;
-        final double y = blendBot - this.correctionLayer.blendWeightAt(kp) * (blendBot - blendTop);
-        g.strokeLine(prevX, prevY, x, y);
-        prevX = x;
-        prevY = y;
-      }
-    }
-
-    // Native keyframes (slate-blue diamonds)
-    final int activeKey = Math.round(this.playheadKeyPos);
-    for(int i = 0; i < count; i++) {
-      final double x = count == 1 ? pad + trackW * 0.5 : pad + (i / (double)last) * trackW;
-      final boolean isCur = i == activeKey && Math.abs(this.playheadKeyPos - activeKey) < 0.05f;
-      g.setFill(isCur ? Color.web("#4dd9ff") : Color.web("#6e849c"));
-      final double r = isCur ? 6.0 : 4.5;
-      g.fillPolygon(new double[] {x, x + r, x, x - r}, new double[] {nativeY - r, nativeY, nativeY + r, nativeY}, 4);
-    }
-
-    // Corrective keyframes (bright amber circles/squares, draggable)
-    for(final StudioCorrectionLayer.CorrectiveKeyframe kf : this.correctionLayer.keyframes) {
-      final double x = count == 1 ? pad + trackW * 0.5 : pad + (kf.keyPos / last) * trackW;
-      final boolean isCur = Math.abs(kf.keyPos - this.playheadKeyPos) < 0.05f;
-      final boolean isSel = this.selectedKeys.contains(kf.keyPos);
-      if(isSel) {
-        // selected: a larger square with a white outline (the playhead stays the cyan line; the key under it is yellow)
-        g.setFill(isCur ? Color.web("#ffd166") : Color.web("#e879f9"));
-        g.fillRect(x - 8, corrY - 8, 16, 16);
-        g.setStroke(Color.WHITE);
-        g.setLineWidth(2.5);
-        g.strokeRect(x - 8, corrY - 8, 16, 16);
-      } else {
-        g.setFill(isCur ? Color.web("#ffd166") : Color.web("#ff9a2e"));
-        g.fillOval(x - 6.5, corrY - 6.5, 13, 13);
-        g.setStroke(Color.web("#1f2329"));
-        g.setLineWidth(1.5);
-        g.strokeOval(x - 6.5, corrY - 6.5, 13, 13);
-      }
-    }
-
-    final double px = count == 1 ? pad + trackW * 0.5 : pad + (this.playheadKeyPos / last) * trackW;
-    g.setStroke(Color.web("#4dd9ff"));
-    g.setLineWidth(2.0);
-    g.strokeLine(px, 4, px, h - 4);
-    g.setFill(Color.web("#4dd9ff"));
-    g.fillPolygon(new double[] {px - 5, px + 5, px}, new double[] {2, 2, 9}, 3);
+    this.timelineTrack.redraw();
   }
 
   /** The raw project write (no overwrite policy; used by tests and by the checked Save paths). Returns whether the file was written. */
@@ -8681,7 +7028,7 @@ public final class PoseStudioView {
     return this.currentProjectFile != null && this.currentProjectFile.toAbsolutePath().normalize().equals(target.toAbsolutePath().normalize());
   }
 
-  private boolean saveProjectChecked(final Path target, final String expected) {
+  boolean saveProjectChecked(final Path target, final String expected) {
     if(this.clip == null) {
       return false;
     }
@@ -8716,80 +7063,37 @@ public final class PoseStudioView {
   }
 
   static Path normalizeProjectPath(final Path chosen) {
-    return normalizeAuthoringPath(chosen, ".animproj");
+    return StudioProjectDialogs.normalizeProjectPath(chosen);
   }
 
   static Path normalizeAuthoringPath(final Path chosen, final String extension) {
-    final String suffix = extension + ".json";
-    final String filename = chosen.getFileName().toString();
-    final String lower = filename.toLowerCase(java.util.Locale.ROOT);
-    if(lower.endsWith(suffix) && (Files.isRegularFile(chosen) || !lower.endsWith(extension + suffix) && !lower.endsWith(suffix + suffix))) {
-      return chosen;
-    }
-    final String trailingDocumentExtensions = "(?i)(?:" + java.util.regex.Pattern.quote(extension) + "|\\.json|\\.)+$";
-    final String stem = filename.replaceFirst(trailingDocumentExtensions, "");
-    return chosen.resolveSibling((stem.isEmpty() ? "Untitled" : stem) + suffix);
+    return StudioProjectDialogs.normalizeAuthoringPath(chosen, extension);
   }
 
-  private Window documentWindow() {
+  Window documentWindow() {
     return this.root.getScene() == null ? null : this.root.getScene().getWindow();
   }
 
-  private void showDocumentFailure(final String text) {
-    this.say(text);
-    if(this.documentWindow() != null && this.documentWindow().isShowing()) {
-      final Alert problem = mkAlert(Alert.AlertType.ERROR, text, ButtonType.OK);
-      problem.initOwner(this.documentWindow());
-      problem.setHeaderText(null);
-      problem.showAndWait();
-    }
-  }
 
   /** Save As (Ctrl+Shift+S): chooser, then an explicit replace confirmation when the chosen file exists. */
   public boolean saveProjectAs() {
-    if(this.clip == null) return false;
-    final FileChooser fc = new FileChooser();
-    fc.setTitle("Save Animation Project As");
-    fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("LOD Character Studio Project (*.animproj.json)", "*.animproj.json"));
-    fc.setInitialFileName(this.suggestedProjectName());
-    final Path dir = this.currentProjectFile != null && this.currentProjectFile.toAbsolutePath().getParent() != null ? this.currentProjectFile.toAbsolutePath().getParent() : this.saveDir;
-    if(Files.isDirectory(dir)) fc.setInitialDirectory(dir.toFile());
-    final java.io.File chosen = fc.showSaveDialog(this.root.getScene() != null ? this.root.getScene().getWindow() : null);
-    if(chosen == null) {
-      this.say("Save cancelled");
-      return false;
-    }
-    Path out = normalizeProjectPath(chosen.toPath());
-    final String expected;
-    try {
-      expected = this.isCurrentProject(out) ? this.projectFileRevision : AuthoringFile.read(out).revision();
-    } catch(final IOException e) {
-      this.say("Project save failed: " + e.getMessage());
-      return false;
-    }
-    if(!expected.isEmpty()) {
-      final Alert ask = mkAlert(Alert.AlertType.CONFIRMATION, out.toAbsolutePath() + "\nalready exists. Replace it with the current project?", ButtonType.OK, ButtonType.CANCEL);
-      ask.setHeaderText("Overwrite existing project?");
-      if(ask.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
-        this.say("Save cancelled: existing file kept");
-        return false;
-      }
-    }
-    return this.saveProjectChecked(out, expected);
+    return this.projectDialogs.saveProjectAs();
   }
 
-  private void chooseAndLoadProject() {
-    final FileChooser fc = new FileChooser();
-    fc.setTitle("Open Project");
-    fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("LOD Character Studio Project (*.animproj.json)", "*.animproj.json"));
-    if(Files.isDirectory(this.saveDir)) fc.setInitialDirectory(this.saveDir.toFile());
-    final java.io.File chosen = fc.showOpenDialog(this.documentWindow());
-    if(chosen != null) {
-      this.openProject(chosen.toPath(), ProjectSource.PROJECT, false, true);
-    }
-  }
 
   /** Loads a project: embedded baseline clip + authored keys, then re-links the baseline files it was authored against so the Native / Production selector keeps working (unresolvable references are reported, never trusted). */
+  void openSelectedProject(final Path file) {
+    this.openProject(file, ProjectSource.PROJECT, false, true);
+  }
+
+  void openRecoverySnapshot(final Path file, final boolean previous) {
+    this.openProject(file, previous ? ProjectSource.PREVIOUS : ProjectSource.INTERRUPTED, true, true);
+  }
+
+  String projectDestinationRevision(final Path file) throws IOException {
+    return this.isCurrentProject(file) ? this.projectFileRevision : AuthoringFile.read(file).revision();
+  }
+
   public boolean loadProjectFile(final Path projectFile) {
     return this.openProject(projectFile, false);
   }
@@ -8863,7 +7167,7 @@ public final class PoseStudioView {
         }
         candidate = this.readProject(AuthoringFile.backup(projectFile), source);
       }
-      if(confirmRecovery && !this.confirmRecovery(candidate, source)) {
+      if(confirmRecovery && !this.projectDialogs.confirmRecovery(candidate.source(), candidate.originalProject(), candidate.project().layer().keyframes.size(), source == ProjectSource.PREVIOUS)) {
         return false;
       }
       if(!this.allowDocumentReplacement(recovery ? "recover an editing session" : "open another project")) {
@@ -8878,13 +7182,13 @@ public final class PoseStudioView {
       return true;
     } catch(final Exception e) {
       final String message = "Project open failed. " + e.getMessage();
-      if(ui) this.showDocumentFailure(message);
+      if(ui) this.projectDialogs.showDocumentFailure(message);
       else this.say(message);
       return false;
     }
   }
 
-  private void installDocument(final StudioDocumentAssets.Context context, final java.util.function.Consumer<PoseStudioView> install) throws Exception {
+  void installDocument(final StudioDocumentAssets.Context context, final java.util.function.Consumer<PoseStudioView> install) throws Exception {
     if(context.rig() == this.rig && context.weapon() == this.weapon) {
       install.accept(this);
     } else if(this.contextSwitcher != null) {
@@ -8920,7 +7224,7 @@ public final class PoseStudioView {
         this.document.saved(this.authoringState());
       }
       this.autosave.stop();
-      this.updateBattleTabState();
+      this.battlePanel.refresh();
       this.updateTimelineUi();
       this.say((recovery ? "Recovered session. Use Save As to write a project. " : "Loaded project ") + candidate.source().getFileName() + ", " + this.correctionLayer.keyframes.size() + " key(s)"
         + (res.clipFile() != null ? "; baseline selector linked to " + res.clipFile().getFileName() : "; baseline selector unavailable")
@@ -8941,7 +7245,7 @@ public final class PoseStudioView {
     return doc;
   }
 
-  private Path recoveryDirectory() {
+  Path recoveryDirectory() {
     return this.launchDir.resolve("recovery");
   }
 
@@ -8994,67 +7298,13 @@ public final class PoseStudioView {
     }
   }
 
-  private void chooseRecovery() {
-    if(!Files.isDirectory(this.recoveryDirectory())) {
-      this.say("No recovery snapshots in " + this.recoveryDirectory());
-      return;
-    }
-    final FileChooser chooser = new FileChooser();
-    chooser.setTitle("Recover Interrupted Session");
-    chooser.setInitialDirectory(this.recoveryDirectory().toFile());
-    chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Animation recovery snapshots", "*.animproj.json", "*.animproj.json.previous"));
-    final java.io.File file = chooser.showOpenDialog(this.root.getScene().getWindow());
-    if(file != null) {
-      this.openProject(file.toPath(), ProjectSource.INTERRUPTED, true, true);
-    }
-  }
 
-  private void choosePreviousProject() {
-    final FileChooser chooser = new FileChooser();
-    chooser.setTitle("Recover Previous Project");
-    chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Previous project saves (*.animproj.json.previous)", "*.animproj.json.previous"));
-    final Path directory = this.currentProjectFile == null ? this.saveDir : this.currentProjectFile.toAbsolutePath().getParent();
-    if(Files.isDirectory(directory)) {
-      chooser.setInitialDirectory(directory.toFile());
-    }
-    final java.io.File file = chooser.showOpenDialog(this.documentWindow());
-    if(file != null) {
-      this.openProject(file.toPath(), ProjectSource.PREVIOUS, true, true);
-    }
-  }
 
   boolean recoverPreviousProject(final Path previous) {
     return this.openProject(previous, ProjectSource.PREVIOUS, false, false);
   }
 
-  private boolean confirmRecovery(final ProjectCandidate candidate, final ProjectSource source) {
-    final ButtonType recover = new ButtonType("Recover", javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
-    final boolean previous = candidate.source().getFileName().toString().endsWith(".previous");
-    final String original = candidate.originalProject().isEmpty() ? "Unsaved project" : StudioDocumentAssets.filename(candidate.originalProject());
-    final int keys = candidate.project().layer().keyframes.size();
-    final Alert dialog = mkAlert(Alert.AlertType.CONFIRMATION,
-      (previous ? "Previous snapshot: " : "Snapshot: ") + candidate.source().getFileName() + "\n"
-        + "Original project: " + original + "\n"
-        + "\nUse Save As to choose where to save the recovered project.", recover, ButtonType.CANCEL);
-    dialog.initOwner(this.root.getScene().getWindow());
-    dialog.setTitle(source == ProjectSource.PREVIOUS ? "Recover Previous Project" : "Recover Interrupted Session");
-    dialog.setHeaderText("Recover " + keys + (keys == 1 ? " corrective key?" : " corrective keys?"));
-    return dialog.showAndWait().orElse(ButtonType.CANCEL) == recover;
-  }
 
-  private void chooseCorrectionImport() {
-    final FileChooser chooser = new FileChooser();
-    chooser.setTitle("Import Game Correction");
-    chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Game corrections (*.animcorr.json)", "*.animcorr.json"));
-    final Path directory = configuredCorrectionsDir();
-    if(directory != null && Files.isDirectory(directory)) {
-      chooser.setInitialDirectory(directory.toFile());
-    }
-    final java.io.File file = chooser.showOpenDialog(this.documentWindow());
-    if(file != null) {
-      this.importGameCorrection(file.toPath(), true);
-    }
-  }
 
   boolean importGameCorrection(final Path file, final boolean ui) {
     try {
@@ -9093,133 +7343,19 @@ public final class PoseStudioView {
       return true;
     } catch(final Exception e) {
       final String message = "Game correction import failed. " + e.getMessage();
-      if(ui) this.showDocumentFailure(message);
+      if(ui) this.projectDialogs.showDocumentFailure(message);
       else this.say(message);
       return false;
     }
   }
 
-  private void exportCorrectionFile() {
-    final String problem = ReplaySupport.correctionProblem(this.rig, this.clip, this.weapon);
-    if(problem != null) {
-      this.say("Export for the Game is unavailable. " + problem);
-      return;
-    }
-    if(this.correctionLayer.keyframes.isEmpty()) {
-      this.say("Nothing to export: there are no corrective keys");
-      final Alert none = mkAlert(Alert.AlertType.INFORMATION, "There are no corrective keys to export. Add or bake keys first." + this.uncommittedDraftNote(), ButtonType.OK);
-      none.setHeaderText("Export Correction");
-      none.showAndWait();
-      return;
-    }
-    java.util.List<String> sharedAdditions = java.util.List.of();
-    if(this.clip != null && this.clip.isBattle() && !this.clip.keyframeFingerprint.isEmpty()) {
-      final Path wsRoot = BattleAssetCatalog.findWorkspaceRoot(this.rig.rigDir);
-      sharedAdditions = BattleTimelineResolver.sharedAdditionNames(wsRoot, this.rig.character, this.clip.keyframeFingerprint);
-      if(sharedAdditions.size() > 1) {
-        final String msg = "This native battle animation clip is shared identically across " + sharedAdditions.size()
-          + " Additions for " + this.rig.character + ":\n\n  • " + String.join("\n  • ", sharedAdditions)
-          + "\n\nPersistent battle corrections are matched by decoded animation fingerprint, so exporting this correction will apply to ALL of the Additions listed above whenever this shared animation plays.\n\nProceed with export?";
-        final Alert scopeAlert = mkAlert(Alert.AlertType.CONFIRMATION, msg, ButtonType.OK, ButtonType.CANCEL);
-        scopeAlert.setHeaderText("Shared native animation scope");
-        if(scopeAlert.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
-          this.say("Export cancelled after shared animation scope disclosure.");
-          return;
-        }
-      }
-    }
-    final FileChooser fc = new FileChooser();
-    fc.setTitle("Export for the Game");
-    fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("LOD Character Studio Correction (*.animcorr.json)", "*.animcorr.json"));
-    fc.setInitialFileName(correctionFilename(this.rig.character, this.friendlyClipName(), this.clip));
-    final Path configured = configuredCorrectionsDir();
-    final Path exportRoot = configured == null ? Path.of(System.getProperty("user.home"), "HD Pose Studio", "corrections") : configured;
-    try {
-      final Path characterDir = exportRoot.resolve(filenamePart(StudioFolders.nativeName(this.rig)));
-      AuthoringFile.requireUserDestination(characterDir.resolve(fc.getInitialFileName()));
-      Files.createDirectories(characterDir);
-      fc.setInitialDirectory(characterDir.toFile());
-    } catch(final IOException e) {
-      this.say("Cannot use the default corrections folder. Choose another location. " + e.getMessage());
-    }
-    final java.io.File chosen = fc.showSaveDialog(this.documentWindow());
-    if(chosen == null) {
-      this.say("Export cancelled");
-      return;
-    }
-    final Path out = normalizeAuthoringPath(chosen.toPath(), ".animcorr").toAbsolutePath().normalize();
-    final String expected;
-    try {
-      expected = AuthoringFile.read(out).revision();
-    } catch(final IOException e) {
-      this.say("Export correction failed: " + e.getMessage());
-      return;
-    }
-    if(!expected.isEmpty()) {
-      final Alert ask = mkAlert(Alert.AlertType.CONFIRMATION, out.toAbsolutePath() + "\nalready exists. Replace it?", ButtonType.OK, ButtonType.CANCEL);
-      ask.setHeaderText("Overwrite existing correction?");
-      if(ask.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
-        this.say("Export cancelled: existing file kept");
-        return;
-      }
-    }
-    final StudioProjectIO.ExportResult r;
-    try {
-      r = StudioProjectIO.exportCorrection(this.rig, this.clip, this.correctionLayer, this.weapon, this.scopeBox.getValue(), out, expected);
-    } catch(final IOException e) {
-      this.say("Export correction failed: " + e.getMessage());
-      return;
-    }
-    if(r != null) {
-      final String activation = exportUseText(this.rig.imported, this.clip.isBattle(), r.file(), configured,
-        filenamePart(this.rig.imported ? this.rig.importedNativeCharacter : this.rig.character));
-      final String affected = sharedAdditions.size() > 1 ? "\nApplies whenever the shared animation plays in " + String.join(", ", sharedAdditions) + "." : "";
-      final ButtonType folder = new ButtonType("Open Folder");
-      final Alert done = mkAlert(Alert.AlertType.INFORMATION,
-        this.rig.character + " · " + this.friendlyClipName() + "\n" + r.file() + "\n\n" + activation + affected
-          + "\n\nUse Save or Save As to keep your editable work." + this.uncommittedDraftNote(), folder, ButtonType.OK);
-      this.say("Game correction exported. " + activation);
-      done.setHeaderText("Game correction exported");
-      if(done.showAndWait().orElse(ButtonType.OK) == folder) {
-        try {
-          java.awt.Desktop.getDesktop().open(r.file().getParent().toFile());
-        } catch(final IOException | RuntimeException e) {
-          this.showDocumentFailure("Could not open the folder. " + r.file().getParent());
-        }
-      }
-    }
-  }
 
   /**
    * What the user still has to do before the game uses an export. The game reads loose files for battle only, from the corrections folder
    * and the game character's folder inside it ({@code character}); everything else goes through a package.
    */
   static String exportUseText(final boolean imported, final boolean battle, final Path file, final Path configured, final String character) {
-    final String packaged = "To use it in the game: in the Package tab, select it under Include Saved Corrections, build and activate the replacement package, then restart Play HD.";
-    if(!battle) {
-      return "The game does not load field corrections from a folder. " + (imported ? packaged : "A field correction reaches the game only inside a built and activated package.");
-    }
-    final Path parent = file.toAbsolutePath().normalize().getParent();
-    final Path root = configured == null ? null : configured.toAbsolutePath().normalize();
-    final boolean searched = root != null && (parent.equals(root) || parent.equals(root.resolve(character)));
-    if(imported && !searched) {
-      return "The game does not read the file from this folder. " + packaged;
-    }
-    if(root == null) {
-      return "No game corrections folder is configured in Studio. Move the file into the corrections folder of your game environment, then restart the game.";
-    }
-    if(!searched) {
-      return "The game does not look in this folder. Move the file to " + root + " and restart the game.";
-    }
-    if(!loadableCorrectionName(file)) {
-      return "The game requires the lowercase .animcorr.json extension. Rename this export before restarting the game.";
-    }
-    final Path off = root.resolveSibling("corrections.disabled");
-    if(Files.exists(off)) {
-      return "Loose corrections are turned off by " + off + ". Remove it, then restart the game.";
-    }
-    return "The game loads this battle correction from its corrections folder at the next launch"
-      + (imported ? " while the matching replacement is active, even though it is not in the package." : ". No package is needed.");
+    return StudioProjectDialogs.exportUseText(imported, battle, file, configured, character);
   }
 
   /** Empty unless a frame draft exists, which no export contains. */
@@ -9232,45 +7368,21 @@ public final class PoseStudioView {
 
   /** What Save As proposes: the open file's name, otherwise one naming the character, domain and native animation. */
   String suggestedProjectName() {
-    return this.currentProjectFile != null ? this.currentProjectFile.getFileName().toString()
-      : projectFilename(this.rig.character, this.friendlyClipName(), this.clip);
+    return this.projectDialogs.suggestedProjectName();
   }
 
   static String projectFilename(final String character, final String animation, final StudioClip clip) {
-    final String domain = clip.isBattle() ? "battle" : "field";
-    final String described = correctionFilename("x", animation, clip);
-    final String rest = described.substring(2, described.length() - ".animcorr.json".length()).replaceFirst("^" + domain + "-", "");
-    return filenamePart(character.replaceFirst("^imported-character-", "")) + "-" + domain + "-" + rest + ".animproj.json";
+    return StudioProjectDialogs.projectFilename(character, animation, clip);
   }
 
   static String correctionFilename(final String character, final String animation, final StudioClip clip) {
-    final String fallbackFingerprint = clip.keyframeFingerprint.isEmpty() ? clip.clipSha : clip.keyframeFingerprint;
-    final String identity = clip.isBattle() && clip.slot >= 0 ? "-slot" + clip.slot
-      : !clip.isBattle() && clip.cut >= 0 && clip.scene >= 0 && clip.slot >= 0
-        ? "-cut" + clip.cut + "-scene" + clip.scene + (clip.fieldActorSlot() < 0 ? "" : "-actor" + clip.fieldActorSlot()) + "-slot" + clip.slot
-        : fallbackFingerprint.isEmpty() ? "" : "-" + fallbackFingerprint.substring(0, Math.min(12, fallbackFingerprint.length()));
-    final String label = animation.replaceFirst("(?i)\\s*\\(slot \\d+\\)$", "");
-    return filenamePart(character) + "-" + filenamePart(label) + identity + ".animcorr.json";
+    return StudioProjectDialogs.correctionFilename(character, animation, clip);
   }
 
-  private static String filenamePart(final String label) {
-    final String sanitized = label.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
-    return sanitized.isEmpty() ? "animation" : sanitized;
-  }
 
-  private static boolean loadableCorrectionName(final Path file) {
-    return file.getFileName().toString().endsWith(".animcorr.json");
-  }
 
   static boolean inCorrectionsDirectory(final Path file, final Path configured) {
-    if(configured == null) {
-      return false;
-    }
-    try {
-      return file.toRealPath().startsWith(configured.toRealPath());
-    } catch(final IOException e) {
-      return false;
-    }
+    return StudioProjectDialogs.inCorrectionsDirectory(file, configured);
   }
 
   /** The export itself, without dialogs: returns the confirmed result, or null (with the reason in the status line) when nothing was written. */
@@ -9427,330 +7539,51 @@ public final class PoseStudioView {
     this.updateOverlay();
   }
 
-  private VBox buildBattleTab() {
-    final Path wsRoot = BattleAssetCatalog.findWorkspaceRoot(this.rig.rigDir);
-    final java.util.List<BattleAssetCatalog.BattleCharacter> chars = BattleAssetCatalog.discoverCharacters(wsRoot);
-
-    final ComboBox<String> sourceModeBox = new ComboBox<>();
-    sourceModeBox.getItems().addAll("Battle", "Field");
-    sourceModeBox.setValue(this.rig.isBattleRig || (this.clip != null && this.clip.isBattle()) ? "Battle" : "Field");
-    sourceModeBox.setMaxWidth(Double.MAX_VALUE);
-
-    final ComboBox<BattleAssetCatalog.BattleCharacter> charBox = this.battleCharBox;
-    charBox.getItems().setAll(chars);
-    charBox.setMaxWidth(Double.MAX_VALUE);
-    charBox.setValue(null);
-    for(final BattleAssetCatalog.BattleCharacter bc : chars) {
-      if(!this.rig.imported && bc.id().equalsIgnoreCase(this.rig.character)) {
-        charBox.setValue(bc);
-        break;
-      }
-    }
-    if(charBox.getValue() == null && !chars.isEmpty()) {
-      charBox.setValue(chars.get(0));
-    }
-
-    final ComboBox<BattleAssetCatalog.BattleClipEntry> clipBox = this.battleClipBox;
-    clipBox.setMaxWidth(Double.MAX_VALUE);
-    this.battleClipWorkspace = wsRoot;
-    final Label libraryIntro = new Label("Choose a prepared character and animation. For your own model, use Imported Character → Animations for Current Character.");
-    libraryIntro.setWrapText(true);
-    libraryIntro.setStyle("-fx-font-size: 11px; -fx-text-fill: #475569;");
-
-    final Label replacementNotice = new Label();
-    replacementNotice.setWrapText(true);
-    replacementNotice.setStyle("-fx-font-size: 11px; -fx-text-fill: #9a3412; -fx-background-color: #fff7ed; -fx-padding: 4 6 4 6; -fx-border-color: #fdba74; -fx-border-radius: 3;");
-    replacementNotice.setId("library-replacement-notice");
-
-    final Button btnLoadBattle = new Button("Load Selected Battle Clip");
-    btnLoadBattle.setId("library-open-button");
-    btnLoadBattle.setMaxWidth(Double.MAX_VALUE);
-    btnLoadBattle.setOnAction(e -> this.loadSelectedBattleClip());
-
-    final Runnable updateLibraryAction = () -> {
-      final BattleAssetCatalog.BattleCharacter bc = charBox.getValue();
-      final BattleAssetCatalog.BattleClipEntry ce = clipBox.getValue();
-      final boolean replaces = bc != null && !this.rig.rigDir.equals(bc.rigDir().toAbsolutePath().normalize());
-      if(bc == null) {
-        btnLoadBattle.setText("Open Selected Character & Clip");
-        replacementNotice.setText("");
-        showNode(replacementNotice, false);
-        return;
-      }
-      final String clipPart = ce == null ? "" : friendlyLibraryClipLabel(ce);
-      btnLoadBattle.setText(replaces
-        ? ("Open " + bc.name() + (clipPart.isEmpty() ? "" : " — " + clipPart))
-        : (clipPart.isEmpty() ? "Open Selected Clip" : "Open " + clipPart));
-      replacementNotice.setText(replaces
-        ? "Replaces current character (" + this.rig.character + ") with " + bc.name() + "."
-        : "");
-      showNode(replacementNotice, replaces);
-    };
-    final Runnable refreshClips = () -> {
-      clipBox.getItems().clear();
-      final BattleAssetCatalog.BattleCharacter bc = charBox.getValue();
-      if(bc != null) {
-        clipBox.getItems().addAll(BattleAssetCatalog.discoverClips(wsRoot, bc.id()));
-        if(!clipBox.getItems().isEmpty()) {
-          clipBox.setValue(clipBox.getItems().get(0));
-        }
-      }
-      this.syncClipSelector(bc != null ? bc.id() : null);
-      updateLibraryAction.run();
-    };
-    charBox.setOnAction(e -> refreshClips.run());
-    clipBox.setOnAction(e -> updateLibraryAction.run());
-    refreshClips.run();
-
-    final Button btnOpenCustomClip = new Button("Browse Battle Clip (.anim.json)...");
-    btnOpenCustomClip.setMaxWidth(Double.MAX_VALUE);
-    btnOpenCustomClip.setOnAction(e -> this.chooseAndLoadClip());
-
-    this.battleRootMotionBox.setSelected(true);
-    this.battleRootMotionBox.setTooltip(tip("Keep the character's vertical battle height (such as jumps and leaps) instead of snapping the lowest point to the floor."));
-    this.battleRootMotionBox.setOnAction(e -> {
-      final boolean preserveY = this.battleRootMotionBox.isSelected();
-      this.pose.ground = !preserveY;
-      if(this.clip != null) {
-        for(final StudioClip.Keyframe kf : this.clip.keyframes) {
-          kf.pose.ground = !preserveY;
-        }
-      }
-      if(this.shownPose != null) {
-        this.shownPose.ground = !preserveY;   // a display setting, not a pose edit
-      }
-      this.markDirty();
-      this.say(preserveY ? "Battle root Y preserved (grounding off)" : "Floor grounding enabled");
-    });
-
-    this.showTrajectory.setSelected(true);
-    this.showTrajectory.setTooltip(tip("Draw the 3D path showing how the character's root/hips move across the loaded battle animation."));
-    this.showTrajectory.setOnAction(e -> {
-      this.updateTrajectoryOverlay();
-      this.markDirty();
-    });
-
-    this.battleMetaLabel.setWrapText(true);
-    this.battleMetaLabel.setStyle("-fx-font-size: 11px;");
-    final Label scopeNotice = new Label("Each timeline represents one animation phase. Shana and Miranda replay body joint corrections.");
-    scopeNotice.setWrapText(true);
-    scopeNotice.setStyle("-fx-font-size: 11px; -fx-text-fill: #555e6b;");
-
-    this.battleTimingList.setPrefHeight(130);
-    this.battleTimingList.setStyle("-fx-font-family: monospace; -fx-font-size: 11px;");
-
-    this.baselineBox.getItems().setAll("Native", "Production");
-    this.baselineBox.setMaxWidth(Double.MAX_VALUE);
-    this.baselineBox.setTooltip(tip("Which baseline you author on: Native (decoded clip) or Production (captured engine state). Needs the clip's .anim.json and .production.anim.json next to each other. Not the same as the Show: Baseline only / Corrected / Blended buttons"));
-    this.baselineBox.setOnAction(e -> {
-      if(this.baselineUpdating || this.clip == null) {
-        return;
-      }
-      this.switchBaseline("Production".equals(this.baselineBox.getValue()));
-      this.updateBattleTabState();   // restores the box when the switch was refused
-    });
-    this.updateBattleTabState();
-
-    final javafx.scene.control.TitledPane details = new javafx.scene.control.TitledPane("Animation and rig details",
-      new VBox(6, this.battleRootMotionBox, this.showTrajectory, this.battleMetaLabel,
-        new Label("Read-Only Timing Reference"), this.battleTimingList));
-    details.setExpanded(false);
-    this.tag(details, ExperienceMode.ADVANCED, "battle.details");
-    final VBox box = new VBox(8,
-      libraryIntro,
-      new Label("Source Mode:"), sourceModeBox,
-      new Label("Battle Character:"), charBox,
-      new Label("Battle Clip:"), clipBox,
-      replacementNotice,
-      btnLoadBattle, btnOpenCustomClip,
-      new Label("Reference for editing"), this.baselineBox, this.baselineNote, scopeNotice, details
-    );
-    box.setPadding(new Insets(8));
-    return box;
-  }
-
-  private static String friendlyLibraryClipLabel(final BattleAssetCatalog.BattleClipEntry ce) {
-    if(ce == null) {
-      return "";
-    }
-    if(ce.additionId() != null && !ce.additionId().isBlank()) {
-      String id = ce.additionId().trim();
-      final String prefix = ce.characterId() == null ? "" : ce.characterId() + "_";
-      if(!prefix.isEmpty() && id.toLowerCase(java.util.Locale.ROOT).startsWith(prefix.toLowerCase(java.util.Locale.ROOT)) && id.length() > prefix.length()) {
-        id = id.substring(prefix.length());
-      }
-      final String words = id.replace('_', ' ').replace('-', ' ').trim();
-      if(!words.isEmpty()) {
-        return Character.toUpperCase(words.charAt(0)) + words.substring(1);
-      }
-    }
-    String base = ce.clipFile() != null ? ce.clipFile().getFileName().toString() : ce.label();
-    for(final String suffix : new String[] {".json", ".anim", ".production", ".working"}) {
-      while(base.endsWith(suffix)) {
-        base = base.substring(0, base.length() - suffix.length());
-      }
-    }
-    final String words = base.replace('_', ' ').replace('-', ' ').trim();
-    return words.isEmpty() ? ce.label() : Character.toUpperCase(words.charAt(0)) + words.substring(1);
-  }
-
   boolean loadSelectedBattleClip() {
-    final BattleAssetCatalog.BattleCharacter bc = this.battleCharBox.getValue();
-    final BattleAssetCatalog.BattleClipEntry ce = this.battleClipBox.getValue();
-    if(bc == null) {
-      this.say("No battle character selected");
-      this.notice("No battle character selected");
-      return false;
-    }
-    try {
-      final Path targetRigDir = bc.rigDir().toAbsolutePath().normalize();
-      final Path clipPath = ce != null ? ce.clipFile() : null;
-      if(this.rig.rigDir.equals(targetRigDir) && clipPath != null) {
-        return this.loadClip(clipPath);
-      }
-      if(this.contextSwitcher != null) {
-        if(clipPath != null) {
-          // Validate target rig and clip compatibility before prompting/replacing the active document.
-          final StudioRig targetRig = new StudioRig(targetRigDir, bc.id());
-          final StudioWeapon targetWeapon = bc.weaponDir() == null ? null : new StudioWeapon(bc.weaponDir(), targetRigDir, true);
-          readClip(targetRig, targetWeapon, clipPath);
-        }
-        return this.switchDocumentContext(bc.rigDir(), bc.weaponDir(), clipPath, bc.id(), "open another battle character");
-      }
-      if(clipPath != null) {
-        return this.loadClip(clipPath);
-      }
-      return false;
-    } catch(final Exception ex) {
-      final String msg = "Battle switch failed: " + ex.getMessage();
-      this.say(msg);
-      this.notice(msg);
-      return false;
-    }
+    return this.battlePanel.loadSelectedBattleClip();
   }
 
-  /** Test hook: selects a library character by id and refreshes its clip list. */
   boolean selectBattleCharacterForTest(final String characterId) {
-    for(final BattleAssetCatalog.BattleCharacter bc : this.battleCharBox.getItems()) {
-      if(bc.id().equalsIgnoreCase(characterId)) {
-        this.battleCharBox.setValue(bc);
-        if(this.battleCharBox.getOnAction() != null) {
-          this.battleCharBox.getOnAction().handle(new javafx.event.ActionEvent());
-        }
-        return true;
-      }
-    }
-    return false;
+    return this.battlePanel.selectBattleCharacterForTest(characterId);
   }
 
-  /** Test hook: the clips currently offered in the Battle Clip selector. */
   java.util.List<BattleAssetCatalog.BattleClipEntry> shownClipEntriesForTest() {
-    return new java.util.ArrayList<>(this.battleClipBox.getItems());
+    return this.battlePanel.shownClipEntriesForTest();
   }
 
-  /** The Battle Clip box shows the clip that is actually loaded (its discovered entry, or a "(loaded)" entry built from the clip's own metadata), never just the first file of the folder. */
-  private void syncClipSelector(final String characterId) {
-    if(this.clip == null || this.clipSyncing || this.battleClipWorkspace == null) {
-      return;
-    }
-    if(this.rig.imported) {
-      this.clipSyncing = true;
-      try {
-        this.battleClipBox.getItems().removeIf(en -> en.label().endsWith("(loaded)"));
-      } finally {
-        this.clipSyncing = false;
-      }
-      return;   // never inject an imported character's clip into a native library character's clip list
-    }
-    if(characterId == null || characterId.isBlank() || this.clip.character == null || !characterId.equalsIgnoreCase(this.clip.character)) {
-      return;   // another character is selected in the box: keep its own clip list
-    }
-    this.clipSyncing = true;
-    try {
-      final var items = this.battleClipBox.getItems();
-      items.removeIf(en -> en.label().endsWith("(loaded)"));
-      final BattleAssetCatalog.BattleClipEntry entry = BattleAssetCatalog.entryForLoaded(items, this.clip, this.clipFile);
-      if(!items.contains(entry)) {
-        items.add(0, entry);
-      }
-      this.battleClipBox.setValue(entry);
-    } finally {
-      this.clipSyncing = false;
-    }
-  }
-
-  /** Test hook: the entry the Battle Clip box currently shows. */
   public BattleAssetCatalog.BattleClipEntry shownClipEntry() {
-    return this.battleClipBox.getValue();
+    return this.battlePanel.shownClipEntry();
   }
 
   public boolean baselineSelectorEnabled() {
-    return !this.baselineBox.isDisabled();
+    return this.battlePanel.baselineSelectorEnabled();
   }
 
-  private void updateBattleTabState() {
-    this.battleTimingList.getItems().clear();
-    if(this.clip == null) {
-      this.battleMetaLabel.setText("Static pose (" + this.rig.character + ", bind v" + this.rig.bindVersion + ")"
-        + (this.rig.calibrationFingerprint.isEmpty() ? "" : "\nRig calibration: " + this.rig.calibrationFingerprint));
-      this.battleRootMotionBox.setSelected(!this.pose.ground);
-      return;
-    }
-    this.battleRootMotionBox.setSelected(!this.pose.ground);
-    final StringBuilder meta = new StringBuilder();
-    meta.append("Domain: ").append(this.clip.domain)
-      .append(" | Char: ").append(this.clip.character)
-      .append(" (bind v").append(this.rig.bindVersion).append(")\n");
-    if(!this.rig.calibrationFingerprint.isEmpty()) {
-      meta.append("Rig calibration: ").append(this.rig.calibrationFingerprint).append('\n');
-    }
-    if(!this.clip.additionId.isEmpty()) {
-      meta.append("Addition: ").append(this.clip.additionId).append(" | ");
-    }
-    if(!this.clip.battleClipType.isEmpty()) {
-      meta.append("Type: ").append(this.clip.battleClipType).append(" | ");
-    }
-    if(!this.clip.drgnDir.isEmpty()) {
-      meta.append("DRGN: ").append(this.clip.drgnDir).append(" | ");
-    }
-    if(this.clip.slot >= 0) {
-      meta.append("Slot: ").append(this.clip.slot).append(" | ");
-    }
-    meta.append(String.format("Keys: %d | Frames: %d @ %.1f fps", this.clip.keyframeCount(), this.clip.totalFrames, this.clip.fps));
-    meta.append('\n').append(ProductionBaseline.describe(this.clip));
-    meta.append(this.clip.usesDualQuaternionSkinning()
-      ? "\nStudio deformation: dual quaternion (DQS)"
-      : "\nStudio deformation: linear blend (LBS)");
-    meta.append("\nStudio timing uses the selected playback range. Fractional poses are interpolated previews. Battle scripts control clip changes and loop timing.");
-    if(this.weapon != null && this.weapon.replaysAsRigidProp() && !this.weapon.imported && (this.rig.bindVersion == 3 || (this.rig.bindVersion == 2 && "dart".equalsIgnoreCase(this.rig.character))) && !this.rig.imported) {
-      meta.append(this.clip.isProduction()
-        ? "\nBlended estimates native carry across the shaft using the captured holder. The game also limits grip travel at the shaft ends and recalculates wrist reach. Grip constraints are Studio authoring tools. Bake their result to replay it."
-        : "\nBlended uses decoded weapon samples. A matching Production capture is needed to estimate native carry and check the holder. The game recalculates wrist reach.");
-    }
-    if(this.clip.isProduction()) {
-      for(final String w : ProductionBaseline.validate(this.clip, this.rig, this.weapon, null, null).warnings()) {
-        meta.append("\n! ").append(w);
+  Path battleClipFile() {
+    return this.clipFile;
+  }
+
+  boolean canSwitchBattleContext() {
+    return this.contextSwitcher != null;
+  }
+
+  void setBattleGrounding(final boolean preserveY) {
+    this.pose.ground = !preserveY;
+    if(this.clip != null) {
+      for(final StudioClip.Keyframe kf : this.clip.keyframes) {
+        kf.pose.ground = !preserveY;
       }
     }
-    this.baselineUpdating = true;
-    this.baselineBox.setValue(this.clip.isProduction() ? "Production" : "Native");
-    final boolean noSibling = this.clipFile == null || !Files.isRegularFile(ProductionBaseline.siblingFile(this.clipFile)) || ProductionBaseline.siblingFile(this.clipFile).equals(this.clipFile);
-    this.baselineBox.setDisable(noSibling);
-    this.baselineNote.setText(noSibling ? (this.clip.isProduction() ? "The native reference is unavailable for this animation."
-      : "Production capture unavailable. Studio is showing the native reference.") : "");
-    this.baselineNote.setVisible(noSibling);
-    this.baselineNote.setManaged(noSibling);
-    this.baselineUpdating = false;
-    final BattleAssetCatalog.BattleCharacter selectedChar = this.battleCharBox.getValue();
-    this.syncClipSelector(selectedChar != null ? selectedChar.id() : null);
-    this.battleMetaLabel.setText(meta.toString());
-
-    for(int i = 0; i < this.clip.keyframeCount(); i++) {
-      final StudioClip.Keyframe kf = this.clip.keyframes.get(i);
-      final float[] ro = kf.pose.rootOffset;
-      this.battleTimingList.getItems().add(String.format("k%02d  %.3fs  root=(%+.2f, %+.2f, %+.2f)m",
-        kf.index, kf.timeSec, ro[0], ro[1], ro[2]));
+    if(this.shownPose != null) {
+      this.shownPose.ground = !preserveY;   // a display setting, not a pose edit
     }
-    this.updateTrajectoryOverlay();
+    this.markDirty();
+    this.say(preserveY ? "Battle root Y preserved (grounding off)" : "Floor grounding enabled");
   }
+
+  void refreshBattleTrajectory() {
+    this.updateTrajectoryOverlay();
+    this.markDirty();
+  }
+
 }
