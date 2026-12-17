@@ -20,10 +20,12 @@ import java.util.zip.ZipFile;
 /**
  * Checks the built Player and Studio JARs ship what their own classes use. Needs no game data, so it runs in public CI.
  * <ul>
- *   <li>Every project class (legend.*, hdposestudio.*) referenced from posestudio.jar is in the packaged Studio JARs.</li>
- *   <li>No class in the Player JAR references a Studio-only class.</li>
- *   <li>A string constant naming an existing main resource (absolute "/x/y.json" or relative to the class's package)
- *   must be inside the same JAR as the class that names it. Names built at run time are not seen.</li>
+ *   <li>Every project class (legend.*, hdposestudio.*) referenced from posestudio.jar, directly or inside a field or
+ *   method descriptor, is in the packaged Studio JARs.</li>
+ *   <li>No class in the Player JAR references a Studio-only class, directly or in a descriptor.</li>
+ *   <li>A string constant naming an existing main resource (absolute "/x/y.json", relative to the class's package, or
+ *   relative to the classloader root) must be inside the same JAR as the class that names it. Names built at run time
+ *   are not seen.</li>
  * </ul>
  * Usage: PackagedArtifactCheck &lt;playerJar&gt; &lt;studioDir&gt; &lt;mainResourcesDir&gt;
  */
@@ -107,29 +109,31 @@ public final class PackagedArtifactCheck {
           ic.outerClass().ifPresent(o -> outers.add(o.asInternalName()))));
         final Set<String> typeUses = typeUses(model);
 
+        // Classes named directly, and classes named only inside field and method descriptors (own members and members
+        // this class uses): a missing descriptor type fails at verification or reflection even without a class entry.
+        final Set<String> refs = new TreeSet<>();
+        final Set<String> descriptorOnly = new HashSet<>();
         for(final var pe : model.constantPool()) {
           if(pe instanceof final ClassEntry ce) {
-            final String ref = elementType(ce.asInternalName());
-            if(ref == null || !(ref.startsWith("legend/") || ref.startsWith("hdposestudio/"))) {
-              continue;
-            }
-            // An outer class named only by an InnerClasses entry is not loaded when the nested class is used.
-            if(outers.contains(ref) && !typeUses.contains(ref)) {
-              continue;
-            }
-            final String edge = self + " -> " + ref;
-            if(INERT_CLASS_EDGES.contains(edge)) {
-              continue;
-            }
-            if(available != null && !available.contains(ref) && (studioSide(self) || !ALLOWED_UNUSED_ENGINE_EDGES.contains(edge))) {
-              problems.add(label + " JAR: class missing: " + edge);
-            }
-            if(forbidden.contains(ref)) {
-              problems.add(label + " JAR: uses a Studio-only class: " + edge);
-            }
-          } else if(pe instanceof final StringEntry se) {
-            final String resource = resolveResource(self, se.stringValue(), resources);
-            if(resource != null && !entries.contains(resource)) {
+            refs.add(ce.asInternalName());
+          } else if(pe instanceof final java.lang.classfile.constantpool.NameAndTypeEntry nt) {
+            descriptorTypes(nt.type().stringValue(), descriptorOnly);
+          }
+        }
+        model.fields().forEach(f -> descriptorTypes(f.fieldType().stringValue(), descriptorOnly));
+        model.methods().forEach(m -> descriptorTypes(m.methodType().stringValue(), descriptorOnly));
+        descriptorOnly.removeAll(refs);
+        for(final String raw : refs) {
+          checkReference(label, self, elementType(raw), outers, typeUses, available, forbidden, problems, false);
+        }
+        for(final String raw : descriptorOnly) {
+          checkReference(label, self, raw, outers, typeUses, available, forbidden, problems, true);
+        }
+
+        for(final var pe : model.constantPool()) {
+          if(pe instanceof final StringEntry se) {
+            final String resource = resolveResource(self, se.stringValue(), resources, entries);
+            if(resource != null) {
               problems.add(label + " JAR: resource missing: " + self + " names \"" + se.stringValue() + "\" -> " + resource);
             }
           }
@@ -137,6 +141,40 @@ public final class PackagedArtifactCheck {
       }
     }
     return new ArrayList<>(problems);
+  }
+
+  private static void checkReference(final String label, final String self, final String ref, final Set<String> outers, final Set<String> typeUses,
+                                     final Set<String> available, final Set<String> forbidden, final Set<String> problems, final boolean descriptor) {
+    if(ref == null || !(ref.startsWith("legend/") || ref.startsWith("hdposestudio/"))) {
+      return;
+    }
+    // An outer class named only by an InnerClasses entry is not loaded when the nested class is used.
+    if(!descriptor && outers.contains(ref) && !typeUses.contains(ref)) {
+      return;
+    }
+    final String edge = self + " -> " + ref;
+    if(INERT_CLASS_EDGES.contains(edge)) {
+      return;
+    }
+    final String how = descriptor ? " (in a descriptor)" : "";
+    if(available != null && !available.contains(ref) && (studioSide(self) || !ALLOWED_UNUSED_ENGINE_EDGES.contains(edge))) {
+      problems.add(label + " JAR: class missing" + how + ": " + edge);
+    }
+    if(forbidden.contains(ref)) {
+      problems.add(label + " JAR: uses a Studio-only class" + how + ": " + edge);
+    }
+  }
+
+  private static void descriptorTypes(final String descriptor, final Set<String> out) {
+    int i = descriptor.indexOf('L');
+    while(i >= 0) {
+      final int end = descriptor.indexOf(';', i);
+      if(end < 0) {
+        return;
+      }
+      out.add(descriptor.substring(i + 1, end));
+      i = descriptor.indexOf('L', end);
+    }
   }
 
   private static Set<String> typeUses(final ClassModel model) {
@@ -171,18 +209,35 @@ public final class PackagedArtifactCheck {
     return ref.length() <= 1 ? null : ref;
   }
 
-  private static String resolveResource(final String self, final String value, final Set<String> resources) {
+  /**
+   * Returns the main resource a string names when none of its possible locations is in this JAR, else null. "/x" is
+   * absolute; "x" is tried relative to the class's package (Class.getResource) and to the classloader root
+   * (ClassLoader.getResource). Only names of resources that exist in the main resources count.
+   */
+  private static String resolveResource(final String self, final String value, final Set<String> resources, final Set<String> entries) {
     if(value.isEmpty() || value.length() > 200 || value.endsWith("/") || value.indexOf('.') < 0) {
       return null;
     }
-    final String candidate;
+    final List<String> candidates = new ArrayList<>();
     if(value.startsWith("/")) {
-      candidate = value.substring(1);
+      candidates.add(value.substring(1));
     } else {
       final int slash = self.lastIndexOf('/');
-      candidate = (slash < 0 ? "" : self.substring(0, slash + 1)) + value;
+      candidates.add((slash < 0 ? "" : self.substring(0, slash + 1)) + value);
+      candidates.add(value);
     }
-    return resources.contains(candidate) ? candidate : null;
+    String named = null;
+    for(final String c : candidates) {
+      if(resources.contains(c)) {
+        if(entries.contains(c)) {
+          return null;
+        }
+        if(named == null) {
+          named = c;
+        }
+      }
+    }
+    return named;
   }
 
   private static Set<String> resourceUniverse(final Path dir) throws IOException {

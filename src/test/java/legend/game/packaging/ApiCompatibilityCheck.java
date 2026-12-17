@@ -65,8 +65,8 @@ public final class ApiCompatibilityCheck {
       for(final String line : Files.readAllLines(waivers, StandardCharsets.UTF_8)) {
         final int hash = line.indexOf(" # ");
         if(!line.isBlank() && !line.startsWith("#")) {
-          if(hash < 0) {
-            throw new IllegalArgumentException("Waiver needs \" # reason\": " + line);
+          if(hash < 0 || line.substring(hash + 3).isBlank()) {
+            throw new IllegalArgumentException("Waiver needs a non-blank \" # reason\": " + line);
           }
           waived.add(line.substring(0, hash).strip());
         }
@@ -91,6 +91,9 @@ public final class ApiCompatibilityCheck {
   /**
    * Either upstreamTopLevel (by top-level class) or exactClasses selects the classes to describe. The baseline holds declared
    * members only; the check includes inherited ones, so a member moved to a superclass in the JAR still matches.
+   * Each line ends with the access level and binary-relevant modifiers. In check mode every current element also emits the
+   * looser forms it satisfies (public satisfies protected, non-final satisfies final, non-abstract satisfies abstract), so a
+   * baseline line matches only if the current element is at least as usable as the released one.
    */
   private static TreeSet<String> surface(final Path jar, final Set<String> upstreamTopLevel, final Set<String> exactClasses, final boolean inherited) throws IOException {
     final Map<String, ClassModel> models = new HashMap<>();
@@ -105,6 +108,7 @@ public final class ApiCompatibilityCheck {
       }
     }
 
+    final boolean variants = inherited; // check mode
     final TreeSet<String> lines = new TreeSet<>();
     for(final ClassModel m : models.values()) {
       final String name = m.thisClass().asInternalName();
@@ -113,34 +117,68 @@ public final class ApiCompatibilityCheck {
       if(!selected || !visible(m)) {
         continue;
       }
-      lines.add("class " + name);
+      final Set<AccessFlag> cf = m.flags().flags();
+      final boolean iface = cf.contains(AccessFlag.INTERFACE);
+      for(final String abs : options(cf.contains(AccessFlag.ABSTRACT) && !iface, variants, " abstract")) {
+        for(final String fin : options(cf.contains(AccessFlag.FINAL), variants, " final")) {
+          lines.add("class " + name + " public" + abs + fin + (iface ? " interface" : ""));
+        }
+      }
       m.methods().stream().filter(mm -> mm.methodName().equalsString("<init>"))
         .filter(mm -> exposed(mm.flags().flags()))
-        .forEach(mm -> lines.add("init " + name + "#" + mm.methodType().stringValue()));
+        .forEach(mm -> {
+          for(final String acc : access(mm.flags().flags(), variants)) {
+            lines.add("init " + name + "#" + mm.methodType().stringValue() + " " + acc);
+          }
+        });
       // Own and inherited members: a member that moved to a superclass still links through this class.
       final Set<String> seen = new HashSet<>();
       for(ClassModel c = m; c != null; c = inherited ? c.superclass().map(s -> models.get(s.asInternalName())).orElse(null) : null) {
         for(final var f : c.fields()) {
-          if(exposed(f.flags().flags()) && !f.flags().has(AccessFlag.SYNTHETIC)) {
-            final String key = "field " + name + "#" + f.fieldName().stringValue() + ":" + f.fieldType().stringValue() + (f.flags().has(AccessFlag.STATIC) ? " static" : "");
-            if(seen.add(key)) {
-              lines.add(key);
+          final Set<AccessFlag> ff = f.flags().flags();
+          if(!exposed(ff) || ff.contains(AccessFlag.SYNTHETIC)) {
+            continue;
+          }
+          final String key = "field " + name + "#" + f.fieldName().stringValue() + ":" + f.fieldType().stringValue() + (ff.contains(AccessFlag.STATIC) ? " static" : "");
+          if(seen.add(key)) {
+            for(final String acc : access(ff, variants)) {
+              for(final String fin : options(ff.contains(AccessFlag.FINAL), variants, " final")) {
+                lines.add(key + " " + acc + fin);
+              }
             }
           }
         }
         for(final var mm : c.methods()) {
+          final Set<AccessFlag> mf = mm.flags().flags();
           final String mn = mm.methodName().stringValue();
-          if(mn.startsWith("<") || !exposed(mm.flags().flags()) || mm.flags().has(AccessFlag.SYNTHETIC) || mm.flags().has(AccessFlag.BRIDGE)) {
+          if(mn.startsWith("<") || !exposed(mf) || mf.contains(AccessFlag.SYNTHETIC) || mf.contains(AccessFlag.BRIDGE)) {
             continue;
           }
-          final String key = "method " + name + "#" + mn + mm.methodType().stringValue() + (mm.flags().has(AccessFlag.STATIC) ? " static" : "");
+          final String key = "method " + name + "#" + mn + mm.methodType().stringValue() + (mf.contains(AccessFlag.STATIC) ? " static" : "");
           if(seen.add(key)) {
-            lines.add(key);
+            for(final String acc : access(mf, variants)) {
+              for(final String fin : options(mf.contains(AccessFlag.FINAL), variants, " final")) {
+                lines.add(key + " " + acc + fin);
+              }
+            }
           }
         }
       }
     }
     return lines;
+  }
+
+  /** The modifier as released; in check mode an element without it also satisfies a baseline line that has it. */
+  private static List<String> options(final boolean present, final boolean variants, final String modifier) {
+    return present ? List.of(modifier) : variants ? List.of("", modifier) : List.of("");
+  }
+
+  /** In check mode public also satisfies protected; narrowing public to protected breaks compiled callers. */
+  private static List<String> access(final Set<AccessFlag> flags, final boolean variants) {
+    if(flags.contains(AccessFlag.PUBLIC)) {
+      return variants ? List.of("public", "protected") : List.of("public");
+    }
+    return List.of("protected");
   }
 
   private static boolean visible(final ClassModel m) {

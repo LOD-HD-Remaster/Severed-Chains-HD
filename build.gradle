@@ -2126,11 +2126,21 @@ tasks.register('poseStudioClosureCheck', JavaExec) {
   args layout.buildDirectory.dir('posestudio-input').get().asFile.absolutePath
 }
 
+// M3: regression controls for the two packaging checks below; both checks depend on them, so CI always runs them.
+tasks.register('packagingChecksTest', Test) {
+  group = 'verification'
+  description = 'Runs the regression controls for packagedArtifactCheck and apiCompatibilityCheck.'
+  testClassesDirs = sourceSets.test.output.classesDirs
+  classpath = sourceSets.test.runtimeClasspath
+  useJUnitPlatform()
+  filter { includeTestsMatching 'legend.game.packaging.*' }
+}
+
 // M3: the built Player and Studio JARs ship every project class and named resource their own classes use (no game data needed).
 tasks.register('packagedArtifactCheck', JavaExec) {
   group = 'verification'
   description = 'Checks the Player and Studio JARs for missing classes and resources, and Player use of Studio-only classes.'
-  dependsOn 'jar', 'poseStudioJar', 'poseStudioLibs', 'testClasses', 'processResources'
+  dependsOn 'jar', 'poseStudioJar', 'poseStudioLibs', 'testClasses', 'processResources', 'packagingChecksTest'
   classpath = files(sourceSets.test.output.classesDirs)
   mainClass = 'legend.game.packaging.PackagedArtifactCheck'
   args tasks.named('jar').flatMap { it.archiveFile }.get().asFile.absolutePath,
@@ -2143,7 +2153,7 @@ tasks.register('packagedArtifactCheck', JavaExec) {
 tasks.register('apiCompatibilityCheck', JavaExec) {
   group = 'verification'
   description = 'Fails if the Player JAR removes or changes public API listed in api/player-api-baseline.txt.'
-  dependsOn 'jar', 'testClasses'
+  dependsOn 'jar', 'testClasses', 'packagingChecksTest'
   inputs.files('api/player-api-baseline.txt', 'api/player-api-waivers.txt')
   classpath = files(sourceSets.test.output.classesDirs)
   mainClass = 'legend.game.packaging.ApiCompatibilityCheck'
