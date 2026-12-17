@@ -17,7 +17,7 @@ import static legend.core.IoHelper.pathToByteBuffer;
 import static org.lwjgl.stb.STBImage.stbi_failure_reason;
 import static org.lwjgl.stb.STBImage.stbi_load_from_memory;
 import static org.lwjgl.system.MemoryStack.stackPush;
-import static org.lwjgl.system.MemoryUtil.memFree;
+import static org.lwjgl.stb.STBImage.stbi_image_free;
 
 public class TextureBuilder {
   private final String name;
@@ -47,6 +47,7 @@ public class TextureBuilder {
     for(final Runnable runnable : this.cleanup) {
       runnable.run();
     }
+    this.cleanup.clear();
   }
 
   public void png(final Path path) {
@@ -71,9 +72,8 @@ public class TextureBuilder {
         throw new RuntimeException("Failed to load image: " + stbi_failure_reason());
       }
 
+      this.cleanup.add(() -> stbi_image_free(data));
       this.data(data, w.get(0), h.get(0));
-
-      this.cleanup.add(() -> memFree(data));
     } finally {
       Reference.reachabilityFence(imageBuffer);
     }
