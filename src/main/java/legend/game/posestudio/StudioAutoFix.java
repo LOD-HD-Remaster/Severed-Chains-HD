@@ -449,8 +449,11 @@ final class StudioAutoFix {
       // Locate the single authored keyframe at k with activeJoints[joint].
       final int kfIndex = findKeyframeAt(working, k);
       if(kfIndex < 0 || !working.keyframes.get(kfIndex).activeJoints[joint]) {
-        skipped.add(new SkippedItem(f.id(), f.code().name(), jointName, k,
-          "Spike is not caused by an active authored keyframe at frame " + k + "."));
+        final String reason = working.jointUsesBetweenFrameKey(k, joint)
+          ? "This joint uses a correction key between native frames. Safe Fix requires an active key on frame " + k
+            + ". Inspect the between-frame correction on the timeline."
+          : "Safe Fix requires an active correction key for this joint on frame " + k + ".";
+        skipped.add(new SkippedItem(f.id(), f.code().name(), jointName, k, reason));
         continue;
       }
       // Ensure isolated single-key spike (no adjacent spike on the same joint; compare by ID, not identity — B3).

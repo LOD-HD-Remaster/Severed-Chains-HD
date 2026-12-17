@@ -399,6 +399,20 @@ public final class StudioCorrectionLayer {
     this.evaluate(keyPos, baseline, outPose, weight, rig, handJointName, null, null, true, diagnostic);
   }
 
+  boolean jointUsesBetweenFrameKey(final float frame, final int joint) {
+    if(this.keyframes.isEmpty() || this.blendWeightAt(frame) <= 1e-4f) {
+      return false;
+    }
+    this.sort();
+    final KeySpan span = this.keySpan(this.keyframes, frame);
+    return span.fraction() < 1f && isActiveBetweenFrames(span.first(), joint)
+      || span.fraction() > 0f && isActiveBetweenFrames(span.last(), joint);
+  }
+
+  private static boolean isActiveBetweenFrames(final CorrectiveKeyframe key, final int joint) {
+    return key.activeJoints[joint] && Math.abs(key.keyPos - Math.round(key.keyPos)) > 1e-4f;
+  }
+
   private record KeySpan(CorrectiveKeyframe first, CorrectiveKeyframe last, float fraction) { }
 
   private KeySpan keySpan(final List<CorrectiveKeyframe> track, final float keyPos) {
