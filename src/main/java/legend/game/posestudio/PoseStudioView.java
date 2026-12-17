@@ -426,6 +426,14 @@ public final class PoseStudioView extends StudioEditorCommands {
     return this;
   }
 
+  boolean writeFile(final Path target, final boolean announce) {
+    return this.documents.writeFile(target, announce);
+  }
+
+  void export() {
+    this.documents.export();
+  }
+
   public PoseStudioView(final StudioRig rig, final Path textureFile, final Path saveDir, final boolean blockingTexture) {
     this(rig, textureFile, saveDir, blockingTexture, null, null);
   }

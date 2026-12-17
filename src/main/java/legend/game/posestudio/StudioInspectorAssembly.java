@@ -194,12 +194,12 @@ final class StudioInspectorAssembly {
 
     final Button save = new Button("Save Pose");
     save.setTooltip(PoseStudioView.tip("Save the pose you see now as a single pose file (*.pose.json) that you can import into an animation later. This is NOT your animation project: use Save or Save As for that."));
-    save.setOnAction(e -> editorView.documents.writeFile(editorView.savedFile, true));
+    save.setOnAction(e -> editorView.writeFile(editorView.savedFile, true));
     final Button load = new Button("Load saved pose");
     load.setOnAction(e -> editorView.documents.loadSaved());
     final Button export = new Button("Export pose copy");
     export.setTooltip(PoseStudioView.tip("Save a dated copy of the current pose file. Not the animation project and not the file the game reads."));
-    export.setOnAction(e -> editorView.documents.export());
+    export.setOnAction(e -> editorView.export());
     editorView.status.setWrapText(true);
     editorView.experience.tag(export, ExperienceMode.INTERMEDIATE, "pose.export");
     poseTabBox.getChildren().addAll(new FlowPane(6, 4, save, load, export), editorView.status);
@@ -565,7 +565,7 @@ final class StudioInspectorAssembly {
             editorView.documents.saveProject();
           }
         } else {
-          editorView.documents.writeFile(editorView.savedFile, true);
+          editorView.writeFile(editorView.savedFile, true);
         }
         e.consume();
       } else if(e.getCode() == KeyCode.F1) {
@@ -611,11 +611,11 @@ final class StudioInspectorAssembly {
     final MenuItem mRecover = new MenuItem("Recover Interrupted Session...");
     mRecover.setOnAction(e -> editorView.projectDialogs.chooseRecovery());
     final MenuItem mSavePose = new MenuItem("Save Pose (single pose file)");
-    mSavePose.setOnAction(e -> { if(editorView.clip != null) editorView.documents.writeClipFile(editorView.animSavedFile, true); else editorView.documents.writeFile(editorView.savedFile, true); });
+    mSavePose.setOnAction(e -> { if(editorView.clip != null) editorView.documents.writeClipFile(editorView.animSavedFile, true); else editorView.writeFile(editorView.savedFile, true); });
     editorView.menuSave.setOnAction(e -> editorView.documents.saveProject());
     editorView.menuSaveAs.setOnAction(e -> editorView.documents.saveProjectAs());
     final MenuItem mExportPose = new MenuItem("Export Pose Copy (not the game file)");
-    mExportPose.setOnAction(e -> editorView.documents.export());
+    mExportPose.setOnAction(e -> editorView.export());
     final MenuItem mExportCorr = new MenuItem("Export for the Game...");
     mExportCorr.setOnAction(e -> editorView.projectDialogs.exportCorrectionFile());
     final MenuItem mCorrectionFolder = new MenuItem("Set Game Corrections Folder...");
