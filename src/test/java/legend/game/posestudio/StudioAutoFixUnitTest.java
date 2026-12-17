@@ -2,7 +2,14 @@ package legend.game.posestudio;
 
 import org.joml.Quaterniond;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -64,6 +71,26 @@ class StudioAutoFixUnitTest {
     assertNull(StudioAutoFix.solveAuthoredForWeight(qNat, qTargetOk, 0.25f));
     // Zero weight -> must refuse.
     assertNull(StudioAutoFix.solveAuthoredForWeight(qNat, qTargetOk, 0f));
+  }
+
+  @Test
+  void onlyAnActiveBetweenFrameKeyUsedByTheSampleIsReported() {
+    final var layer = new StudioCorrectionLayer();
+    final var pose = new StudioPose(2);
+    final var start = new StudioCorrectionLayer.CorrectiveKeyframe(0f, pose, 2);
+    final var between = new StudioCorrectionLayer.CorrectiveKeyframe(2.25f, pose, 2);
+    final var end = new StudioCorrectionLayer.CorrectiveKeyframe(4f, pose, 2);
+    start.activeJoints[0] = end.activeJoints[0] = between.activeJoints[0] = true;
+    layer.keyframes.addAll(List.of(start, between, end));
+
+    assertTrue(layer.jointUsesBetweenFrameKey(2f, 0));
+    assertTrue(layer.jointUsesBetweenFrameKey(3f, 0));
+    assertFalse(layer.jointUsesBetweenFrameKey(2f, 1));
+    assertFalse(layer.jointUsesBetweenFrameKey(0f, 0));
+    assertFalse(layer.jointUsesBetweenFrameKey(4f, 0));
+    layer.holdPose = true;
+    assertFalse(layer.jointUsesBetweenFrameKey(2f, 0));
+    assertTrue(layer.jointUsesBetweenFrameKey(3f, 0));
   }
 
   @Test
@@ -212,5 +239,107 @@ class StudioAutoFixUnitTest {
       }
     };
     assertNull(StudioAutoFix.checkInvariance(joints, nanBase, nanBase, List.of()));
+  }
+
+  private static final int RIGHT_ARM = 1;
+  private static final int LEFT_ARM = 2;
+
+  @Test
+  void removesTheKeyWhenItContainsOnlyAnInvalidChannel(@TempDir final Path directory) throws IOException {
+    final StudioRig rig = rig(directory);
+    final StudioCorrectionLayer layer = new StudioCorrectionLayer();
+    layer.keyframes.add(key(2f, RIGHT_ARM, Float.NaN));
+
+    final var plan = plan(rig, layer);
+
+    assertTrue(plan.hasFixes(), plan.summaryText());
+    assertTrue(plan.idempotent(), plan.summaryText());
+    assertTrue(plan.proposedLayer().keyframes.isEmpty());
+    assertTrue(Float.isNaN(layer.keyframes.getFirst().pose.euler[RIGHT_ARM][0]), "Planning must not edit the live layer");
+  }
+
+  @Test
+  void keepsFiniteGuardWhenPruningWouldChangeAnUnrelatedArm(@TempDir final Path directory) throws IOException {
+    final StudioRig rig = rig(directory);
+    final StudioCorrectionLayer layer = new StudioCorrectionLayer();
+    layer.keyframes.add(key(0f, LEFT_ARM, 15f));
+    layer.keyframes.add(key(2f, RIGHT_ARM, Float.NaN));
+    layer.keyframes.add(key(4f, LEFT_ARM, 20f));
+
+    final var plan = plan(rig, layer);
+
+    assertTrue(plan.hasFixes(), plan.summaryText());
+    assertTrue(plan.idempotent(), plan.summaryText());
+    assertEquals(1, plan.edits().size(), plan.summaryText());
+    assertTrue(plan.summaryText().contains("reset to finite native guard"), plan.summaryText());
+    final var repaired = plan.proposedLayer().keyframes;
+    assertEquals(3, repaired.size());
+    assertEquals(2f, repaired.get(1).keyPos);
+    assertEquals(0f, repaired.get(1).pose.euler[RIGHT_ARM][0]);
+    assertEquals(15f, repaired.getFirst().pose.euler[LEFT_ARM][0]);
+    assertEquals(20f, repaired.getLast().pose.euler[LEFT_ARM][0]);
+
+    final StudioClip clip = clip(rig);
+    final StudioCorrectionLayer pruned = layer.copy();
+    pruned.keyframes.remove(1);
+    final var repair = List.of(new StudioAutoFix.RepairedChannel(2f, RIGHT_ARM, true));
+    final var before = new ReplaySampler(rig, clip, layer, null);
+    final String refusal = StudioAutoFix.checkInvariance(rig.names, before, new ReplaySampler(rig, clip, pruned, null), repair);
+    assertNotNull(refusal);
+    assertTrue(refusal.startsWith("Unrelated joint LeftArm changed"), refusal);
+    assertNull(StudioAutoFix.checkInvariance(rig.names, before, new ReplaySampler(rig, clip, plan.proposedLayer(), null), repair));
+  }
+
+  private static StudioAutoFix.AutoFixPlan plan(final StudioRig rig, final StudioCorrectionLayer layer) {
+    return StudioAutoFix.plan(new StudioAnimDiagnostics.Prepared(rig), clip(rig), layer, null, "synthetic idle",
+      new StudioAnimDiagnostics.Config(), StudioAnimDiagnostics.Context.none(), "", null, null);
+  }
+
+  private static StudioClip clip(final StudioRig rig) {
+    final List<StudioClip.Keyframe> keys = new ArrayList<>();
+    for(int i = 0; i < 5; i++) {
+      keys.add(new StudioClip.Keyframe(i, i / 10f, new StudioPose(rig.jointCount), false));
+    }
+    return new StudioClip(rig.character, rig.sourceSha, "2".repeat(64), rig.nativeModelSha, "", "",
+      -1, -1, -1, keys.size(), 10f, keys);
+  }
+
+  private static StudioCorrectionLayer.CorrectiveKeyframe key(final float frame, final int joint, final float angle) {
+    final var key = new StudioCorrectionLayer.CorrectiveKeyframe(frame, new StudioPose(3), 3);
+    key.activeJoints[joint] = true;
+    key.pose.euler[joint][0] = angle;
+    return key;
+  }
+
+  private static StudioRig rig(final Path directory) throws IOException {
+    Files.writeString(directory.resolve("bind.json"), """
+      {"version":3,"mode":"source_rig_preserve_lengths","source_sha256":"%s","native_sha256":"%s",
+       "joint_names":["Hips","RightArm","LeftArm"],"parents":[-1,0,0],
+       "source_pivots":[[0,0,0],[0.5,1,0],[-0.5,1,0]]}
+      """.formatted("0".repeat(64), "1".repeat(64)));
+    final int vertices = 3;
+    final ByteBuffer mesh = ByteBuffer.allocate(16 + vertices * 32 + 12).order(ByteOrder.LITTLE_ENDIAN);
+    mesh.putInt(0x534c5254).putInt(1).putInt(vertices).putInt(3);
+    mesh.putFloat(0f).putFloat(0f).putFloat(0f);
+    mesh.putFloat(0.5f).putFloat(1f).putFloat(0f);
+    mesh.putFloat(-0.5f).putFloat(1f).putFloat(0f);
+    for(int i = 0; i < vertices; i++) {
+      mesh.putFloat(0f).putFloat(0f).putFloat(1f);
+    }
+    for(int i = 0; i < vertices; i++) {
+      mesh.putFloat(0f).putFloat(0f);
+    }
+    mesh.putInt(0).putInt(1).putInt(2);
+    Files.write(directory.resolve("mesh.trls"), mesh.array());
+    final ByteBuffer weights = ByteBuffer.allocate(20 + vertices * 32).order(ByteOrder.LITTLE_ENDIAN);
+    weights.putInt(0x52574754).putInt(1).putInt(vertices).putInt(4).putInt(3);
+    for(int i = 0; i < vertices; i++) {
+      weights.putInt(i).putInt(0).putInt(0).putInt(0);
+    }
+    for(int i = 0; i < vertices; i++) {
+      weights.putFloat(1f).putFloat(0f).putFloat(0f).putFloat(0f);
+    }
+    Files.write(directory.resolve("native-weights.bin"), weights.array());
+    return new StudioRig(directory, "synthetic");
   }
 }
