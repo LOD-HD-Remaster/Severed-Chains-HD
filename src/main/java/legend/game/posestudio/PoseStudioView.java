@@ -3,14 +3,11 @@ package legend.game.posestudio;
 import javafx.animation.AnimationTimer;
 import javafx.animation.PauseTransition;
 import javafx.geometry.Insets;
-import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.AmbientLight;
 import javafx.scene.DepthTest;
 import javafx.scene.Group;
-import javafx.scene.PerspectiveCamera;
-import javafx.scene.PointLight;
 import javafx.scene.Parent;
 import javafx.scene.SceneAntialiasing;
 import javafx.scene.SubScene;
@@ -21,7 +18,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
@@ -33,7 +29,6 @@ import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Slider;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
-import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextInputControl;
@@ -88,7 +83,7 @@ public final class PoseStudioView {
   // Apply the TD-55 workaround to this Haschel battle calibration from the first static pose.
   private static final String HASCHEL_BATTLE_CALIBRATION = "35f89f0f2d8287ba3927bbd846e21742d4823dcaab2f48ab3eabc1bf128cc715";
   public static final int WEAPON = -2;
-  private static final double S = 100.0;
+  private static final double S = StudioViewportCamera.SCENE_SCALE;
   private static final float DEG = (float)(Math.PI / 180.0);
 
   private final StudioRig rig;
@@ -118,8 +113,6 @@ public final class PoseStudioView {
   private final Pane viewPane = new Pane();
   private final Group modelGroup = new Group();
   private final Group overlay = new Group();
-  private final PerspectiveCamera camera = new PerspectiveCamera(true);
-  private final PointLight headlight = new PointLight(Color.gray(0.85));
   private final Sphere[] markers;
   private final Cylinder[] bones;
   private final Sphere[] nativeMarkers;
@@ -140,16 +133,9 @@ public final class PoseStudioView {
   private final PhongMaterial matBone = this.flat(Color.web("#b9c0c8"));
   private final PhongMaterial matNativeGhost = this.flat(Color.web("#4da6ff", 0.35));
 
-  // camera (orbit about a target, in the source frame)
-  private final Vector3f target = new Vector3f();
+  private final StudioViewportCamera viewportCamera;
   private final float restMinY;
   private final float unit; // character height in scene cm / 100: sizes of markers and the gizmo scale with it
-  private final float homeDistance;
-  private float yaw;
-  private float pitch = 0.12f;
-  private float distance;
-  private double lastX;
-  private double lastY;
 
   // selection and editing
   private int selected = -1;
@@ -203,15 +189,6 @@ public final class PoseStudioView {
   private final ComboBox<ExperienceMode> modeBox = new ComboBox<>();
   private final ToggleButton btnTimelineMore = new ToggleButton("More timeline options");
   private final ToggleButton btnTimelineBlend = new ToggleButton("Blending");
-  /** The tallest the timeline gets on its own; dragging the divider overrides it. */
-  private static final double TIMELINE_AUTO_MAX = 214;
-  /** Playback, file and correction rows: always visible, also when the timeline is collapsed. */
-  private VBox timelinePrimary;
-  private boolean timelineAuto = true;
-  private double autoTimelinePosition = -1;
-  private static final double NARROW_WIDTH = 960;
-  private boolean leftAutoCollapsed;
-  private boolean leftChosenByUser;
   private final Label guideLabel = new Label("");
   private final Label ikTargetLabel = new Label("IK Target (cm):");
   private final VBox inspectorBox = new VBox(4);
@@ -224,8 +201,7 @@ public final class PoseStudioView {
   private final Label replayNote = new Label("");
   private final Button btnGuideClose = new Button("Close guide");
   private GuidedTask activeTask;
-  private java.util.function.Consumer<String> helpOpener = this::openHelpTopic;
-  private java.util.function.Consumer<Path> manualOpener = this::openInSystem;
+  private final StudioEditorHelp editorHelp;
   private final Label ikIntroLabel = new Label("");
   private final Button btnSnapPrimary = new Button("Snap RightHand");
   private final Button btnSnapSecondary = new Button("Snap LeftHand");
@@ -330,27 +306,9 @@ public final class PoseStudioView {
   private final Label primaryErrLabel = new Label("Primary: not captured");
   private final Label secondaryErrLabel = new Label("Secondary: not captured");
   private final Button btnBakeGrips = new Button("Bake Grips...");
-  private final SplitPane horizontalSplit = new SplitPane();
-  private final SplitPane verticalSplit = new SplitPane();
+  private final StudioWindowLayout windowLayout = new StudioWindowLayout();
   private final TabPane inspectorTabs = new TabPane();
   private MenuBar menuBar;
-  private VBox leftPane;
-  private VBox timelineWrapper;
-  private VBox timelineBody;
-  private ScrollPane timelineBodyScroll;
-  private final Button btnToggleLeft = new Button("◀ Skeleton");
-  private final Button btnToggleRight = new Button("Inspector ▶");
-  private final Button btnToggleTimeline = new Button("▼ Timeline");
-  private CheckMenuItem menuShowLeft;
-  private CheckMenuItem menuShowRight;
-  private CheckMenuItem menuShowTimeline;
-  private boolean leftCollapsed;
-  private boolean rightCollapsed;
-  private boolean timelineCollapsed;
-  private boolean timelineCollapsedExplicit;
-  private double savedLeftDivider = 0.16;
-  private double savedRightDivider = 0.74;
-  private double savedTimelineDivider = 0.70;
   private final PauseTransition autosave = new PauseTransition(Duration.millis(500));
   private final Path workingFile;
   /** True after the user chose Discard for a pose with no animation open. */
@@ -521,6 +479,7 @@ public final class PoseStudioView {
     this.launchDir = saveDir;
     final StudioFolders.Choice folder = StudioFolders.choose(saveDir, rig);
     this.saveDir = folder.folder();
+    this.editorHelp = new StudioEditorHelp(this.saveDir, this::contextHelpTopic, this::say, this::notice);
     if(!folder.note().isEmpty()) {
       javafx.application.Platform.runLater(() -> this.say(folder.note()));
     }
@@ -581,9 +540,11 @@ public final class PoseStudioView {
     }
     this.unit = (float)((maxY - minY) * S / 100.0);
     this.restMinY = minY;
-    this.target.set(0, (minY + maxY) / 2, 0);
-    this.homeDistance = (float)((maxY - minY) * S * 2.4);
-    this.distance = this.homeDistance;
+    this.viewportCamera = new StudioViewportCamera(rig.forward, minY, maxY, () -> {
+      if(this.pos != null) {
+        this.updateOverlay();
+      }
+    });
 
     // joint markers and bones (+ optional semi-transparent native ghost skeleton)
     this.markers = new Sphere[rig.jointCount];
@@ -698,17 +659,14 @@ public final class PoseStudioView {
     this.buildGripMarkers();
     this.overlay.getChildren().addAll(this.primaryGripMarker, this.secondaryGripMarker, this.trajectoryGroup);
 
-    final Group world = new Group(this.modelGroup, this.liveObservation.scene(), new AmbientLight(Color.gray(0.5)), this.headlight, this.overlay, this.camera);
-    this.camera.setNearClip(1);
-    this.camera.setFarClip(8000);
-    this.camera.setFieldOfView(30);
+    final Group world = new Group(this.modelGroup, this.liveObservation.scene(), new AmbientLight(Color.gray(0.5)), this.viewportCamera.headlight(), this.overlay, this.viewportCamera.camera());
     this.sub = new SubScene(world, 800, 700, true, SceneAntialiasing.BALANCED);
-    this.sub.setCamera(this.camera);
+    this.sub.setCamera(this.viewportCamera.camera());
     this.sub.setFill(Color.web("#2b2f36"));
     this.viewPane.getChildren().add(this.sub);
     this.sub.widthProperty().bind(this.viewPane.widthProperty());
     this.sub.heightProperty().bind(this.viewPane.heightProperty());
-    this.installCameraControls();
+    this.viewportCamera.installControls(this.sub, this.viewPane);
 
     this.buildUi();
     this.autosave.setOnFinished(e -> {
@@ -723,7 +681,7 @@ public final class PoseStudioView {
     this.document.saved(this.authoringState());
     this.applyExperienceMode();
     this.recompute();
-    this.updateCamera();
+    this.viewportCamera.updateCamera();
     this.updateTimelineUi();
     this.frameTimer.start();
   }
@@ -1466,7 +1424,7 @@ public final class PoseStudioView {
   }
 
   private void updateOverlay() {
-    final float k = this.zoomFactor();
+    final float k = this.viewportCamera.zoomFactor();
     for(int j = 0; j < this.rig.jointCount; j++) {
       final Sphere m = this.markers[j];
       if(m == null) {
@@ -1592,37 +1550,19 @@ public final class PoseStudioView {
     }
   }
 
-  private float zoomFactor() {
-    return Math.max(0.25f, this.distance / this.homeDistance);
-  }
-
-  /** Viewport position of a point in the rig's source frame; null if it is behind the camera. */
   private Point2D projectLocal(final Vector3f src) {
-    final Vector3f[] b = this.cameraBasis();
-    final Vector3f rel = new Vector3f(src).sub(this.eyeSource());
-    final float z = rel.dot(b[2]);
-    if(z <= 0) {
-      return null;
-    }
-    final double h = this.sub.getHeight();
-    final double tan = Math.tan(Math.toRadians(this.camera.getFieldOfView()) / 2);
-    return new Point2D(this.sub.getWidth() / 2 + rel.dot(b[0]) / z / tan * (h / 2), h / 2 - rel.dot(b[1]) / z / tan * (h / 2));
+    return this.viewportCamera.projectLocal(src, this.sub);
   }
 
   /** Screen position (scene coordinates) of a point in the rig's source frame; null if it is behind the camera. Used by tests to aim synthetic mouse events. */
   public Point2D projectToScene(final Vector3f src) {
-    final Point2D p = this.projectLocal(src);
+    final Point2D p = this.viewportCamera.projectLocal(src, this.sub);
     return p == null ? null : this.sub.localToScene(p);
   }
 
-  /** Looks at the model from the direction {@code dir} (source frame, from the model toward the camera), for tests and the "view along axis" shortcut. */
+  /** Looks at the model from the given direction in source coordinates. */
   public void lookFrom(final Vector3f dir) {
-    final Vector3f d = new Vector3f(dir).normalize();
-    final Vector3f side = new Vector3f(0, 1, 0).cross(this.rig.forward).normalize();
-    this.pitch = (float)Math.asin(Math.max(-1, Math.min(1, d.y)));
-    this.yaw = (float)Math.atan2(d.dot(side), d.dot(this.rig.forward));
-    this.distance = this.homeDistance;
-    this.updateCamera();
+    this.viewportCamera.lookFrom(dir);
   }
 
   /** The three gizmo rings (X, Y, Z), for tests. */
@@ -1632,7 +1572,7 @@ public final class PoseStudioView {
 
   /** Centre of the gizmo and the world axis and radius (metres) of ring k, for tests. */
   public Vector3f[] ringGeometry(final int k) {
-    final float radius = this.unit * 12f * this.zoomFactor() / (float)S;
+    final float radius = this.unit * 12f * this.viewportCamera.zoomFactor() / (float)S;
     return new Vector3f[] {new Vector3f(this.pos[this.selected]), this.ringAxis(k), new Vector3f(radius, 0, 0)};
   }
 
@@ -1772,7 +1712,7 @@ public final class PoseStudioView {
     final boolean showIk = (this.ikMode && this.activeIkLimb != null && !showWeapon) || showWeapon;
     this.ikGizmo.setVisible(showIk);
     if(showIk) {
-      final float zoom = this.zoomFactor();
+      final float zoom = this.viewportCamera.zoomFactor();
       final float len = this.unit * 13f * zoom;
       final float thick = this.unit * 0.45f * zoom;
       final float tipR = this.unit * 1.15f * zoom;
@@ -1813,7 +1753,7 @@ public final class PoseStudioView {
     if(this.selected < 0 && !showWeapon) {
       return;
     }
-    final float radius = this.unit * 12f * 1.2f * this.zoomFactor();
+    final float radius = this.unit * 12f * 1.2f * this.viewportCamera.zoomFactor();
     final Vector3f center = toScene(this.selected == WEAPON ? new Vector3f(this.pose.weaponPos[0], this.pose.weaponPos[1], this.pose.weaponPos[2]) : this.pos[this.selected]);
     for(int k = 0; k < 3; k++) {
       final Vector3f a = this.ringAxis(k);
@@ -2012,7 +1952,7 @@ public final class PoseStudioView {
     this.updateScopeEffect();
     this.updateGuidePanel();
     this.updateTimelineUi();
-    this.fitTimeline();
+    this.windowLayout.fitTimeline();
   }
 
   private static String handWords(final String joint) {
@@ -2317,91 +2257,23 @@ public final class PoseStudioView {
 
   /** The plain text of a help topic (test hook). */
   String helpTopicText(final String id) {
-    final StudioHelp.Topic t = StudioHelp.topic(id);
-    return t.title() + "\n\n" + t.body();
+    return this.editorHelp.helpTopicText(id);
   }
 
-  /** The configured or discovered user manual, or null. */
   Path manualFile() {
-    return StudioHelp.manualPath(this.saveDir);
+    return this.editorHelp.manualFile();
   }
 
   void openHelpTopic(final String id) {
-    if("live-game".equals(id)) {
-      try {
-        final Path help = ExperienceMode.prefsPath().toAbsolutePath().getParent().resolve("help");
-        this.openInSystem(StudioHelp.prepareLiveContributorLesson(help));
-        return;
-      } catch(final IOException failure) {
-        this.say(failure.getMessage());
-      }
-    }
-    final Path entry = StudioHelp.academyEntry();
-    if(!Files.isRegularFile(entry) || !Files.isReadable(entry)) {
-      this.openManual(id, "Academy not found or unreadable at " + entry + ". Restore the academy folder from the Studio ZIP.");
-      return;
-    }
-    final java.net.URI uri = StudioHelp.academyUri(entry, id);
-    final Thread browser = new Thread(() -> {
-      try {
-        StudioHelp.openAcademy(entry, uri);
-        javafx.application.Platform.runLater(() -> this.say("Opened Academy Help: " + uri));
-      } catch(final Exception ex) {
-        javafx.application.Platform.runLater(() -> this.openManual(id, "Could not open Academy at " + entry
-          + ". Check the default browser or open index.html directly. " + ex.getMessage()));
-      }
-    }, "open-academy");
-    browser.setDaemon(true);
-    browser.start();
-  }
-
-  private void openManual(final String topicId, final String reason) {
-    final Path m = this.manualFile();
-    if(m == null) {
-      final String message = reason + " The interim manual was not found. Restore docs/USER_MANUAL.md or set HD_POSE_STUDIO_MANUAL to its path.";
-      this.say(message);
-      this.notice(message + "\n\n" + this.helpTopicText(topicId));
-      return;
-    }
-    final String message = reason + " Opening the interim manual at " + m + ".";
-    this.say(message);
-    this.notice(message);
-    this.manualOpener.accept(m);
-  }
-
-  /** The default manual opener: the system's default program for the file (off the UI thread). */
-  private void openInSystem(final Path m) {
-    final Thread th = new Thread(() -> {
-      try {
-        java.awt.Desktop.getDesktop().open(m.toFile());
-      } catch(final Exception ex) {
-        final String windows = System.getenv("SystemRoot");
-        if(System.getProperty("os.name").startsWith("Windows") && windows != null) {
-          try {
-            final Path notepad = Path.of(windows, "System32", "notepad.exe");
-            new ProcessBuilder(notepad.toString(), m.toAbsolutePath().toString()).start();
-            return;
-          } catch(final IOException fallback) {
-            ex.addSuppressed(fallback);
-          }
-        }
-        final String message = "Could not open the interim manual. Open " + m + " in a text editor. " + ex.getMessage();
-        javafx.application.Platform.runLater(() -> {
-          this.say(message);
-          this.notice(message);
-        });
-      }
-    }, "open-manual");
-    th.setDaemon(true);
-    th.start();
+    this.editorHelp.openHelpTopic(id);
   }
 
   void setHelpOpenerForTest(final java.util.function.Consumer<String> opener) {
-    this.helpOpener = opener;
+    this.editorHelp.setHelpOpenerForTest(opener);
   }
 
   void setManualOpenerForTest(final java.util.function.Consumer<Path> opener) {
-    this.manualOpener = opener;
+    this.editorHelp.setManualOpenerForTest(opener);
   }
 
   /** The menu item with this label (test hook; walks the menu bar). */
@@ -2423,29 +2295,9 @@ public final class PoseStudioView {
   }
 
   private javafx.scene.control.MenuButton buildHelpMenuButton() {
-    final javafx.scene.control.MenuButton mb = new javafx.scene.control.MenuButton("Help");
-    mb.setTooltip(tip("Explanations of what each part of the editor does (F1 opens help for where you are working), and the full user manual."));
-    mb.getItems().addAll(this.helpMenuItems());
-    this.modeNodes.put("quick.help", mb);
-    return mb;
-  }
-
-  private java.util.List<MenuItem> helpMenuItems() {
-    final java.util.List<MenuItem> items = new java.util.ArrayList<>();
-    final MenuItem ctx = new MenuItem("Help for where I am working  (F1)");
-    ctx.setOnAction(e -> this.helpOpener.accept(this.contextHelpTopic()));
-    final MenuItem man = new MenuItem("Open the full user manual");
-    man.setOnAction(e -> this.openHelpTopic(null));
-    final Menu topics = new Menu("Help topics");
-    for(final StudioHelp.Topic t : StudioHelp.topics().values()) {
-      final MenuItem mi = new MenuItem(t.title());
-      mi.setOnAction(e -> this.helpOpener.accept(t.id()));
-      topics.getItems().add(mi);
-    }
-    items.add(ctx);
-    items.add(man);
-    items.add(topics);
-    return items;
+    final javafx.scene.control.MenuButton button = this.editorHelp.buildHelpMenuButton();
+    this.modeNodes.put("quick.help", button);
+    return button;
   }
 
   static Tooltip tip(final String text) {
@@ -2950,11 +2802,11 @@ public final class PoseStudioView {
 
   /** Mouse ray in the rig's source frame: {origin, direction}. */
   public Vector3f[] rayFor(final double px, final double py) {
-    final Vector3f[] basis = this.cameraBasis(); // right, up, forward (source frame)
-    final Vector3f eye = this.eyeSource();
+    final Vector3f[] basis = this.viewportCamera.cameraBasis(); // right, up, forward (source frame)
+    final Vector3f eye = this.viewportCamera.eyeSource();
     final double w = this.sub.getWidth();
     final double h = this.sub.getHeight();
-    final double tan = Math.tan(Math.toRadians(this.camera.getFieldOfView()) / 2);
+    final double tan = Math.tan(Math.toRadians(this.viewportCamera.camera().getFieldOfView()) / 2);
     final double sx = (px - w / 2) / (h / 2) * tan;
     final double sy = (py - h / 2) / (h / 2) * tan;
     final Vector3f dir = new Vector3f(basis[2]).add(new Vector3f(basis[0]).mul((float)sx)).add(new Vector3f(basis[1]).mul((float)-sy)).normalize();
@@ -2968,7 +2820,7 @@ public final class PoseStudioView {
       return null;
     }
     final float t = new Vector3f(this.dragCenter).sub(ray[0]).dot(this.dragNormal) / denom;
-    final float maxT = Math.max(20f, 10f * this.distance / 100f);
+    final float maxT = Math.max(20f, 10f * this.viewportCamera.distance() / 100f);
     if(!Float.isFinite(t) || t <= 0.05f || t > maxT) {
       return null;
     }
@@ -2997,7 +2849,7 @@ public final class PoseStudioView {
     this.frozenShiftY = this.lastShiftY; // the floor lock re-applies when the drag ends, so the pivot does not slide under the cursor
 
     // Face-on ring: angle between the grab point and the cursor around the ring axis (exact). Edge-on ring: drag along the ring's screen tangent.
-    final Vector3f toCenter = new Vector3f(this.dragCenter).sub(this.eyeSource()).normalize();
+    final Vector3f toCenter = new Vector3f(this.dragCenter).sub(this.viewportCamera.eyeSource()).normalize();
     this.dragLinear = Math.abs(toCenter.dot(this.dragNormal)) < 0.3f;
     this.dragStart = null;
     if(!this.dragLinear) {
@@ -3013,7 +2865,7 @@ public final class PoseStudioView {
   private void beginLinearDrag(final double px, final double py) {
     final Vector3f u = perpendicular(this.dragNormal);
     final Vector3f v = new Vector3f(this.dragNormal).cross(u);
-    final float radius = this.unit * 12f * this.zoomFactor() / (float)S;
+    final float radius = this.unit * 12f * this.viewportCamera.zoomFactor() / (float)S;
     final Point2D centerPx = this.projectLocal(this.dragCenter);
     int best = 0;
     double bestDistance = Double.MAX_VALUE;
@@ -3251,7 +3103,7 @@ public final class PoseStudioView {
     final Vector3f origin = isWeapon
       ? new Vector3f(this.pose.weaponPos[0], this.pose.weaponPos[1], this.pose.weaponPos[2])
       : this.ikTargetWorld;
-    final Vector3f toCam = new Vector3f(this.eyeSource()).sub(origin);
+    final Vector3f toCam = new Vector3f(this.viewportCamera.eyeSource()).sub(origin);
     if(toCam.lengthSquared() < 1e-8f) {
       toCam.set(0, 0, 1);
     } else {
@@ -3286,7 +3138,7 @@ public final class PoseStudioView {
     final float delta = Math.max(-10f, Math.min(10f, rawDelta));
     final Vector3f next = new Vector3f(this.ikDragStartTarget).fma(delta, this.ikDragAxisVec);
     if(this.selected == WEAPON && this.weapon != null) {
-      if(this.eyeSource().distance(next) < 0.35f) {
+      if(this.viewportCamera.eyeSource().distance(next) < 0.35f) {
         return;
       }
       this.pose.weaponPos[0] = next.x;
@@ -3630,8 +3482,7 @@ public final class PoseStudioView {
     this.setPlaying(false);
     this.modelGroup.setVisible(!value);
     this.overlay.setVisible(!value);
-    this.timelineWrapper.setDisable(value);
-    this.leftPane.setDisable(value);
+    this.windowLayout.setEditingPanelsDisabled(value);
     this.root.getTop().setDisable(value);
     final Tab liveTab = this.inspectorTabList.get(InspectorTab.LIVE_GAME);
     for(final Tab tab : this.inspectorTabs.getTabs()) {
@@ -5669,74 +5520,8 @@ public final class PoseStudioView {
     return baked;
   }
 
-  // ---- camera
-
-  private Vector3f[] cameraBasis() {
-    final Vector3f eye = this.eyeSource();
-    final Vector3f forward = new Vector3f(this.target).sub(eye).normalize();
-    final Vector3f up = new Vector3f(0, 1, 0);
-    final Vector3f right = new Vector3f(forward).cross(up).normalize();
-    final Vector3f camUp = new Vector3f(right).cross(forward).normalize();
-    return new Vector3f[] {right, camUp, forward};
-  }
-
-  private Vector3f eyeSource() {
-    final Vector3f f = this.rig.forward;
-    final Vector3f side = new Vector3f(0, 1, 0).cross(f).normalize();
-    final float c = (float)Math.cos(this.pitch);
-    final Vector3f dir = new Vector3f(f).mul((float)Math.cos(this.yaw) * c).fma((float)Math.sin(this.yaw) * c, side).fma((float)Math.sin(this.pitch), new Vector3f(0, 1, 0));
-    return new Vector3f(this.target).fma(this.distance / (float)S, dir);
-  }
-
   public void setView(final float yawDegrees, final float pitchDegrees) {
-    this.yaw = yawDegrees * DEG;
-    this.pitch = pitchDegrees * DEG;
-    this.distance = this.homeDistance;
-    this.updateCamera();
-  }
-
-  private void updateCamera() {
-    final Vector3f[] b = this.cameraBasis();
-    final Vector3f eye = this.eyeSource();
-    // scene frame: (x, -y, -z); camera looks down +Z with Y down
-    final Vector3f right = new Vector3f(b[0].x, -b[0].y, -b[0].z);
-    final Vector3f down = new Vector3f(-b[1].x, b[1].y, b[1].z);
-    final Vector3f fwd = new Vector3f(b[2].x, -b[2].y, -b[2].z);
-    final Vector3f origin = toScene(eye);
-    this.camera.getTransforms().setAll(affine(right, down, fwd, origin));
-    this.headlight.setTranslateX(origin.x + down.x * -60);
-    this.headlight.setTranslateY(origin.y + down.y * -60);
-    this.headlight.setTranslateZ(origin.z + down.z * -60);
-    if(this.pos != null) {
-      this.updateOverlay();
-    }
-  }
-
-  private void installCameraControls() {
-    this.sub.setOnMousePressed(e -> {
-      this.lastX = e.getX();
-      this.lastY = e.getY();
-      this.viewPane.requestFocus();
-    });
-    this.sub.setOnMouseDragged(e -> {
-      final double dx = e.getX() - this.lastX;
-      final double dy = e.getY() - this.lastY;
-      this.lastX = e.getX();
-      this.lastY = e.getY();
-      if(e.getButton() == MouseButton.PRIMARY) {
-        this.yaw -= (float)(dx * 0.008);
-        this.pitch = Math.max(-1.5f, Math.min(1.5f, this.pitch + (float)(dy * 0.008)));
-      } else {
-        final Vector3f[] b = this.cameraBasis();
-        final float k = this.distance / (float)S * 0.0016f * 1.0f;
-        this.target.fma((float)(-dx) * k, b[0]).fma((float)dy * k, b[1]);
-      }
-      this.updateCamera();
-    });
-    this.sub.setOnScroll(e -> {
-      this.distance = Math.max(this.homeDistance * 0.15f, Math.min(this.homeDistance * 4f, this.distance * (float)Math.pow(0.9985, e.getDeltaY())));
-      this.updateCamera();
-    });
+    this.viewportCamera.setView(yawDegrees, pitchDegrees);
   }
 
   // ---- UI
@@ -6136,10 +5921,10 @@ public final class PoseStudioView {
     this.tag(this.tree, ExperienceMode.INTERMEDIATE, "left.skeleton");
     this.rule("left.partsLabel", partsLabel, () -> this.mode == ExperienceMode.BEGINNER);
     this.rule("left.parts", this.partsList, () -> this.mode == ExperienceMode.BEGINNER);
-    this.leftPane = new VBox(4, skeletonLabel, partsLabel, this.partsList, this.tree);
-    this.leftPane.setPadding(new Insets(6));
-    this.leftPane.setMinWidth(0);
-    this.leftPane.setPrefWidth(220);
+    final VBox leftPane = new VBox(4, skeletonLabel, partsLabel, this.partsList, this.tree);
+    leftPane.setPadding(new Insets(6));
+    leftPane.setMinWidth(0);
+    leftPane.setPrefWidth(220);
     VBox.setVgrow(this.tree, Priority.ALWAYS);
     VBox.setVgrow(this.partsList, Priority.ALWAYS);
 
@@ -6173,7 +5958,7 @@ public final class PoseStudioView {
     statusBar.layoutYProperty().bind(this.viewPane.heightProperty().subtract(statusBar.heightProperty()));
     this.viewPane.getChildren().add(statusBar);
 
-    this.horizontalSplit.setOrientation(Orientation.HORIZONTAL);
+
     this.buildGuidePanel();
     this.inspectorTabs.getStyleClass().add("studio-inspector");
     this.inspectorTabs.setFocusTraversable(false);
@@ -6183,19 +5968,9 @@ public final class PoseStudioView {
     this.inspectorBox.setMinWidth(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
     this.inspectorBox.setPrefWidth(340);
     this.root.getStylesheets().add(java.util.Objects.requireNonNull(PoseStudioView.class.getResource("studio.css"), "studio.css").toExternalForm());
-    this.horizontalSplit.getItems().setAll(this.leftPane, this.viewPane, this.inspectorBox);
-    this.horizontalSplit.setDividerPositions(this.savedLeftDivider, this.savedRightDivider);
-    SplitPane.setResizableWithParent(this.leftPane, false);
-    SplitPane.setResizableWithParent(this.inspectorBox, false);
+    this.windowLayout.installHorizontal(leftPane, this.viewPane, this.inspectorBox);
 
-    this.timelineWrapper = this.buildTimelinePanel();
-    this.verticalSplit.setOrientation(Orientation.VERTICAL);
-    this.verticalSplit.getItems().setAll(this.horizontalSplit, this.timelineWrapper);
-    this.verticalSplit.setDividerPositions(this.savedTimelineDivider);
-    SplitPane.setResizableWithParent(this.timelineWrapper, false);
-    this.setTimelineCollapsed(false, false);
-    this.verticalSplit.heightProperty().addListener((o, a, b) -> javafx.application.Platform.runLater(this::fitTimeline));
-    this.timelineWrapper.widthProperty().addListener((o, a, b) -> javafx.application.Platform.runLater(this::fitTimeline));
+    this.windowLayout.installTimeline(this.buildTimelinePanel());
 
     final Button quickUndo = new Button("Undo");
     quickUndo.setOnAction(e -> this.undo());
@@ -6203,25 +5978,7 @@ public final class PoseStudioView {
     quickRedo.setOnAction(e -> this.redo());
     final Button quickReset = new Button("Reset Pose");
     quickReset.setOnAction(e -> this.resetAll());
-    this.btnToggleLeft.setOnAction(e -> {
-      this.leftChosenByUser = true;
-      this.leftAutoCollapsed = false;
-      this.setLeftCollapsed(!this.leftCollapsed);
-    });
-    // In a narrow window the skeleton panel gives its room to the 3D view; the Skeleton button brings it back.
-    this.root.widthProperty().addListener((o, a, b) -> {
-      if(b.doubleValue() > 0 && !this.leftChosenByUser) {
-        if(b.doubleValue() < NARROW_WIDTH && !this.leftCollapsed) {
-          this.leftAutoCollapsed = true;
-          this.setLeftCollapsed(true);
-        } else if(b.doubleValue() >= NARROW_WIDTH && this.leftAutoCollapsed) {
-          this.leftAutoCollapsed = false;
-          this.setLeftCollapsed(false);
-        }
-      }
-    });
-    this.btnToggleRight.setOnAction(e -> this.setRightCollapsed(!this.rightCollapsed));
-    this.btnToggleTimeline.setOnAction(e -> this.setTimelineCollapsed(!this.timelineCollapsed, true));
+    this.windowLayout.installPanelToggles(this.root);
     this.modeBox.getItems().setAll(ExperienceMode.values());
     this.modeBox.setValue(this.mode);
     this.modeBox.setTooltip(tip("How much of the editor you see. Beginner: the essentials. Intermediate: everything for animation corrections. Advanced: the full toolset with technical names. Switching never changes your pose, keys, undo history or settings, and your choice is remembered."));
@@ -6245,9 +6002,9 @@ public final class PoseStudioView {
     showNode(quickPackage, this.rig.imported);
     final FlowPane quickBar = new FlowPane(4, 4,
       levelLabel, this.modeBox, new Label("|"), modeLabel, this.btnModeFk, this.btnModeIk,
-      guideMenu, quickUndo, quickRedo, quickReset, helpMenu,
-      this.btnToggleLeft, this.btnToggleRight, this.btnToggleTimeline
+      guideMenu, quickUndo, quickRedo, quickReset, helpMenu
     );
+    this.windowLayout.addPanelButtons(quickBar);
     quickBar.getStyleClass().add("quick-bar");
     quickBar.setPadding(new Insets(4, 6, 4, 6));
     quickBar.setStyle("-fx-background-color: #e8ecf2; -fx-border-color: #c5ccd6; -fx-border-width: 0 0 1 0;");
@@ -6263,14 +6020,14 @@ public final class PoseStudioView {
     menuRow.getStyleClass().add("menu-row");
     final VBox topBox = new VBox(menuRow, quickBar);
     this.root.setTop(topBox);
-    this.root.setCenter(this.verticalSplit);
+    this.root.setCenter(this.windowLayout.content());
     this.root.setOnKeyPressed(e -> {
       if(this.observing) {
         if(e.getCode() == KeyCode.ESCAPE) {
           this.setObserving(false);
           e.consume();
         } else if(e.getCode() == KeyCode.F1) {
-          this.helpOpener.accept("live-game");
+          this.editorHelp.show("live-game");
           e.consume();
         }
         return;
@@ -6301,7 +6058,7 @@ public final class PoseStudioView {
         }
         e.consume();
       } else if(e.getCode() == KeyCode.F1) {
-        this.helpOpener.accept(this.contextHelpTopic());
+        this.editorHelp.show(this.contextHelpTopic());
         e.consume();
       } else if(this.clip != null && this.handleTimelineShortcut(e)) {
         e.consume();
@@ -6380,7 +6137,7 @@ public final class PoseStudioView {
     }
   }
 
-  private VBox buildTimelinePanel() {
+  private StudioWindowLayout.Timeline buildTimelinePanel() {
     this.btnFirst.setTooltip(tip("Stop and return to the start of the playback range"));
     this.btnFirst.setOnAction(e -> { this.setPlaying(false); this.setPlayheadKeyPos(this.rangeStart()); });
     this.btnPrevKey.setTooltip(tip("Previous native keyframe"));
@@ -6659,7 +6416,7 @@ public final class PoseStudioView {
       .then("▾ Blending").otherwise("▸ Blending"));
     this.btnTimelineBlend.setAccessibleText("Blending settings");
     this.btnTimelineBlend.setTooltip(tip("Show or hide strength, easing and the fade-in / fade-out range of your corrections."));
-    this.btnTimelineBlend.setOnAction(e -> this.fitTimeline());
+    this.btnTimelineBlend.setOnAction(e -> this.windowLayout.fitTimeline());
     this.tag(blendSection, ExperienceMode.INTERMEDIATE, "timeline.blendRow");
     this.tag(this.btnTimelineBlend, ExperienceMode.INTERMEDIATE, "timeline.blendToggle");
 
@@ -6812,51 +6569,27 @@ public final class PoseStudioView {
     this.tag(this.trackTree, ExperienceMode.INTERMEDIATE, "timeline.tracks");
     this.tag(this.provenanceLabel, ExperienceMode.ADVANCED, "timeline.provenance");
     this.tag(this.btnBakeGrips, ExperienceMode.INTERMEDIATE, "timeline.bake");
-    this.timelineBody = new VBox(4, blendSection, moreRow, this.scopeEffectLabel, tracksArea, this.provenanceLabel);
-    this.timelineBodyScroll = new ScrollPane(this.timelineBody);
-    this.timelineBodyScroll.setFitToWidth(true);
-    this.timelineBodyScroll.setFitToHeight(true);
-    this.timelineBodyScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-    this.timelineBodyScroll.setStyle("-fx-background: #1f2329; -fx-background-color: #1f2329;");
-    VBox.setVgrow(this.timelineBodyScroll, Priority.ALWAYS);
+    final VBox timelineBody = new VBox(4, blendSection, moreRow, this.scopeEffectLabel, tracksArea, this.provenanceLabel);
+    final ScrollPane timelineBodyScroll = new ScrollPane(timelineBody);
+    timelineBodyScroll.setFitToWidth(true);
+    timelineBodyScroll.setFitToHeight(true);
+    timelineBodyScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+    timelineBodyScroll.setStyle("-fx-background: #1f2329; -fx-background-color: #1f2329;");
+    VBox.setVgrow(timelineBodyScroll, Priority.ALWAYS);
 
-    this.timelinePrimary = new VBox(4, provRow, authorRow, this.draftBar, this.noticeLabel);
-    this.timelinePrimary.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
-    final VBox box = new VBox(4, this.timelinePrimary, this.timelineBodyScroll);
+    final VBox timelinePrimary = new VBox(4, provRow, authorRow, this.draftBar, this.noticeLabel);
+    timelinePrimary.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+    final VBox box = new VBox(4, timelinePrimary, timelineBodyScroll);
     box.setPadding(new Insets(6, 10, 6, 10));
     box.setMinHeight(36);
     box.setStyle("-fx-background-color: #1f2329; -fx-border-color: #363c46; -fx-border-width: 1 0 0 0;");
-    return box;
+    return new StudioWindowLayout.Timeline(box, timelinePrimary, timelineBody, timelineBodyScroll);
   }
 
   private static Label timelineSeparator() {
     final Label separator = new Label("│");
     separator.getStyleClass().add("timeline-separator");
     return separator;
-  }
-
-  /**
-   * While the user has not dragged the timeline divider, the timeline is as tall as its content needs, up to a fixed limit, so a
-   * taller window gives the extra room to the 3D view. The playback and correction rows are never cut off.
-   */
-  private void fitTimeline() {
-    if(this.timelineWrapper == null || this.verticalSplit.getDividers().isEmpty()) {
-      return;
-    }
-    final double total = this.verticalSplit.getHeight();
-    final double width = this.timelineWrapper.getWidth() - 20;
-    if(total <= 0 || width <= 0 || !this.timelineAuto && !this.timelineCollapsed) {
-      return;
-    }
-    this.timelineWrapper.applyCss();
-    final double primary = Math.ceil(this.timelinePrimary.prefHeight(width)) + 14;
-    double height = primary;
-    if(!this.timelineCollapsed) {
-      final double content = primary + 4 + Math.ceil(this.timelineBody.prefHeight(width));
-      height = Math.max(primary, Math.min(content, Math.min(TIMELINE_AUTO_MAX, total * 0.40)));
-    }
-    this.autoTimelinePosition = 1 - (height + 4) / total;
-    this.verticalSplit.setDividerPosition(0, this.autoTimelinePosition);
   }
 
   private static Label timelineLabel(final String text, final javafx.scene.Node control) {
@@ -7060,19 +6793,7 @@ public final class PoseStudioView {
     animMenu.getItems().addAll(mPlay, new SeparatorMenuItem(), mInsert, mDelete, mBake, new SeparatorMenuItem(), mResetFrame);
 
     final Menu viewMenu = new Menu("View");
-    this.menuShowLeft = new CheckMenuItem("Show Skeleton Panel");
-    this.menuShowLeft.setSelected(!this.leftCollapsed);
-    this.menuShowLeft.setOnAction(e -> {
-      this.leftChosenByUser = true;
-      this.leftAutoCollapsed = false;
-      this.setLeftCollapsed(!this.menuShowLeft.isSelected());
-    });
-    this.menuShowRight = new CheckMenuItem("Show Inspector Panel");
-    this.menuShowRight.setSelected(!this.rightCollapsed);
-    this.menuShowRight.setOnAction(e -> this.setRightCollapsed(!this.menuShowRight.isSelected()));
-    this.menuShowTimeline = new CheckMenuItem("Show Timeline");
-    this.menuShowTimeline.setSelected(!this.timelineCollapsed);
-    this.menuShowTimeline.setOnAction(e -> this.setTimelineCollapsed(!this.menuShowTimeline.isSelected(), true));
+    this.windowLayout.addPanelMenuItems(viewMenu);
     final Menu camMenu = new Menu("Camera Preset");
     final String[] camNames = {"Front", "Back", "Left", "Right", "Top"};
     final float[][] camAngles = {{0, 7}, {180, 7}, {90, 7}, {-90, 7}, {0, 85}};
@@ -7086,7 +6807,7 @@ public final class PoseStudioView {
     mResetLayout.setOnAction(e -> this.resetLayout());
     final MenuItem mMessages = new MenuItem("Recent Messages...");
     mMessages.setOnAction(e -> this.showRecentMessages());
-    viewMenu.getItems().addAll(this.menuShowLeft, this.menuShowRight, this.menuShowTimeline, new SeparatorMenuItem(), camMenu, new SeparatorMenuItem(), mResetLayout, mMessages);
+    viewMenu.getItems().addAll(new SeparatorMenuItem(), camMenu, new SeparatorMenuItem(), mResetLayout, mMessages);
     if(this.rig.imported) {
       final MenuItem mDiagnostics = new MenuItem("Open Diagnostics");
       mDiagnostics.setOnAction(e -> {
@@ -7111,7 +6832,7 @@ public final class PoseStudioView {
       a.setHeaderText("LOD Character Studio Controls");
       a.showAndWait();
     });
-    helpMenu.getItems().addAll(this.helpMenuItems());
+    helpMenu.getItems().addAll(this.editorHelp.helpMenuItems());
     helpMenu.getItems().add(new SeparatorMenuItem());
     helpMenu.getItems().add(mShortcuts);
     return new MenuBar(fileMenu, editMenu, animMenu, viewMenu, helpMenu);
@@ -7122,108 +6843,34 @@ public final class PoseStudioView {
   }
 
   public boolean isLeftCollapsed() {
-    return this.leftCollapsed;
+    return this.windowLayout.isLeftCollapsed();
   }
 
   public boolean isRightCollapsed() {
-    return this.rightCollapsed;
+    return this.windowLayout.isRightCollapsed();
   }
 
   public boolean isTimelineCollapsed() {
-    return this.timelineCollapsed;
+    return this.windowLayout.isTimelineCollapsed();
   }
 
   public void setLeftCollapsed(final boolean collapsed) {
-    if(this.leftCollapsed == collapsed) {
-      return;
-    }
-    if(!this.leftCollapsed && this.horizontalSplit.getDividers().size() > 0) {
-      this.savedLeftDivider = this.horizontalSplit.getDividers().get(0).getPosition();
-    }
-    this.leftCollapsed = collapsed;
-    if(collapsed) {
-      this.horizontalSplit.getItems().remove(this.leftPane);
-    } else if(!this.horizontalSplit.getItems().contains(this.leftPane)) {
-      this.horizontalSplit.getItems().add(0, this.leftPane);
-      this.horizontalSplit.setDividerPosition(0, this.savedLeftDivider);
-    }
-    this.btnToggleLeft.setText(collapsed ? "▶ Skeleton" : "◀ Skeleton");
-    if(this.menuShowLeft != null) this.menuShowLeft.setSelected(!collapsed);
+    this.windowLayout.setLeftCollapsed(collapsed);
   }
 
   public void setRightCollapsed(final boolean collapsed) {
-    if(this.rightCollapsed == collapsed) {
-      return;
-    }
-    if(!this.rightCollapsed && !this.horizontalSplit.getDividers().isEmpty()) {
-      final int last = this.horizontalSplit.getDividers().size() - 1;
-      this.savedRightDivider = this.horizontalSplit.getDividers().get(last).getPosition();
-    }
-    this.rightCollapsed = collapsed;
-    if(collapsed) {
-      this.horizontalSplit.getItems().remove(this.inspectorBox);
-    } else if(!this.horizontalSplit.getItems().contains(this.inspectorBox)) {
-      this.horizontalSplit.getItems().add(this.inspectorBox);
-      final int last = this.horizontalSplit.getDividers().size() - 1;
-      if(last >= 0) {
-        this.horizontalSplit.setDividerPosition(last, this.savedRightDivider);
-      }
-    }
-    this.btnToggleRight.setText(collapsed ? "◀ Inspector" : "Inspector ▶");
-    if(this.menuShowRight != null) this.menuShowRight.setSelected(!collapsed);
+    this.windowLayout.setRightCollapsed(collapsed);
   }
 
   public void setTimelineCollapsed(final boolean collapsed, final boolean explicit) {
-    if(explicit) {
-      this.timelineCollapsedExplicit = collapsed;
-    }
-    if(!this.timelineCollapsed && !this.verticalSplit.getDividers().isEmpty()) {
-      this.rememberTimelineDivider();
-    }
-    this.timelineCollapsed = collapsed;
-    if(this.timelineBodyScroll != null) {
-      this.timelineBodyScroll.setVisible(!collapsed);
-      this.timelineBodyScroll.setManaged(!collapsed);
-    }
-    if(!this.verticalSplit.getDividers().isEmpty()) {
-      if(!collapsed && !this.timelineAuto) {
-        this.verticalSplit.setDividerPosition(0, this.savedTimelineDivider);
-      } else {
-        this.fitTimeline();
-      }
-    }
-    this.btnToggleTimeline.setText(collapsed ? "▲ Timeline" : "▼ Timeline");
-    if(this.menuShowTimeline != null) this.menuShowTimeline.setSelected(!collapsed);
+    this.windowLayout.setTimelineCollapsed(collapsed, explicit);
   }
 
   public void applyLayoutPrefs(final StudioLayoutPrefs prefs) {
     if(prefs == null) {
       return;
     }
-    this.timelineCollapsedExplicit = prefs.timelineCollapsedExplicit;
-    this.leftAutoCollapsed = !prefs.leftCollapsed && this.root.getWidth() > 0 && this.root.getWidth() < NARROW_WIDTH;
-    this.leftChosenByUser = prefs.leftCollapsed;
-    this.setLeftCollapsed(prefs.leftCollapsed || this.leftAutoCollapsed);
-    this.setRightCollapsed(prefs.rightCollapsed);
-    final boolean wantTimelineCollapsed = prefs.timelineCollapsed && prefs.timelineCollapsedExplicit;
-    this.setTimelineCollapsed(wantTimelineCollapsed, false);
-    this.savedLeftDivider = prefs.leftDivider;
-    this.savedRightDivider = prefs.rightDivider;
-    this.savedTimelineDivider = prefs.timelineDivider;
-    this.timelineAuto = prefs.timelineAuto;
-    this.autoTimelinePosition = -1;
-    this.btnTimelineBlend.setSelected(prefs.blendingExpanded);
-    if(!this.leftCollapsed) {
-      this.horizontalSplit.setDividerPosition(0, this.savedLeftDivider);
-    }
-    if(!this.rightCollapsed) {
-      this.horizontalSplit.setDividerPosition(this.horizontalSplit.getDividers().size() - 1, this.savedRightDivider);
-    }
-    if(!this.timelineCollapsed && !this.timelineAuto) {
-      this.verticalSplit.setDividerPosition(0, this.savedTimelineDivider);
-    } else {
-      this.fitTimeline();
-    }
+    this.windowLayout.applyPrefs(this.root.getWidth(), prefs, this.btnTimelineBlend);
     if(this.rig.imported) {
       // Freshly mounted imported characters land on Imported Character unless the caller already had an imported-specific tab selected.
       InspectorTab desired = InspectorTab.IMPORTED;
@@ -7252,25 +6899,8 @@ public final class PoseStudioView {
   }
 
   public StudioLayoutPrefs captureLayoutPrefs() {
-    final StudioLayoutPrefs p = new StudioLayoutPrefs();
-    if(!this.leftCollapsed && !this.horizontalSplit.getDividers().isEmpty()) {
-      this.savedLeftDivider = this.horizontalSplit.getDividers().get(0).getPosition();
-    }
-    if(!this.rightCollapsed && !this.horizontalSplit.getDividers().isEmpty()) {
-      this.savedRightDivider = this.horizontalSplit.getDividers().get(this.horizontalSplit.getDividers().size() - 1).getPosition();
-    }
-    if(!this.timelineCollapsed && !this.verticalSplit.getDividers().isEmpty()) {
-      this.rememberTimelineDivider();
-    }
-    p.timelineAuto = this.timelineAuto;
+    final StudioLayoutPrefs p = this.windowLayout.capturePrefs();
     p.blendingExpanded = this.btnTimelineBlend.isSelected();
-    p.leftDivider = this.savedLeftDivider;
-    p.rightDivider = this.savedRightDivider;
-    p.timelineDivider = this.savedTimelineDivider;
-    p.leftCollapsed = this.leftCollapsed && !this.leftAutoCollapsed;
-    p.rightCollapsed = this.rightCollapsed;
-    p.timelineCollapsed = this.timelineCollapsed;
-    p.timelineCollapsedExplicit = this.timelineCollapsedExplicit;
     p.selectedTab = Math.max(0, this.inspectorTabs.getSelectionModel().getSelectedIndex());
     p.selectedTabId = this.selectedInspectorTab().name();
     return p;
@@ -7280,17 +6910,6 @@ public final class PoseStudioView {
   void showPackageTab() {
     this.setRightCollapsed(false);
     this.selectInspectorTab(InspectorTab.PACKAGE);
-  }
-
-  /** A divider that is no longer where the automatic height put it was dragged by the user, and is kept. */
-  private void rememberTimelineDivider() {
-    final double position = this.verticalSplit.getDividers().get(0).getPosition();
-    if(this.timelineAuto && this.autoTimelinePosition >= 0 && Math.abs(position - this.autoTimelinePosition) > 0.012) {
-      this.timelineAuto = false;
-    }
-    if(!this.timelineAuto) {
-      this.savedTimelineDivider = position;
-    }
   }
 
   public void resetLayout() {
@@ -8644,7 +8263,7 @@ public final class PoseStudioView {
     this.refreshBlendControls();
     this.applyPlayheadPose();
     this.updateBattleTabState();
-    if(!this.timelineCollapsedExplicit) {
+    if(!this.windowLayout.isTimelineCollapsedExplicit()) {
       this.setTimelineCollapsed(false, false);
     }
     this.undo.clear();
@@ -9781,7 +9400,7 @@ public final class PoseStudioView {
     this.lastGameStatusCheck = now;
     final var selected = this.inspectorTabs.getSelectionModel().getSelectedItem();
     final Window window = this.documentWindow();
-    if(!this.rightCollapsed && selected != null && selected.getUserData() == InspectorTab.PACKAGE
+    if(!this.windowLayout.isRightCollapsed() && selected != null && selected.getUserData() == InspectorTab.PACKAGE
         && window != null && window.isShowing() && !(window instanceof javafx.stage.Stage stage && stage.isIconified())) {
       this.packagePanel.poll();
     }
