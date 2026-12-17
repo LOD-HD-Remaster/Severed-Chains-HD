@@ -172,7 +172,7 @@ final class UrobolusBattleHdModel implements HdBattleBody {
     this.mesh.update();
     GsGetLw(model.coord2_14, this.root);
     this.world.set(this.root).setTranslation(this.root.transfer);
-    final var queued = legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(this.object, this.world, QueuedModelStandard.class).texture(this.texture, 0).depthOffset(model.zOffset_a0 * 4));
+    final var queued = legend.game.combat.trellis.HdLighting.queueStandard(RENDERER, this.object, this.world, this.root).texture(this.texture, 0).depthOffset(model.zOffset_a0 * 4);
     if(this.supportsCove(model.partInvisible_f4)) {
       queued.vertices(0, this.coveIndices);
     }

@@ -1,16 +1,49 @@
 package legend.game.combat.trellis;
 
+import legend.core.gte.MV;
+import legend.core.renderer.Mesh;
+import legend.core.renderer.MeshObj;
+import legend.core.renderer.QueuedModelStandard;
+import legend.core.renderer.RenderEngine;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
+import static legend.game.Graphics.lightDirectionMatrix_800c34e8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HdLightingTest {
+  @Test
+  void standardQueueAppliesRootRotationInsteadOfDrawTransform() throws Exception {
+    final RenderEngine renderer = new RenderEngine();
+    final MeshObj object = new MeshObj("HD lighting test", new Mesh[0]);
+    final Matrix4f draw = new Matrix4f().translation(10.0f, 20.0f, 30.0f).rotateZ(0.5f);
+    final MV root = new MV();
+    root.rotationY((float)Math.PI / 2.0f);
+    root.transfer.set(4.0f, 5.0f, 6.0f);
+    final Matrix3f previousDirection = new Matrix3f(lightDirectionMatrix_800c34e8);
+    final var directionField = QueuedModelStandard.class.getDeclaredField("lightDirection");
+    directionField.setAccessible(true);
+    try {
+      lightDirectionMatrix_800c34e8.identity();
+      final var queued = HdLighting.queueStandard(renderer, object, draw, root);
+      final Matrix4f direction = (Matrix4f)directionField.get(queued);
+      final Vector3f normal = direction.transformDirection(new Vector3f(0.0f, 0.0f, 1.0f));
+      assertTrue(normal.equals(new Vector3f(1.0f, 0.0f, 0.0f), 1e-6f));
+      assertTrue(direction.getTranslation(new Vector3f()).equals(new Vector3f(), 1e-6f));
+    } finally {
+      lightDirectionMatrix_800c34e8.set(previousDirection);
+      object.delete();
+    }
+  }
+
   @AfterEach
   void clearProperties() {
     System.clearProperty("hd.lighting");

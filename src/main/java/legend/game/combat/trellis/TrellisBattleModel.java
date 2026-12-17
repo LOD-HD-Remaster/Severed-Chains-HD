@@ -103,8 +103,8 @@ public final class TrellisBattleModel {
       skinMotion=Math.max(skinMotion,skin.maxDisplacement);
     }
     lastPose = new Pose(this.root.transfer.x, this.root.transfer.y, this.root.transfer.z, model.currentKeyframe_94);
-    final var queued = HdLighting.apply(RENDERER.queueModel(this.object, this.world, QueuedModelStandard.class)
-      .texture(this.texture, 0).depthOffset(model.zOffset_a0 * 4));
+    final var queued = HdLighting.queueStandard(RENDERER, this.object, this.world, this.root)
+      .texture(this.texture, 0).depthOffset(model.zOffset_a0 * 4);
     if(useScissor) queued.scissor(scissor);
     queuedFrames++;
   }

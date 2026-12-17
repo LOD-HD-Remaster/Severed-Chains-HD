@@ -213,7 +213,7 @@ final class RigBowBattleHdModel implements HdBattleBody {
     }
     this.mesh.update();
     this.world.set(this.root).setTranslation(this.root.transfer);
-    final var queued = legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(this.object, this.world, QueuedModelStandard.class).texture(this.texture, 0).depthOffset(model.zOffset_a0 * 4));
+    final var queued = legend.game.combat.trellis.HdLighting.queueStandard(RENDERER, this.object, this.world, this.root).texture(this.texture, 0).depthOffset(model.zOffset_a0 * 4);
     if(useScissor) {
       queued.scissor(scissor);
     }

@@ -1,9 +1,13 @@
 package legend.game.combat.trellis;
 
+import legend.core.gte.MV;
+import legend.core.renderer.Obj;
 import legend.core.renderer.QueuedModelStandard;
 import legend.core.renderer.QueuedModelTmd;
+import legend.core.renderer.RenderEngine;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.joml.Matrix4f;
 
 import static legend.core.GameEngine.GTE;
 import static legend.game.Graphics.lightColourMatrix_800c3508;
@@ -69,8 +73,8 @@ public final class HdLighting {
       .backgroundColour(GTE.backgroundColour);
   }
 
-  public static QueuedModelStandard apply(final QueuedModelStandard queued) {
-    return queued
+  public static QueuedModelStandard queueStandard(final RenderEngine renderer, final Obj object, final Matrix4f world, final MV root) {
+    return renderer.queueModel(object, world, root, QueuedModelStandard.class)
       .lightDirection(lightDirectionMatrix_800c34e8)
       .lightColour(lightColourMatrix_800c3508)
       .backgroundColour(GTE.backgroundColour);

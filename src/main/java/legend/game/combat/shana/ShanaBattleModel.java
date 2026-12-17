@@ -64,7 +64,7 @@ public final class ShanaBattleModel {
     long start=PROFILE?System.nanoTime():0;skin.apply(model,mesh.vertices());long skinned=PROFILE?System.nanoTime():0;mesh.update();
     if(PROFILE){lastSkinNanos=skinned-start;lastUploadNanos=System.nanoTime()-skinned;}
     legend.game.Graphics.GsGetLw(model.coord2_14,root);world.set(root).setTranslation(root.transfer);
-    var queued=legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(object,world,QueuedModelStandard.class).texture(texture,0).depthOffset(model.zOffset_a0*4));
+    var queued=legend.game.combat.trellis.HdLighting.queueStandard(RENDERER,object,world,root).texture(texture,0).depthOffset(model.zOffset_a0*4);
     if(useScissor)queued.scissor(scissor);queuedFrames++;
   }
   public void delete(){object.delete();texture.delete();}

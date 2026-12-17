@@ -242,7 +242,7 @@ public final class FieldPartyProp {
     if(this.lavitzSpearPose != null) {
       this.lavitzSpearPose.placeWeapon(model, body, jointMv, jointMv2, world);
     }
-    if(FieldPartyModel.standardRender){standardWorld.set(world).setTranslation(world.transfer);legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(object,standardWorld,QueuedModelStandard.class).texture(texture,0).depthOffset(model.zOffset_a0*4));queuedFrames++;return true;}
+    if(FieldPartyModel.standardRender){GsGetLw(model.coord2_14,rootMv);standardWorld.set(world).setTranslation(world.transfer);legend.game.combat.trellis.HdLighting.queueStandard(RENDERER,object,standardWorld,rootMv).texture(texture,0).depthOffset(model.zOffset_a0*4);queuedFrames++;return true;}
     legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(object,world,QueuedModelTmd.class).texture(texture,0).screenspaceOffset(GPU.getOffsetX()+GTE.getScreenOffsetX()-184,GPU.getOffsetY()+GTE.getScreenOffsetY()-120).depthOffset(model.zOffset_a0*4).usePs1Depth(model.usePs1Depth));
     queuedFrames++;return true;
   }

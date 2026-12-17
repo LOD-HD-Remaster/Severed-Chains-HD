@@ -492,7 +492,7 @@ public final class FieldPartyModel {
   public static volatile boolean standardRender;
   private final org.joml.Matrix4f standardWorld=new org.joml.Matrix4f();
   public void queue(Model124 model){GsGetLw(model.coord2_14,root);
-    if(standardRender){standardWorld.set(root).setTranslation(root.transfer);legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(object,standardWorld,QueuedModelStandard.class).texture(texture,0).depthOffset(model.zOffset_a0*4));return;}
+    if(standardRender){standardWorld.set(root).setTranslation(root.transfer);legend.game.combat.trellis.HdLighting.queueStandard(RENDERER,object,standardWorld,root).texture(texture,0).depthOffset(model.zOffset_a0*4);return;}
     legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(object,root,QueuedModelTmd.class).texture(texture,0).screenspaceOffset(GPU.getOffsetX()+GTE.getScreenOffsetX()-184,GPU.getOffsetY()+GTE.getScreenOffsetY()-120).depthOffset(model.zOffset_a0*4).usePs1Depth(model.usePs1Depth));}
   public void delete(){object.delete();texture.delete();}
 }
