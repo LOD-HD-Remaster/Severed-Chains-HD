@@ -22,6 +22,11 @@ The first run needs network access for Gradle and dependencies. The default `tes
 Studio suite; name `studioUnitTest` explicitly. See [Build and Package](BUILD_AND_PACKAGE.md)
 for build outputs and the historical release instructions.
 
+Contributor CI also runs `studioFilesystemJunctionTest` in a separate,
+non-required Windows job. This suite uses a synthetic package fixture and
+does not need a game extraction. To run it locally, use Windows PowerShell
+and substitute `studioFilesystemJunctionTest` for `studioUnitTest` above.
+
 ## Checks that need local inputs
 
 - In-game Player smoke tests and Studio native actor, scene, or animation
@@ -31,8 +36,8 @@ for build outputs and the historical release instructions.
   compatible extraction for their retail-backed checks. Packaged and interactive
   GUI checks also need a suitable Windows desktop. Some approved rigs and golden
   fixtures are not part of this repository.
-- The Junction tier is not a public CI gate yet: one case still requires a
-  historical package fixture. File-symlink privilege checks are host-dependent.
+- File-symlink privilege checks are separate from the Junction tier and
+  depend on the host's privileges.
   Report these and other unrun checks explicitly; do not present skips as passes.
 
 Keep disc images, extracted game files, saves, private models, and historical
