@@ -74,7 +74,7 @@ final class DartBattleHdModel implements HdBattleBody {
         madeSword = HdBattleProp.preferred(swordDir, manifest.get("native_sha256").getAsString(), SWORD_PART, bind.get("scale").getAsFloat());
       }
       loaded = Texture.filteredPng("Battle Dart base color", body.resolve("basecolor.png"));
-      made = RENDERER.api().makeMesh("Battle Dart HD", VertexOrder.TRIANGLES, data.vertices(), data.indices(), true, false, null, BufferUsage.DYNAMIC);
+      made = RENDERER.api().makeMesh("Battle Dart HD", VertexOrder.TRIANGLES, legend.game.combat.trellis.HdLighting.vertices(data), data.indices(), true, false, null, BufferUsage.DYNAMIC);
       int offset = 0;
       final int[] sizes = {4, 3, 2, 1, 1, 4, 1};
       for(int i = 0; i < sizes.length; i++) {
@@ -153,7 +153,7 @@ final class DartBattleHdModel implements HdBattleBody {
     }
     this.mesh.update();
     this.world.set(this.root).setTranslation(this.root.transfer);
-    final var queued = RENDERER.queueModel(this.object, this.world, QueuedModelStandard.class).texture(this.texture, 0).depthOffset(model.zOffset_a0 * 4);
+    final var queued = legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(this.object, this.world, QueuedModelStandard.class).texture(this.texture, 0).depthOffset(model.zOffset_a0 * 4));
     if(useScissor) {
       queued.scissor(scissor);
     }

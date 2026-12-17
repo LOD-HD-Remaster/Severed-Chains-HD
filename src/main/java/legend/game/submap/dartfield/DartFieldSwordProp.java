@@ -60,7 +60,7 @@ public final class DartFieldSwordProp {
       for(int i = 0; i < data.indices().length; i++) {
         adjacency[i * 2] = adjacency[i * 2 + 1] = data.indices()[i];
       }
-      made = RENDERER.api().makeMesh("Dart sword prop", VertexOrder.TRIANGLES_ADJACENCY, data.vertices(), adjacency, true, false, null, BufferUsage.STATIC);
+      made = RENDERER.api().makeMesh("Dart sword prop", VertexOrder.TRIANGLES_ADJACENCY, legend.game.combat.trellis.HdLighting.vertices(data), adjacency, true, false, null, BufferUsage.STATIC);
       int offset = 0;
       final int[] sizes = {4, 3, 2, 1, 1, 4, 1};
       for(int i = 0; i < sizes.length; i++) {
@@ -114,9 +114,9 @@ public final class DartFieldSwordProp {
       this.world.set(rotated);
       this.world.transfer.set(p);
     }
-    RENDERER.queueModel(this.object, this.world, QueuedModelTmd.class).texture(this.texture, 0)
+    legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(this.object, this.world, QueuedModelTmd.class).texture(this.texture, 0)
       .screenspaceOffset(GPU.getOffsetX() + GTE.getScreenOffsetX() - 184, GPU.getOffsetY() + GTE.getScreenOffsetY() - 120)
-      .depthOffset(model.zOffset_a0 * 4).usePs1Depth(model.usePs1Depth);
+      .depthOffset(model.zOffset_a0 * 4).usePs1Depth(model.usePs1Depth));
     this.queuedFrames++;
   }
 

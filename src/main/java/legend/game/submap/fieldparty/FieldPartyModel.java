@@ -123,9 +123,9 @@ public final class FieldPartyModel {
     Texture loaded=null;Mesh made=null;
     try {
       loaded=Texture.filteredPng("Field party "+spec.name+" base color",assets.resolve("basecolor.png"));
-      if(standardRender){made=RENDERER.api().makeMesh("Field party "+spec.name,VertexOrder.TRIANGLES,data.vertices(),data.indices(),true,false,null,BufferUsage.DYNAMIC);}
+      if(standardRender){made=RENDERER.api().makeMesh("Field party "+spec.name,VertexOrder.TRIANGLES,legend.game.combat.trellis.HdLighting.vertices(data),data.indices(),true,false,null,BufferUsage.DYNAMIC);}
       else{int[] adjacency=new int[data.indices().length*2];for(int i=0;i<data.indices().length;i++)adjacency[i*2]=adjacency[i*2+1]=data.indices()[i];
-      made=RENDERER.api().makeMesh("Field party "+spec.name,VertexOrder.TRIANGLES_ADJACENCY,data.vertices(),adjacency,true,false,null,BufferUsage.DYNAMIC);}
+      made=RENDERER.api().makeMesh("Field party "+spec.name,VertexOrder.TRIANGLES_ADJACENCY,legend.game.combat.trellis.HdLighting.vertices(data),adjacency,true,false,null,BufferUsage.DYNAMIC);}
       int offset=0;int[] sizes={4,3,2,1,1,4,1};for(int i=0;i<sizes.length;i++){made.attribute(i,offset,sizes[i],16);offset+=sizes[i];}
       object=new MeshObj("Field party "+spec.name,new Mesh[]{made},false);mesh=made;texture=loaded;
     }catch(Throwable e){if(made!=null)made.delete();if(loaded!=null)loaded.delete();throw e;}
@@ -492,7 +492,7 @@ public final class FieldPartyModel {
   public static volatile boolean standardRender;
   private final org.joml.Matrix4f standardWorld=new org.joml.Matrix4f();
   public void queue(Model124 model){GsGetLw(model.coord2_14,root);
-    if(standardRender){standardWorld.set(root).setTranslation(root.transfer);RENDERER.queueModel(object,standardWorld,QueuedModelStandard.class).texture(texture,0).depthOffset(model.zOffset_a0*4);return;}
-    RENDERER.queueModel(object,root,QueuedModelTmd.class).texture(texture,0).screenspaceOffset(GPU.getOffsetX()+GTE.getScreenOffsetX()-184,GPU.getOffsetY()+GTE.getScreenOffsetY()-120).depthOffset(model.zOffset_a0*4).usePs1Depth(model.usePs1Depth);}
+    if(standardRender){standardWorld.set(root).setTranslation(root.transfer);legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(object,standardWorld,QueuedModelStandard.class).texture(texture,0).depthOffset(model.zOffset_a0*4));return;}
+    legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(object,root,QueuedModelTmd.class).texture(texture,0).screenspaceOffset(GPU.getOffsetX()+GTE.getScreenOffsetX()-184,GPU.getOffsetY()+GTE.getScreenOffsetY()-120).depthOffset(model.zOffset_a0*4).usePs1Depth(model.usePs1Depth));}
   public void delete(){object.delete();texture.delete();}
 }

@@ -123,9 +123,9 @@ final class UrobolusBattleHdModel implements HdBattleBody {
           adjacency[i * 2] = indices[i];
           adjacency[i * 2 + 1] = indices[i];
         }
-        made = RENDERER.api().makeMesh(name, VertexOrder.TRIANGLES_ADJACENCY, data.vertices(), adjacency, true, false, null, BufferUsage.DYNAMIC);
+        made = RENDERER.api().makeMesh(name, VertexOrder.TRIANGLES_ADJACENCY, legend.game.combat.trellis.HdLighting.vertices(data), adjacency, true, false, null, BufferUsage.DYNAMIC);
       } else {
-        made = RENDERER.api().makeMesh(name, VertexOrder.TRIANGLES, data.vertices(), data.indices(), true, false, null, BufferUsage.DYNAMIC);
+        made = RENDERER.api().makeMesh(name, VertexOrder.TRIANGLES, legend.game.combat.trellis.HdLighting.vertices(data), data.indices(), true, false, null, BufferUsage.DYNAMIC);
       }
       int offset = 0;
       final int[] sizes = {4, 3, 2, 1, 1, 4, 1};
@@ -172,7 +172,7 @@ final class UrobolusBattleHdModel implements HdBattleBody {
     this.mesh.update();
     GsGetLw(model.coord2_14, this.root);
     this.world.set(this.root).setTranslation(this.root.transfer);
-    final var queued = RENDERER.queueModel(this.object, this.world, QueuedModelStandard.class).texture(this.texture, 0).depthOffset(model.zOffset_a0 * 4);
+    final var queued = legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(this.object, this.world, QueuedModelStandard.class).texture(this.texture, 0).depthOffset(model.zOffset_a0 * 4));
     if(this.supportsCove(model.partInvisible_f4)) {
       queued.vertices(0, this.coveIndices);
     }
@@ -194,9 +194,9 @@ final class UrobolusBattleHdModel implements HdBattleBody {
   /** Field draw: the field TMD path, offsets and depth as {@code FeyrbrandFieldModel.queue}. */
   void queueField(final Model124 model) {
     GsGetLw(model.coord2_14, this.root);
-    RENDERER.queueModel(this.object, this.root, QueuedModelTmd.class).texture(this.texture, 0)
+    legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(this.object, this.root, QueuedModelTmd.class).texture(this.texture, 0)
       .screenspaceOffset(GPU.getOffsetX() + GTE.getScreenOffsetX() - 184, GPU.getOffsetY() + GTE.getScreenOffsetY() - 120)
-      .depthOffset(model.zOffset_a0 * 4).usePs1Depth(model.usePs1Depth);
+      .depthOffset(model.zOffset_a0 * 4).usePs1Depth(model.usePs1Depth));
     this.frames++;
   }
 

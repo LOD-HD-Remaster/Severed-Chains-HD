@@ -56,14 +56,14 @@ public final class DartFieldModel {
   try{
    if(withSword)madeSword=new DartFieldSword(DevelopmentAssetSource.fieldPath("SECT/DRGN21.BIN/725/66"));
    loaded=Texture.filteredPng("Dart field base color",assets.resolve("basecolor.png"));int[] adjacency=new int[data.indices().length*2];for(int i=0;i<data.indices().length;i++)adjacency[i*2]=adjacency[i*2+1]=data.indices()[i];
-   made=RENDERER.api().makeMesh("Dart field mesh",VertexOrder.TRIANGLES_ADJACENCY,data.vertices(),adjacency,true,false,null,BufferUsage.DYNAMIC);
+   made=RENDERER.api().makeMesh("Dart field mesh",VertexOrder.TRIANGLES_ADJACENCY,legend.game.combat.trellis.HdLighting.vertices(data),adjacency,true,false,null,BufferUsage.DYNAMIC);
    int offset=0;int[] sizes={4,3,2,1,1,4,1};for(int i=0;i<sizes.length;i++){made.attribute(i,offset,sizes[i],16);offset+=sizes[i];}
    object=new MeshObj("Dart field mesh",new Mesh[]{made},false);texture=loaded;mesh=made;sword=madeSword;
   }catch(Throwable e){if(madeSword!=null)madeSword.delete();if(made!=null)made.delete();if(loaded!=null)loaded.delete();throw e;}
  }
  public void update(Model124 model){update(model,-1);}
  public void update(Model124 model,int animation){long start=System.nanoTime();skin.apply(model,mesh.vertices(),animation);lastSkinNanos=System.nanoTime()-start;start=System.nanoTime();mesh.update();lastUploadNanos=System.nanoTime()-start;}
- public void queue(Model124 model,Texture nativeTexture){if(sword!=null)sword.queue(model,nativeTexture,skin.deltaForPart(6));GsGetLw(model.coord2_14,root);RENDERER.queueModel(object,root,QueuedModelTmd.class).texture(texture,0).screenspaceOffset(GPU.getOffsetX()+GTE.getScreenOffsetX()-184,GPU.getOffsetY()+GTE.getScreenOffsetY()-120).depthOffset(model.zOffset_a0*4).usePs1Depth(model.usePs1Depth);queuedFrames++;}
+ public void queue(Model124 model,Texture nativeTexture){if(sword!=null)sword.queue(model,nativeTexture,skin.deltaForPart(6));GsGetLw(model.coord2_14,root);legend.game.combat.trellis.HdLighting.apply(RENDERER.queueModel(object,root,QueuedModelTmd.class).texture(texture,0).screenspaceOffset(GPU.getOffsetX()+GTE.getScreenOffsetX()-184,GPU.getOffsetY()+GTE.getScreenOffsetY()-120).depthOffset(model.zOffset_a0*4).usePs1Depth(model.usePs1Depth));queuedFrames++;}
  public long swordQueuedFrames(){return sword==null?0:sword.queuedFrames;}
  public void delete(){if(sword!=null)sword.delete();object.delete();texture.delete();}
 }
