@@ -295,7 +295,7 @@ class StudioAutoFixUnitTest {
       new StudioAnimDiagnostics.Config(), StudioAnimDiagnostics.Context.none(), "", null, null);
   }
 
-  private static StudioClip clip(final StudioRig rig) {
+  static StudioClip clip(final StudioRig rig) {
     final List<StudioClip.Keyframe> keys = new ArrayList<>();
     for(int i = 0; i < 5; i++) {
       keys.add(new StudioClip.Keyframe(i, i / 10f, new StudioPose(rig.jointCount), false));
@@ -311,7 +311,7 @@ class StudioAutoFixUnitTest {
     return key;
   }
 
-  private static StudioRig rig(final Path directory) throws IOException {
+  static StudioRig rig(final Path directory) throws IOException {
     Files.writeString(directory.resolve("bind.json"), """
       {"version":3,"mode":"source_rig_preserve_lengths","source_sha256":"%s","native_sha256":"%s",
        "joint_names":["Hips","RightArm","LeftArm"],"parents":[-1,0,0],

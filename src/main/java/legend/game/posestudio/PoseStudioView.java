@@ -323,7 +323,7 @@ public final class PoseStudioView extends StudioEditorCommands {
   /** The pose as last shown or recorded: a redraw request that leaves it unchanged is not an edit. */
   StudioPose shownPose;
   boolean syncingBlendControls;
-  PreviewMode previewMode = PreviewMode.BLENDED;
+  PreviewMode previewMode = this.mode == ExperienceMode.BEGINNER ? PreviewMode.CORRECTED : PreviewMode.BLENDED;
   long lastPlaybackNanos;
   double playbackSpeed = 1.0;
 
