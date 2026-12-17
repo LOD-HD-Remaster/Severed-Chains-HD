@@ -181,8 +181,48 @@ public final class ImportedPackageIntegrityCases {
     assertEquals(outsideSha, HdBattleFiles.hash(outside));
   }
 
-  public static void redirectedFile(final Path workspace, final Path root, final Check check) throws IOException {
-    final Path dir = copyBase(workspace, root.resolve("package"));
+  private static Path syntheticPackage(final Path dir) throws IOException {
+    final Path payload = Files.createDirectories(dir.resolve("payload"));
+    final var target = BattleCharacters.byId("albert");
+    final String baseline = ImportedBattlePackageIntegrity.BASELINE;
+    final String source = "1".repeat(64);
+    final String nativeSha = "2".repeat(64);
+    final String fingerprint = "3".repeat(64);
+    Files.writeString(payload.resolve("bind.json"), """
+      {"version":3,"mode":"source_rig_preserve_lengths","native_parts":%d,
+       "source_sha256":"%s","native_sha256":"%s","native_fingerprint":"%s"}
+      """.formatted(target.nativeParts(), source, nativeSha, fingerprint));
+    // Integrity verification hashes these files; it does not decode their contents.
+    for(final String name : List.of("basecolor.png", "mesh.trls", "native-weights.bin", "weight-derivative.json")) {
+      Files.writeString(payload.resolve(name), "synthetic " + name);
+    }
+    final JsonObject innerFiles = new JsonObject();
+    final JsonObject outerFiles = new JsonObject();
+    for(final String name : List.of("basecolor.png", "bind.json", "mesh.trls", "native-weights.bin", "weight-derivative.json")) {
+      final String sha = HdBattleFiles.hash(payload.resolve(name));
+      innerFiles.addProperty(name, sha);
+      outerFiles.addProperty("payload/" + name, sha);
+    }
+    final Path manifest = payload.resolve("manifest.json");
+    Files.writeString(manifest, """
+      {"version":1,"baseline_commit":"%s","character":"%s","source_sha256":"%s","native_sha256":"%s",
+       "studio_only_imported":true,"intake_id":"synthetic","files":%s}
+      """.formatted(baseline, target.id(), source, nativeSha, innerFiles));
+    outerFiles.addProperty("payload/manifest.json", HdBattleFiles.hash(manifest));
+    Files.writeString(dir.resolve("package.json"), """
+      {"format":"%s","version":1,"engine":{"baseline_commit":"%s"},"payload_dir":"payload",
+       "replaces":{"character":"%s","char_id":%d,"native_parts":%d,"native_model_sha256":"%s","native_fingerprint":"%s"},
+       "source":{"sha256":"%s"},"identity":{"imported_character_id":"synthetic","package_id":"synthetic"},
+       "texture":{"packaged_file":"payload/basecolor.png","packaged_sha256":%s},
+       "calibration":{"weight_derivative_sha256":%s},"files":%s,"corrections":[]}
+      """.formatted(ImportedBattlePackageIntegrity.FORMAT, baseline, target.id(), target.charId(), target.nativeParts(),
+      nativeSha, fingerprint, source, innerFiles.get("basecolor.png"), innerFiles.get("weight-derivative.json"), outerFiles));
+    return dir;
+  }
+
+  public static void redirectedFile(final Path root, final Check check) throws IOException {
+    final Path dir = syntheticPackage(root.resolve("package"));
+    check.verify(dir);
     final Path link = dir.resolve("payload/mesh.trls");
     final Path outside = Files.move(link, root.resolve("outside.trls"));
     final String before = HdBattleFiles.hash(outside);
@@ -199,15 +239,16 @@ public final class ImportedPackageIntegrityCases {
     }
   }
 
-  public static void redirectedJunction(final Path workspace, final Path root, final Check check) throws Exception {
+  public static void redirectedJunction(final Path root, final Check check) throws Exception {
     Assumptions.assumeTrue(System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("windows"), "Windows junction test");
-    final Path dir = copyBase(workspace, root.resolve("package"));
+    final Path dir = syntheticPackage(root.resolve("package"));
+    check.verify(dir);
     final Path link = dir.resolve("payload");
     final Path outside = Files.move(link, root.resolve("outside"));
     final String before = HdBattleFiles.hash(outside.resolve("mesh.trls"));
     final Process mklink = new ProcessBuilder("cmd.exe", "/d", "/c", "mklink", "/J", link.toString(), outside.toString()).redirectErrorStream(true).start();
     final String message = new String(mklink.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-    Assumptions.assumeTrue(mklink.waitFor() == 0, "Windows junction creation unavailable: " + message);
+    assertEquals(0, mklink.waitFor(), "mklink /J failed: " + message);
     try {
       rejected(check, dir, "redirection");
       assertEquals(before, HdBattleFiles.hash(outside.resolve("mesh.trls")));
