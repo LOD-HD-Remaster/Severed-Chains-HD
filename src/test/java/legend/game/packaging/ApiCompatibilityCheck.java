@@ -92,7 +92,7 @@ public final class ApiCompatibilityCheck {
    * Either upstreamTopLevel (by top-level class) or exactClasses selects the classes to describe. The baseline holds declared
    * members only; the check includes inherited ones, so a member moved to a superclass in the JAR still matches.
    * Each line ends with the access level and binary-relevant modifiers. In check mode every current element also emits the
-   * looser forms it satisfies (public satisfies protected, non-final satisfies final, non-abstract satisfies abstract), so a
+   * looser forms it satisfies (public satisfies protected, non-final satisfies final, non-abstract satisfies abstract, for classes and methods), so a
    * baseline line matches only if the current element is at least as usable as the released one.
    */
   private static TreeSet<String> surface(final Path jar, final Set<String> upstreamTopLevel, final Set<String> exactClasses, final boolean inherited) throws IOException {
@@ -132,33 +132,39 @@ public final class ApiCompatibilityCheck {
           }
         });
       // Own and inherited members: a member that moved to a superclass still links through this class.
-      final Set<String> seen = new HashSet<>();
+      final Set<String> resolved = new HashSet<>();
       for(ClassModel c = m; c != null; c = inherited ? c.superclass().map(s -> models.get(s.asInternalName())).orElse(null) : null) {
         for(final var f : c.fields()) {
           final Set<AccessFlag> ff = f.flags().flags();
-          if(!exposed(ff) || ff.contains(AccessFlag.SYNTHETIC)) {
+          if(ff.contains(AccessFlag.SYNTHETIC)) {
+            continue;
+          }
+          // Field resolution picks the nearest declaration of this name and type, whatever its access: a private one hides a public one above it.
+          if(!resolved.add("field " + f.fieldName().stringValue() + ":" + f.fieldType().stringValue()) || !exposed(ff)) {
             continue;
           }
           final String key = "field " + name + "#" + f.fieldName().stringValue() + ":" + f.fieldType().stringValue() + (ff.contains(AccessFlag.STATIC) ? " static" : "");
-          if(seen.add(key)) {
-            for(final String acc : access(ff, variants)) {
-              for(final String fin : options(ff.contains(AccessFlag.FINAL), variants, " final")) {
-                lines.add(key + " " + acc + fin);
-              }
+          for(final String acc : access(ff, variants)) {
+            for(final String fin : options(ff.contains(AccessFlag.FINAL), variants, " final")) {
+              lines.add(key + " " + acc + fin);
             }
           }
         }
         for(final var mm : c.methods()) {
           final Set<AccessFlag> mf = mm.flags().flags();
           final String mn = mm.methodName().stringValue();
-          if(mn.startsWith("<") || !exposed(mf) || mf.contains(AccessFlag.SYNTHETIC) || mf.contains(AccessFlag.BRIDGE)) {
+          if(mn.startsWith("<") || mf.contains(AccessFlag.SYNTHETIC) || mf.contains(AccessFlag.BRIDGE)) {
+            continue;
+          }
+          // Same for methods: a nearer private or package-private declaration hides an inherited public one.
+          if(!resolved.add("method " + mn + mm.methodType().stringValue()) || !exposed(mf)) {
             continue;
           }
           final String key = "method " + name + "#" + mn + mm.methodType().stringValue() + (mf.contains(AccessFlag.STATIC) ? " static" : "");
-          if(seen.add(key)) {
-            for(final String acc : access(mf, variants)) {
-              for(final String fin : options(mf.contains(AccessFlag.FINAL), variants, " final")) {
-                lines.add(key + " " + acc + fin);
+          for(final String acc : access(mf, variants)) {
+            for(final String fin : options(mf.contains(AccessFlag.FINAL), variants, " final")) {
+              for(final String abs : options(mf.contains(AccessFlag.ABSTRACT), variants, " abstract")) {
+                lines.add(key + " " + acc + fin + abs);
               }
             }
           }

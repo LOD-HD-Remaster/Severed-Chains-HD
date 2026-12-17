@@ -9202,7 +9202,7 @@ method legend/core/IoHelper#write(Ljava/nio/ByteBuffer;Z)V static public
 method legend/core/IoHelper#write3(Ljava/nio/ByteBuffer;I)V static public
 method legend/core/Latch#clear()V public
 method legend/core/Latch#get()Ljava/lang/Object; public
-method legend/core/LitModel#setLightTransforms(Llegend/core/gte/MV;)V public
+method legend/core/LitModel#setLightTransforms(Llegend/core/gte/MV;)V public abstract
 method legend/core/MathHelper#assertPositive(I)I static public
 method legend/core/MathHelper#atan2(FF)F static public
 method legend/core/MathHelper#brightness(Lorg/joml/Vector3f;)F static public
@@ -9438,7 +9438,7 @@ method legend/core/audio/sequencer/assets/InstrumentLayer#isModulation()Z public
 method legend/core/audio/sequencer/assets/InstrumentLayer#isNoise()Z public
 method legend/core/audio/sequencer/assets/InstrumentLayer#isPitchBendMultiplierFromInstrument()Z public
 method legend/core/audio/sequencer/assets/InstrumentLayer#isReverb()Z public
-method legend/core/audio/sequencer/assets/sequence/Command#getDeltaTime()I public
+method legend/core/audio/sequencer/assets/sequence/Command#getDeltaTime()I public abstract
 method legend/core/audio/sequencer/assets/sequence/bgm/BreathChange#apply()V public
 method legend/core/audio/sequencer/assets/sequence/bgm/BreathChange#getBreath()J public
 method legend/core/audio/sequencer/assets/sequence/bgm/BreathChange#getChannel()Llegend/core/audio/sequencer/assets/Channel; public
@@ -9533,7 +9533,7 @@ method legend/core/gpu/Gpu#uploadData15(Llegend/core/gpu/Rect4i;[I)V public
 method legend/core/gpu/Gpu#useVramTexture()V public
 method legend/core/gpu/Gpu$DRAW_PIXELS#valueOf(Ljava/lang/String;)Llegend/core/gpu/Gpu$DRAW_PIXELS; static public
 method legend/core/gpu/Gpu$DRAW_PIXELS#values()[Llegend/core/gpu/Gpu$DRAW_PIXELS; static public
-method legend/core/gpu/GpuCommand#render(Llegend/core/gpu/Gpu;)V public
+method legend/core/gpu/GpuCommand#render(Llegend/core/gpu/Gpu;)V public abstract
 method legend/core/gpu/GpuCommandCopyVramToVram#render(Llegend/core/gpu/Gpu;)V public
 method legend/core/gpu/GpuCommandFillVram#render(Llegend/core/gpu/Gpu;)V public
 method legend/core/gpu/GpuCommandPoly#bpp(Llegend/core/gpu/Bpp;)Llegend/core/gpu/GpuCommandPoly; public
@@ -9572,14 +9572,14 @@ method legend/core/gpu/Rect4i#toString()Ljava/lang/String; public
 method legend/core/gpu/Rect4i#w()I public
 method legend/core/gpu/Rect4i#x()I public
 method legend/core/gpu/Rect4i#y()I public
-method legend/core/gpu/VramTexture#copyRow(I[II)V public
-method legend/core/gpu/VramTexture#fill(I)V public
-method legend/core/gpu/VramTexture#getPixel(II)I public
-method legend/core/gpu/VramTexture#getRegion(Llegend/core/gpu/Rect4i;[I)V public
-method legend/core/gpu/VramTexture#getTexel(III)I public
-method legend/core/gpu/VramTexture#getTexel(Llegend/core/gpu/VramTexture;III)I public
-method legend/core/gpu/VramTexture#setPixel(III)V public
-method legend/core/gpu/VramTexture#setRegion(Llegend/core/gpu/Rect4i;[I)V public
+method legend/core/gpu/VramTexture#copyRow(I[II)V public abstract
+method legend/core/gpu/VramTexture#fill(I)V public abstract
+method legend/core/gpu/VramTexture#getPixel(II)I public abstract
+method legend/core/gpu/VramTexture#getRegion(Llegend/core/gpu/Rect4i;[I)V public abstract
+method legend/core/gpu/VramTexture#getTexel(III)I public abstract
+method legend/core/gpu/VramTexture#getTexel(Llegend/core/gpu/VramTexture;III)I public abstract
+method legend/core/gpu/VramTexture#setPixel(III)V public abstract
+method legend/core/gpu/VramTexture#setRegion(Llegend/core/gpu/Rect4i;[I)V public abstract
 method legend/core/gpu/VramTextureLoader#palettesFromTim(Llegend/game/tim/Tim;)[Llegend/core/gpu/VramTextureSingle; static public
 method legend/core/gpu/VramTextureLoader#palettesFromTims([Llegend/game/tim/Tim;)[Llegend/core/gpu/VramTexture; static public
 method legend/core/gpu/VramTextureLoader#stitch([Llegend/core/gpu/VramTexture;)Llegend/core/gpu/VramTexture; static public
@@ -9659,15 +9659,15 @@ method legend/core/lang/I18nText#get()Ljava/lang/String; public
 method legend/core/lang/I18nText#toString()Ljava/lang/String; public
 method legend/core/lang/RawText#get()Ljava/lang/String; public
 method legend/core/lang/RawText#toString()Ljava/lang/String; public
-method legend/core/lang/TextComponent#get()Ljava/lang/String; public
-method legend/core/memory/Method#value()J public
+method legend/core/lang/TextComponent#get()Ljava/lang/String; public abstract
+method legend/core/memory/Method#value()J public abstract
 method legend/core/memory/Ref#clear()V public
 method legend/core/memory/Ref#get()Ljava/lang/Object; public
 method legend/core/memory/Ref#isPresent()Z public
 method legend/core/memory/Ref#orElse(Ljava/util/function/Supplier;)Ljava/lang/Object; public
 method legend/core/memory/Ref#set(Ljava/lang/Object;)V public
 method legend/core/memory/Ref#toString()Ljava/lang/String; public
-method legend/core/memory/types/ComponentFunction#apply(ILlegend/game/combat/types/BattleObject;Lorg/joml/Vector3f;)F public
+method legend/core/memory/types/ComponentFunction#apply(ILlegend/game/combat/types/BattleObject;Lorg/joml/Vector3f;)F public abstract
 method legend/core/memory/types/FloatRef#get()F public
 method legend/core/memory/types/FloatRef#set(F)Llegend/core/memory/types/FloatRef; public
 method legend/core/memory/types/FloatRef#toString()Ljava/lang/String; public
@@ -9702,8 +9702,8 @@ method legend/core/memory/types/IntRef#sub(Llegend/core/memory/types/IntRef;)Lle
 method legend/core/memory/types/IntRef#toString()Ljava/lang/String; public
 method legend/core/memory/types/IntRef#xor(I)Llegend/core/memory/types/IntRef; public
 method legend/core/memory/types/IntRef#xor(Llegend/core/memory/types/IntRef;)Llegend/core/memory/types/IntRef; public
-method legend/core/memory/types/QuadConsumer#accept(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V public
-method legend/core/memory/types/TriConsumer#accept(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V public
+method legend/core/memory/types/QuadConsumer#accept(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V public abstract
+method legend/core/memory/types/TriConsumer#accept(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V public abstract
 method legend/core/platform/Action#getExpectedFps()I public
 method legend/core/platform/Action#isReady()Z public
 method legend/core/platform/Action#nanosUntilNextRun()J public
@@ -9760,38 +9760,38 @@ method legend/core/platform/NoopWindow#useNormalCursor()V public
 method legend/core/platform/NoopWindow#usePointerCursor()V public
 method legend/core/platform/PlatformManager#addAction(Llegend/core/platform/Action;)Llegend/core/platform/Action; public
 method legend/core/platform/PlatformManager#addWindow(Ljava/lang/String;II)Llegend/core/platform/Window; public
-method legend/core/platform/PlatformManager#adjustRumble(FFI)V public
-method legend/core/platform/PlatformManager#adjustRumble(FI)V public
+method legend/core/platform/PlatformManager#adjustRumble(FFI)V public abstract
+method legend/core/platform/PlatformManager#adjustRumble(FI)V public abstract
 method legend/core/platform/PlatformManager#clearPressed()V public
-method legend/core/platform/PlatformManager#createWindow(Ljava/lang/String;II)Llegend/core/platform/Window; protected
+method legend/core/platform/PlatformManager#createWindow(Ljava/lang/String;II)Llegend/core/platform/Window; protected abstract
 method legend/core/platform/PlatformManager#destroy()V public
-method legend/core/platform/PlatformManager#getAxis(Llegend/core/platform/input/InputAction;)F public
-method legend/core/platform/PlatformManager#getAxisName(Llegend/core/platform/input/InputAxis;)Ljava/lang/String; public
-method legend/core/platform/PlatformManager#getButtonName(Llegend/core/platform/input/InputButton;)Ljava/lang/String; public
-method legend/core/platform/PlatformManager#getGamepadType()Llegend/core/platform/input/InputGamepadType; public
-method legend/core/platform/PlatformManager#getKeyName(Llegend/core/platform/input/InputKey;)Ljava/lang/String; public
-method legend/core/platform/PlatformManager#getLastWindow()Llegend/core/platform/Window; public
-method legend/core/platform/PlatformManager#getMouseButton(I)I public
-method legend/core/platform/PlatformManager#getPasteText()Ljava/lang/String; public
-method legend/core/platform/PlatformManager#getScancodeName(Llegend/core/platform/input/InputKey;)Ljava/lang/String; public
-method legend/core/platform/PlatformManager#hasGamepad()Z public
-method legend/core/platform/PlatformManager#init()V public
-method legend/core/platform/PlatformManager#isActionHeld(Llegend/core/platform/input/InputAction;)Z public
-method legend/core/platform/PlatformManager#isActionPressed(Llegend/core/platform/input/InputAction;)Z public
-method legend/core/platform/PlatformManager#isActionRepeat(Llegend/core/platform/input/InputAction;)Z public
-method legend/core/platform/PlatformManager#isContextCurrent()Z public
-method legend/core/platform/PlatformManager#listDisplays()[Ljava/lang/String; public
-method legend/core/platform/PlatformManager#openUrl(Ljava/lang/String;)V public
+method legend/core/platform/PlatformManager#getAxis(Llegend/core/platform/input/InputAction;)F public abstract
+method legend/core/platform/PlatformManager#getAxisName(Llegend/core/platform/input/InputAxis;)Ljava/lang/String; public abstract
+method legend/core/platform/PlatformManager#getButtonName(Llegend/core/platform/input/InputButton;)Ljava/lang/String; public abstract
+method legend/core/platform/PlatformManager#getGamepadType()Llegend/core/platform/input/InputGamepadType; public abstract
+method legend/core/platform/PlatformManager#getKeyName(Llegend/core/platform/input/InputKey;)Ljava/lang/String; public abstract
+method legend/core/platform/PlatformManager#getLastWindow()Llegend/core/platform/Window; public abstract
+method legend/core/platform/PlatformManager#getMouseButton(I)I public abstract
+method legend/core/platform/PlatformManager#getPasteText()Ljava/lang/String; public abstract
+method legend/core/platform/PlatformManager#getScancodeName(Llegend/core/platform/input/InputKey;)Ljava/lang/String; public abstract
+method legend/core/platform/PlatformManager#hasGamepad()Z public abstract
+method legend/core/platform/PlatformManager#init()V public abstract
+method legend/core/platform/PlatformManager#isActionHeld(Llegend/core/platform/input/InputAction;)Z public abstract
+method legend/core/platform/PlatformManager#isActionPressed(Llegend/core/platform/input/InputAction;)Z public abstract
+method legend/core/platform/PlatformManager#isActionRepeat(Llegend/core/platform/input/InputAction;)Z public abstract
+method legend/core/platform/PlatformManager#isContextCurrent()Z public abstract
+method legend/core/platform/PlatformManager#listDisplays()[Ljava/lang/String; public abstract
+method legend/core/platform/PlatformManager#openUrl(Ljava/lang/String;)V public abstract
 method legend/core/platform/PlatformManager#removeAction(Llegend/core/platform/Action;)V public
 method legend/core/platform/PlatformManager#removeWindows(Ljava/util/Collection;)V protected
 method legend/core/platform/PlatformManager#resetActionStates()V public
-method legend/core/platform/PlatformManager#rumble(FFI)V public
-method legend/core/platform/PlatformManager#rumble(FI)V public
+method legend/core/platform/PlatformManager#rumble(FFI)V public abstract
+method legend/core/platform/PlatformManager#rumble(FI)V public abstract
 method legend/core/platform/PlatformManager#run()V public
 method legend/core/platform/PlatformManager#setInputTickRate(I)V public
 method legend/core/platform/PlatformManager#stop()V public
-method legend/core/platform/PlatformManager#stopRumble()V public
-method legend/core/platform/PlatformManager#tickInput()V protected
+method legend/core/platform/PlatformManager#stopRumble()V public abstract
+method legend/core/platform/PlatformManager#tickInput()V protected abstract
 method legend/core/platform/SdlInput#decodeMods(Lorg/lwjgl/sdl/SDL_KeyboardEvent;Ljava/util/Set;)V static public
 method legend/core/platform/SdlInput#getAxisCode(Llegend/core/platform/input/InputAxis;)I static public
 method legend/core/platform/SdlInput#getButtonCode(Llegend/core/platform/input/InputButton;)I static public
@@ -9857,31 +9857,31 @@ method legend/core/platform/SdlWindow#stopTextInput()V public
 method legend/core/platform/SdlWindow#updateMonitor()V public
 method legend/core/platform/SdlWindow#useNormalCursor()V public
 method legend/core/platform/SdlWindow#usePointerCursor()V public
-method legend/core/platform/Window#centerWindow()V public
-method legend/core/platform/Window#close()V public
-method legend/core/platform/Window#destroy()V protected
-method legend/core/platform/Window#disableCursor()V public
+method legend/core/platform/Window#centerWindow()V public abstract
+method legend/core/platform/Window#close()V public abstract
+method legend/core/platform/Window#destroy()V protected abstract
+method legend/core/platform/Window#disableCursor()V public abstract
 method legend/core/platform/Window#events()Llegend/core/platform/WindowEvents; public
-method legend/core/platform/Window#getFpsLimit()I public
-method legend/core/platform/Window#getHeight()I public
-method legend/core/platform/Window#getInputClass()Llegend/core/platform/input/InputClass; public
-method legend/core/platform/Window#getRenderApi()Llegend/core/renderer/RenderApi; public
-method legend/core/platform/Window#getWidth()I public
-method legend/core/platform/Window#hasFocus()Z public
-method legend/core/platform/Window#hideCursor()V public
-method legend/core/platform/Window#makeFullscreen()V public
-method legend/core/platform/Window#makeWindowed()V public
-method legend/core/platform/Window#setFpsLimit(I)V public
-method legend/core/platform/Window#setTitle(Ljava/lang/String;)V public
-method legend/core/platform/Window#setWindowIcon(Ljava/nio/file/Path;)V public
-method legend/core/platform/Window#shouldClose()Z protected
-method legend/core/platform/Window#show()V public
-method legend/core/platform/Window#showCursor()V public
-method legend/core/platform/Window#startTextInput()V public
-method legend/core/platform/Window#stopTextInput()V public
-method legend/core/platform/Window#updateMonitor()V public
-method legend/core/platform/Window#useNormalCursor()V public
-method legend/core/platform/Window#usePointerCursor()V public
+method legend/core/platform/Window#getFpsLimit()I public abstract
+method legend/core/platform/Window#getHeight()I public abstract
+method legend/core/platform/Window#getInputClass()Llegend/core/platform/input/InputClass; public abstract
+method legend/core/platform/Window#getRenderApi()Llegend/core/renderer/RenderApi; public abstract
+method legend/core/platform/Window#getWidth()I public abstract
+method legend/core/platform/Window#hasFocus()Z public abstract
+method legend/core/platform/Window#hideCursor()V public abstract
+method legend/core/platform/Window#makeFullscreen()V public abstract
+method legend/core/platform/Window#makeWindowed()V public abstract
+method legend/core/platform/Window#setFpsLimit(I)V public abstract
+method legend/core/platform/Window#setTitle(Ljava/lang/String;)V public abstract
+method legend/core/platform/Window#setWindowIcon(Ljava/nio/file/Path;)V public abstract
+method legend/core/platform/Window#shouldClose()Z protected abstract
+method legend/core/platform/Window#show()V public abstract
+method legend/core/platform/Window#showCursor()V public abstract
+method legend/core/platform/Window#startTextInput()V public abstract
+method legend/core/platform/Window#stopTextInput()V public abstract
+method legend/core/platform/Window#updateMonitor()V public abstract
+method legend/core/platform/Window#useNormalCursor()V public abstract
+method legend/core/platform/Window#usePointerCursor()V public abstract
 method legend/core/platform/WindowEvents#onAxis(Llegend/core/platform/WindowEvents$Axis;)Llegend/core/platform/WindowEvents$Axis; public
 method legend/core/platform/WindowEvents#onButtonPress(Llegend/core/platform/WindowEvents$ButtonPressed;)Llegend/core/platform/WindowEvents$ButtonPressed; public
 method legend/core/platform/WindowEvents#onButtonRelease(Llegend/core/platform/WindowEvents$ButtonReleased;)Llegend/core/platform/WindowEvents$ButtonReleased; public
@@ -9922,21 +9922,21 @@ method legend/core/platform/WindowEvents#removeMouseScroll(Llegend/core/platform
 method legend/core/platform/WindowEvents#removeOnGotFocus(Llegend/core/platform/WindowEvents$Focus;)V public
 method legend/core/platform/WindowEvents#removeOnLostFocus(Llegend/core/platform/WindowEvents$Focus;)V public
 method legend/core/platform/WindowEvents#removeOnResize(Llegend/core/platform/WindowEvents$Resize;)V public
-method legend/core/platform/WindowEvents$Axis#action(Llegend/core/platform/Window;Llegend/core/platform/input/InputAxis;Llegend/core/platform/input/InputAxisDirection;FF)V public
-method legend/core/platform/WindowEvents$ButtonPressed#action(Llegend/core/platform/Window;Llegend/core/platform/input/InputButton;Z)V public
-method legend/core/platform/WindowEvents$ButtonReleased#action(Llegend/core/platform/Window;Llegend/core/platform/input/InputButton;)V public
-method legend/core/platform/WindowEvents$Char#action(Llegend/core/platform/Window;I)V public
-method legend/core/platform/WindowEvents$Click#action(Llegend/core/platform/Window;DDILjava/util/Set;)V public
-method legend/core/platform/WindowEvents$ControllerState#action(Llegend/core/platform/Window;I)V public
-method legend/core/platform/WindowEvents$Cursor#action(Llegend/core/platform/Window;DD)V public
-method legend/core/platform/WindowEvents$Focus#focus(Llegend/core/platform/Window;)V public
-method legend/core/platform/WindowEvents$InputActionPressed#action(Llegend/core/platform/Window;Llegend/core/platform/input/InputAction;Z)V public
-method legend/core/platform/WindowEvents$InputActionReleased#action(Llegend/core/platform/Window;Llegend/core/platform/input/InputAction;)V public
-method legend/core/platform/WindowEvents$InputClassChanged#action(Llegend/core/platform/Window;Llegend/core/platform/input/InputClass;)V public
-method legend/core/platform/WindowEvents$KeyPressed#action(Llegend/core/platform/Window;Llegend/core/platform/input/InputKey;Llegend/core/platform/input/InputKey;Ljava/util/Set;Z)V public
-method legend/core/platform/WindowEvents$KeyReleased#action(Llegend/core/platform/Window;Llegend/core/platform/input/InputKey;Llegend/core/platform/input/InputKey;Ljava/util/Set;)V public
-method legend/core/platform/WindowEvents$Resize#resize(Llegend/core/platform/Window;II)V public
-method legend/core/platform/WindowEvents$Scroll#action(Llegend/core/platform/Window;DD)V public
+method legend/core/platform/WindowEvents$Axis#action(Llegend/core/platform/Window;Llegend/core/platform/input/InputAxis;Llegend/core/platform/input/InputAxisDirection;FF)V public abstract
+method legend/core/platform/WindowEvents$ButtonPressed#action(Llegend/core/platform/Window;Llegend/core/platform/input/InputButton;Z)V public abstract
+method legend/core/platform/WindowEvents$ButtonReleased#action(Llegend/core/platform/Window;Llegend/core/platform/input/InputButton;)V public abstract
+method legend/core/platform/WindowEvents$Char#action(Llegend/core/platform/Window;I)V public abstract
+method legend/core/platform/WindowEvents$Click#action(Llegend/core/platform/Window;DDILjava/util/Set;)V public abstract
+method legend/core/platform/WindowEvents$ControllerState#action(Llegend/core/platform/Window;I)V public abstract
+method legend/core/platform/WindowEvents$Cursor#action(Llegend/core/platform/Window;DD)V public abstract
+method legend/core/platform/WindowEvents$Focus#focus(Llegend/core/platform/Window;)V public abstract
+method legend/core/platform/WindowEvents$InputActionPressed#action(Llegend/core/platform/Window;Llegend/core/platform/input/InputAction;Z)V public abstract
+method legend/core/platform/WindowEvents$InputActionReleased#action(Llegend/core/platform/Window;Llegend/core/platform/input/InputAction;)V public abstract
+method legend/core/platform/WindowEvents$InputClassChanged#action(Llegend/core/platform/Window;Llegend/core/platform/input/InputClass;)V public abstract
+method legend/core/platform/WindowEvents$KeyPressed#action(Llegend/core/platform/Window;Llegend/core/platform/input/InputKey;Llegend/core/platform/input/InputKey;Ljava/util/Set;Z)V public abstract
+method legend/core/platform/WindowEvents$KeyReleased#action(Llegend/core/platform/Window;Llegend/core/platform/input/InputKey;Llegend/core/platform/input/InputKey;Ljava/util/Set;)V public abstract
+method legend/core/platform/WindowEvents$Resize#resize(Llegend/core/platform/Window;II)V public abstract
+method legend/core/platform/WindowEvents$Scroll#action(Llegend/core/platform/Window;DD)V public abstract
 method legend/core/platform/input/AxisInputActivation#isSimilar(Llegend/core/platform/input/InputActivation;)Z public
 method legend/core/platform/input/AxisInputActivation#serialize(Llegend/game/unpacker/FileData;Llegend/core/memory/types/IntRef;)V public
 method legend/core/platform/input/ButtonInputActivation#isSimilar(Llegend/core/platform/input/InputActivation;)Z public
@@ -9962,8 +9962,8 @@ method legend/core/platform/input/InputActionState#repeat()Z public
 method legend/core/platform/input/InputActionState$State#valueOf(Ljava/lang/String;)Llegend/core/platform/input/InputActionState$State; static public
 method legend/core/platform/input/InputActionState$State#values()[Llegend/core/platform/input/InputActionState$State; static public
 method legend/core/platform/input/InputActivation#deserialize(Llegend/game/unpacker/FileData;Llegend/core/memory/types/IntRef;)Llegend/core/platform/input/InputActivation; static public
-method legend/core/platform/input/InputActivation#isSimilar(Llegend/core/platform/input/InputActivation;)Z public
-method legend/core/platform/input/InputActivation#serialize(Llegend/game/unpacker/FileData;Llegend/core/memory/types/IntRef;)V public
+method legend/core/platform/input/InputActivation#isSimilar(Llegend/core/platform/input/InputActivation;)Z public abstract
+method legend/core/platform/input/InputActivation#serialize(Llegend/game/unpacker/FileData;Llegend/core/memory/types/IntRef;)V public abstract
 method legend/core/platform/input/InputAxis#valueOf(Ljava/lang/String;)Llegend/core/platform/input/InputAxis; static public
 method legend/core/platform/input/InputAxis#values()[Llegend/core/platform/input/InputAxis; static public
 method legend/core/platform/input/InputAxisDirection#getDirection(I)Llegend/core/platform/input/InputAxisDirection; static public
@@ -10010,25 +10010,25 @@ method legend/core/renderer/BasicCamera#moveTo(FFF)V public
 method legend/core/renderer/BasicCamera#strafe(F)V public
 method legend/core/renderer/BufferUsage#valueOf(Ljava/lang/String;)Llegend/core/renderer/BufferUsage; static public
 method legend/core/renderer/BufferUsage#values()[Llegend/core/renderer/BufferUsage; static public
-method legend/core/renderer/Camera#get(ILjava/nio/FloatBuffer;)V public
-method legend/core/renderer/Camera#get(Ljava/nio/FloatBuffer;)V public
-method legend/core/renderer/Camera#getPos()Lorg/joml/Vector3fc; public
-method legend/core/renderer/Camera#getView()Lorg/joml/Matrix4f; public
-method legend/core/renderer/Camera#getX()F public
-method legend/core/renderer/Camera#getY()F public
-method legend/core/renderer/Camera#getZ()F public
-method legend/core/renderer/Camera#jump(F)V public
-method legend/core/renderer/Camera#look(FF)V public
-method legend/core/renderer/Camera#lookAt(Lorg/joml/Vector3f;Lorg/joml/Vector3f;)V public
-method legend/core/renderer/Camera#move(F)V public
-method legend/core/renderer/Camera#moveTo(FFF)V public
-method legend/core/renderer/Camera#strafe(F)V public
+method legend/core/renderer/Camera#get(ILjava/nio/FloatBuffer;)V public abstract
+method legend/core/renderer/Camera#get(Ljava/nio/FloatBuffer;)V public abstract
+method legend/core/renderer/Camera#getPos()Lorg/joml/Vector3fc; public abstract
+method legend/core/renderer/Camera#getView()Lorg/joml/Matrix4f; public abstract
+method legend/core/renderer/Camera#getX()F public abstract
+method legend/core/renderer/Camera#getY()F public abstract
+method legend/core/renderer/Camera#getZ()F public abstract
+method legend/core/renderer/Camera#jump(F)V public abstract
+method legend/core/renderer/Camera#look(FF)V public abstract
+method legend/core/renderer/Camera#lookAt(Lorg/joml/Vector3f;Lorg/joml/Vector3f;)V public abstract
+method legend/core/renderer/Camera#move(F)V public abstract
+method legend/core/renderer/Camera#moveTo(FFF)V public abstract
+method legend/core/renderer/Camera#strafe(F)V public abstract
 method legend/core/renderer/CopyShaderOptions#apply()V public
 method legend/core/renderer/DepthComparator#valueOf(Ljava/lang/String;)Llegend/core/renderer/DepthComparator; static public
 method legend/core/renderer/DepthComparator#values()[Llegend/core/renderer/DepthComparator; static public
-method legend/core/renderer/FrameBuffer#bind()V public
+method legend/core/renderer/FrameBuffer#bind()V public abstract
 method legend/core/renderer/FrameBuffer#create(Ljava/lang/String;Ljava/util/function/Consumer;)Llegend/core/renderer/FrameBuffer; static public
-method legend/core/renderer/FrameBuffer#delete()V public
+method legend/core/renderer/FrameBuffer#delete()V public abstract
 method legend/core/renderer/FrameBufferAttachmentType#valueOf(Ljava/lang/String;)Llegend/core/renderer/FrameBufferAttachmentType; static public
 method legend/core/renderer/FrameBufferAttachmentType#values()[Llegend/core/renderer/FrameBufferAttachmentType; static public
 method legend/core/renderer/FrameBufferBuilder#attachment(Llegend/core/renderer/FrameBufferAttachmentType;Llegend/core/renderer/Texture;)V public
@@ -10043,15 +10043,15 @@ method legend/core/renderer/McqBuilder#bufferUsage(Llegend/core/renderer/BufferU
 method legend/core/renderer/McqBuilder#build()Llegend/core/renderer/Obj; public
 method legend/core/renderer/McqBuilder#translucency(Llegend/core/renderer/Translucency;)Llegend/core/renderer/McqBuilder; public
 method legend/core/renderer/McqBuilder#vramOffset(II)Llegend/core/renderer/McqBuilder; public
-method legend/core/renderer/Mesh#attribute(IJII)V public
-method legend/core/renderer/Mesh#delete()V public
-method legend/core/renderer/Mesh#draw()V public
-method legend/core/renderer/Mesh#draw(II)V public
-method legend/core/renderer/Mesh#textured()Z public
-method legend/core/renderer/Mesh#translucencyMode()Llegend/core/renderer/Translucency; public
-method legend/core/renderer/Mesh#translucent()Z public
-method legend/core/renderer/Mesh#update()V public
-method legend/core/renderer/Mesh#vertices()[F public
+method legend/core/renderer/Mesh#attribute(IJII)V public abstract
+method legend/core/renderer/Mesh#delete()V public abstract
+method legend/core/renderer/Mesh#draw()V public abstract
+method legend/core/renderer/Mesh#draw(II)V public abstract
+method legend/core/renderer/Mesh#textured()Z public abstract
+method legend/core/renderer/Mesh#translucencyMode()Llegend/core/renderer/Translucency; public abstract
+method legend/core/renderer/Mesh#translucent()Z public abstract
+method legend/core/renderer/Mesh#update()V public abstract
+method legend/core/renderer/Mesh#vertices()[F public abstract
 method legend/core/renderer/MeshObj#getLayers()I public
 method legend/core/renderer/MeshObj#hasTexture()Z public
 method legend/core/renderer/MeshObj#hasTexture(I)Z public
@@ -10066,17 +10066,17 @@ method legend/core/renderer/MeshObj#useBackfaceCulling()Z public
 method legend/core/renderer/Obj#clearObjList(Z)V static public
 method legend/core/renderer/Obj#delete()V public
 method legend/core/renderer/Obj#deleteObjects()V static public
-method legend/core/renderer/Obj#getLayers()I public
-method legend/core/renderer/Obj#hasTexture()Z public
-method legend/core/renderer/Obj#hasTexture(I)Z public
-method legend/core/renderer/Obj#hasTranslucency()Z public
-method legend/core/renderer/Obj#hasTranslucency(I)Z public
-method legend/core/renderer/Obj#performDelete()V protected
-method legend/core/renderer/Obj#render(III)V public
-method legend/core/renderer/Obj#render(Llegend/core/renderer/Translucency;III)V public
+method legend/core/renderer/Obj#getLayers()I public abstract
+method legend/core/renderer/Obj#hasTexture()Z public abstract
+method legend/core/renderer/Obj#hasTexture(I)Z public abstract
+method legend/core/renderer/Obj#hasTranslucency()Z public abstract
+method legend/core/renderer/Obj#hasTranslucency(I)Z public abstract
+method legend/core/renderer/Obj#performDelete()V protected abstract
+method legend/core/renderer/Obj#render(III)V public abstract
+method legend/core/renderer/Obj#render(Llegend/core/renderer/Translucency;III)V public abstract
 method legend/core/renderer/Obj#setShouldLog(Z)V static public
-method legend/core/renderer/Obj#shouldRender(Llegend/core/renderer/Translucency;)Z public
-method legend/core/renderer/Obj#shouldRender(Llegend/core/renderer/Translucency;I)Z public
+method legend/core/renderer/Obj#shouldRender(Llegend/core/renderer/Translucency;)Z public abstract
+method legend/core/renderer/Obj#shouldRender(Llegend/core/renderer/Translucency;I)Z public abstract
 method legend/core/renderer/Obj#toString()Ljava/lang/String; public
 method legend/core/renderer/Obj#useBackfaceCulling()Z public
 method legend/core/renderer/PixelateMode#valueOf(Ljava/lang/String;)Llegend/core/renderer/PixelateMode; static public
@@ -10202,30 +10202,30 @@ method legend/core/renderer/QueuedModelTmd#shouldRender(Llegend/core/renderer/Tr
 method legend/core/renderer/QueuedModelTmd#tmdTranslucency(I)Llegend/core/renderer/QueuedModelTmd; public
 method legend/core/renderer/QueuedModelTmd#usePs1Depth(Z)Llegend/core/renderer/QueuedModelTmd; public
 method legend/core/renderer/QueuedModelTmd#useShader(II)V public
-method legend/core/renderer/RenderApi#backfaceCulling(Z)V public
-method legend/core/renderer/RenderApi#clear(ZZZ)V public
-method legend/core/renderer/RenderApi#clearColour(FFF)V public
-method legend/core/renderer/RenderApi#debugEnabled()Z public
-method legend/core/renderer/RenderApi#disableDepthTest()V public
-method legend/core/renderer/RenderApi#enableDepthTest(Llegend/core/renderer/DepthComparator;)V public
-method legend/core/renderer/RenderApi#init()V public
-method legend/core/renderer/RenderApi#initBatch(Llegend/core/renderer/RenderBatch;)V public
-method legend/core/renderer/RenderApi#makeFrameBuffer(Ljava/lang/String;[Llegend/core/renderer/FrameBufferAttachment;)Llegend/core/renderer/FrameBuffer; public
-method legend/core/renderer/RenderApi#makeMesh(Ljava/lang/String;Llegend/core/renderer/VertexOrder;[FI)Llegend/core/renderer/Mesh; public
-method legend/core/renderer/RenderApi#makeMesh(Ljava/lang/String;Llegend/core/renderer/VertexOrder;[FIZZLlegend/core/renderer/Translucency;Llegend/core/renderer/BufferUsage;)Llegend/core/renderer/Mesh; public
-method legend/core/renderer/RenderApi#makeMesh(Ljava/lang/String;Llegend/core/renderer/VertexOrder;[F[I)Llegend/core/renderer/Mesh; public
-method legend/core/renderer/RenderApi#makeMesh(Ljava/lang/String;Llegend/core/renderer/VertexOrder;[F[IZZLlegend/core/renderer/Translucency;Llegend/core/renderer/BufferUsage;)Llegend/core/renderer/Mesh; public
-method legend/core/renderer/RenderApi#makeShader(Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/util/function/Function;)Llegend/core/renderer/Shader; public
-method legend/core/renderer/RenderApi#makeShader(Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/util/function/Function;)Llegend/core/renderer/Shader; public
-method legend/core/renderer/RenderApi#makeTexture(Ljava/nio/Buffer;Ljava/lang/String;IILlegend/core/renderer/TextureInternalFormat;Llegend/core/renderer/TextureDataFormat;Llegend/core/renderer/TextureDataType;ZZZZ)Llegend/core/renderer/Texture; public
-method legend/core/renderer/RenderApi#makeUniformBuffer(JI)Llegend/core/renderer/ShaderUniformBuffer; public
-method legend/core/renderer/RenderApi#resize(II)V public
-method legend/core/renderer/RenderApi#scissor(Llegend/core/renderer/QueuedModel;Ljava/nio/FloatBuffer;Llegend/core/renderer/ShaderUniformBuffer;)V public
-method legend/core/renderer/RenderApi#translucency(Llegend/core/renderer/Translucency;)V public
-method legend/core/renderer/RenderApi#unbindFramebuffer()V public
-method legend/core/renderer/RenderApi#unbindTexture()V public
-method legend/core/renderer/RenderApi#viewport(IIII)V public
-method legend/core/renderer/RenderApi#wireframe(Z)V public
+method legend/core/renderer/RenderApi#backfaceCulling(Z)V public abstract
+method legend/core/renderer/RenderApi#clear(ZZZ)V public abstract
+method legend/core/renderer/RenderApi#clearColour(FFF)V public abstract
+method legend/core/renderer/RenderApi#debugEnabled()Z public abstract
+method legend/core/renderer/RenderApi#disableDepthTest()V public abstract
+method legend/core/renderer/RenderApi#enableDepthTest(Llegend/core/renderer/DepthComparator;)V public abstract
+method legend/core/renderer/RenderApi#init()V public abstract
+method legend/core/renderer/RenderApi#initBatch(Llegend/core/renderer/RenderBatch;)V public abstract
+method legend/core/renderer/RenderApi#makeFrameBuffer(Ljava/lang/String;[Llegend/core/renderer/FrameBufferAttachment;)Llegend/core/renderer/FrameBuffer; public abstract
+method legend/core/renderer/RenderApi#makeMesh(Ljava/lang/String;Llegend/core/renderer/VertexOrder;[FI)Llegend/core/renderer/Mesh; public abstract
+method legend/core/renderer/RenderApi#makeMesh(Ljava/lang/String;Llegend/core/renderer/VertexOrder;[FIZZLlegend/core/renderer/Translucency;Llegend/core/renderer/BufferUsage;)Llegend/core/renderer/Mesh; public abstract
+method legend/core/renderer/RenderApi#makeMesh(Ljava/lang/String;Llegend/core/renderer/VertexOrder;[F[I)Llegend/core/renderer/Mesh; public abstract
+method legend/core/renderer/RenderApi#makeMesh(Ljava/lang/String;Llegend/core/renderer/VertexOrder;[F[IZZLlegend/core/renderer/Translucency;Llegend/core/renderer/BufferUsage;)Llegend/core/renderer/Mesh; public abstract
+method legend/core/renderer/RenderApi#makeShader(Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/util/function/Function;)Llegend/core/renderer/Shader; public abstract
+method legend/core/renderer/RenderApi#makeShader(Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/util/function/Function;)Llegend/core/renderer/Shader; public abstract
+method legend/core/renderer/RenderApi#makeTexture(Ljava/nio/Buffer;Ljava/lang/String;IILlegend/core/renderer/TextureInternalFormat;Llegend/core/renderer/TextureDataFormat;Llegend/core/renderer/TextureDataType;ZZZZ)Llegend/core/renderer/Texture; public abstract
+method legend/core/renderer/RenderApi#makeUniformBuffer(JI)Llegend/core/renderer/ShaderUniformBuffer; public abstract
+method legend/core/renderer/RenderApi#resize(II)V public abstract
+method legend/core/renderer/RenderApi#scissor(Llegend/core/renderer/QueuedModel;Ljava/nio/FloatBuffer;Llegend/core/renderer/ShaderUniformBuffer;)V public abstract
+method legend/core/renderer/RenderApi#translucency(Llegend/core/renderer/Translucency;)V public abstract
+method legend/core/renderer/RenderApi#unbindFramebuffer()V public abstract
+method legend/core/renderer/RenderApi#unbindTexture()V public abstract
+method legend/core/renderer/RenderApi#viewport(IIII)V public abstract
+method legend/core/renderer/RenderApi#wireframe(Z)V public abstract
 method legend/core/renderer/RenderBatch#getNativeHeight()I public
 method legend/core/renderer/RenderBatch#getNativeWidth()I public
 method legend/core/renderer/RenderBatch#getRenderMode()Llegend/game/EngineState$RenderMode; public
@@ -10297,17 +10297,17 @@ method legend/core/renderer/ScissorStack#set(Llegend/core/gpu/Rect4i;)Llegend/co
 method legend/core/renderer/ScissorStack#setRescale(IIII)Llegend/core/renderer/ScissorStack; public
 method legend/core/renderer/ScissorStack#setRescale(Llegend/core/gpu/Rect4i;)Llegend/core/renderer/ScissorStack; public
 method legend/core/renderer/ScissorStack#top()Llegend/core/gpu/Rect4i; public
-method legend/core/renderer/Shader#bindUniformBlock(Ljava/lang/CharSequence;I)V public
-method legend/core/renderer/Shader#delete()V public
-method legend/core/renderer/Shader#makeOptions()Llegend/core/renderer/ShaderOptions; public
-method legend/core/renderer/Shader#reload()V public
-method legend/core/renderer/Shader#uniformFloat(Ljava/lang/String;)Llegend/core/renderer/ShaderUniformFloat; public
-method legend/core/renderer/Shader#uniformInt(Ljava/lang/String;)Llegend/core/renderer/ShaderUniformInt; public
-method legend/core/renderer/Shader#uniformMat4(Ljava/lang/String;)Llegend/core/renderer/ShaderUniformMat4; public
-method legend/core/renderer/Shader#uniformVec2(Ljava/lang/String;)Llegend/core/renderer/ShaderUniformVec2; public
-method legend/core/renderer/Shader#uniformVec3(Ljava/lang/String;)Llegend/core/renderer/ShaderUniformVec3; public
-method legend/core/renderer/Shader#uniformVec4(Ljava/lang/String;)Llegend/core/renderer/ShaderUniformVec4; public
-method legend/core/renderer/Shader#use()V public
+method legend/core/renderer/Shader#bindUniformBlock(Ljava/lang/CharSequence;I)V public abstract
+method legend/core/renderer/Shader#delete()V public abstract
+method legend/core/renderer/Shader#makeOptions()Llegend/core/renderer/ShaderOptions; public abstract
+method legend/core/renderer/Shader#reload()V public abstract
+method legend/core/renderer/Shader#uniformFloat(Ljava/lang/String;)Llegend/core/renderer/ShaderUniformFloat; public abstract
+method legend/core/renderer/Shader#uniformInt(Ljava/lang/String;)Llegend/core/renderer/ShaderUniformInt; public abstract
+method legend/core/renderer/Shader#uniformMat4(Ljava/lang/String;)Llegend/core/renderer/ShaderUniformMat4; public abstract
+method legend/core/renderer/Shader#uniformVec2(Ljava/lang/String;)Llegend/core/renderer/ShaderUniformVec2; public abstract
+method legend/core/renderer/Shader#uniformVec3(Ljava/lang/String;)Llegend/core/renderer/ShaderUniformVec3; public abstract
+method legend/core/renderer/Shader#uniformVec4(Ljava/lang/String;)Llegend/core/renderer/ShaderUniformVec4; public abstract
+method legend/core/renderer/Shader#use()V public abstract
 method legend/core/renderer/ShaderManager#addShader(Llegend/core/renderer/ShaderType;)Llegend/core/renderer/Shader; static public
 method legend/core/renderer/ShaderManager#addUniformBuffer(Ljava/lang/String;Llegend/core/renderer/ShaderUniformBuffer;)Llegend/core/renderer/ShaderUniformBuffer; static public
 method legend/core/renderer/ShaderManager#delete()V static public
@@ -10315,7 +10315,7 @@ method legend/core/renderer/ShaderManager#getShader(Llegend/core/renderer/Shader
 method legend/core/renderer/ShaderManager#getUniformBuffer(Ljava/lang/String;)Llegend/core/renderer/ShaderUniformBuffer; static public
 method legend/core/renderer/ShaderManager#reload()V static public
 method legend/core/renderer/ShaderManager#transpileShader(Ljava/lang/String;Llegend/core/renderer/ShaderStage;Llegend/core/memory/types/IntRef;)Ljava/lang/String; static public
-method legend/core/renderer/ShaderOptions#apply()V public
+method legend/core/renderer/ShaderOptions#apply()V public abstract
 method legend/core/renderer/ShaderOptionsBase#apply()V public
 method legend/core/renderer/ShaderOptionsBase#clut(Lorg/joml/Vector2f;)Llegend/core/renderer/ShaderOptionsBase; public
 method legend/core/renderer/ShaderOptionsBase#colour(Lorg/joml/Vector3f;)Llegend/core/renderer/ShaderOptionsBase; public
@@ -10361,24 +10361,24 @@ method legend/core/renderer/ShaderOptionsTmd#tmdTranslucency(I)Llegend/core/rend
 method legend/core/renderer/ShaderOptionsTmd#usePs1Depth(Z)Llegend/core/renderer/ShaderOptionsTmd; public
 method legend/core/renderer/ShaderStage#valueOf(Ljava/lang/String;)Llegend/core/renderer/ShaderStage; static public
 method legend/core/renderer/ShaderStage#values()[Llegend/core/renderer/ShaderStage; static public
-method legend/core/renderer/ShaderUniformBuffer#delete()V public
-method legend/core/renderer/ShaderUniformBuffer#set(JLjava/nio/FloatBuffer;)V public
-method legend/core/renderer/ShaderUniformBuffer#set(Ljava/nio/FloatBuffer;)V public
-method legend/core/renderer/ShaderUniformFloat#set(F)V public
-method legend/core/renderer/ShaderUniformInt#set(I)V public
-method legend/core/renderer/ShaderUniformMat4#set(Ljava/nio/FloatBuffer;)V public
-method legend/core/renderer/ShaderUniformMat4#set(Ljava/nio/FloatBuffer;Z)V public
-method legend/core/renderer/ShaderUniformMat4#set(Lorg/joml/Matrix4fc;)V public
-method legend/core/renderer/ShaderUniformMat4#set(Lorg/joml/Matrix4fc;Z)V public
-method legend/core/renderer/ShaderUniformVec2#set(FF)V public
-method legend/core/renderer/ShaderUniformVec2#set(Ljava/nio/FloatBuffer;)V public
-method legend/core/renderer/ShaderUniformVec2#set(Lorg/joml/Vector2fc;)V public
-method legend/core/renderer/ShaderUniformVec3#set(FFF)V public
-method legend/core/renderer/ShaderUniformVec3#set(Ljava/nio/FloatBuffer;)V public
-method legend/core/renderer/ShaderUniformVec3#set(Lorg/joml/Vector3fc;)V public
-method legend/core/renderer/ShaderUniformVec4#set(FFFF)V public
-method legend/core/renderer/ShaderUniformVec4#set(Ljava/nio/FloatBuffer;)V public
-method legend/core/renderer/ShaderUniformVec4#set(Lorg/joml/Vector4fc;)V public
+method legend/core/renderer/ShaderUniformBuffer#delete()V public abstract
+method legend/core/renderer/ShaderUniformBuffer#set(JLjava/nio/FloatBuffer;)V public abstract
+method legend/core/renderer/ShaderUniformBuffer#set(Ljava/nio/FloatBuffer;)V public abstract
+method legend/core/renderer/ShaderUniformFloat#set(F)V public abstract
+method legend/core/renderer/ShaderUniformInt#set(I)V public abstract
+method legend/core/renderer/ShaderUniformMat4#set(Ljava/nio/FloatBuffer;)V public abstract
+method legend/core/renderer/ShaderUniformMat4#set(Ljava/nio/FloatBuffer;Z)V public abstract
+method legend/core/renderer/ShaderUniformMat4#set(Lorg/joml/Matrix4fc;)V public abstract
+method legend/core/renderer/ShaderUniformMat4#set(Lorg/joml/Matrix4fc;Z)V public abstract
+method legend/core/renderer/ShaderUniformVec2#set(FF)V public abstract
+method legend/core/renderer/ShaderUniformVec2#set(Ljava/nio/FloatBuffer;)V public abstract
+method legend/core/renderer/ShaderUniformVec2#set(Lorg/joml/Vector2fc;)V public abstract
+method legend/core/renderer/ShaderUniformVec3#set(FFF)V public abstract
+method legend/core/renderer/ShaderUniformVec3#set(Ljava/nio/FloatBuffer;)V public abstract
+method legend/core/renderer/ShaderUniformVec3#set(Lorg/joml/Vector3fc;)V public abstract
+method legend/core/renderer/ShaderUniformVec4#set(FFFF)V public abstract
+method legend/core/renderer/ShaderUniformVec4#set(Ljava/nio/FloatBuffer;)V public abstract
+method legend/core/renderer/ShaderUniformVec4#set(Lorg/joml/Vector4fc;)V public abstract
 method legend/core/renderer/SimpleShaderOptions#apply()V public
 method legend/core/renderer/SimpleShaderOptions#recolour(F)Llegend/core/renderer/SimpleShaderOptions; public
 method legend/core/renderer/SimpleShaderOptions#recolour(FFFF)Llegend/core/renderer/SimpleShaderOptions; public
@@ -10390,27 +10390,27 @@ method legend/core/renderer/SubmapWidescreenMode#values()[Llegend/core/renderer/
 method legend/core/renderer/Texture#clearTextureList(Z)V static public
 method legend/core/renderer/Texture#copyAttributesFrom(Ljava/lang/String;Llegend/core/renderer/Texture;)Llegend/core/renderer/Texture; static public
 method legend/core/renderer/Texture#create(Ljava/lang/String;Ljava/util/function/Consumer;)Llegend/core/renderer/Texture; static public
-method legend/core/renderer/Texture#data(IIIILlegend/core/renderer/TextureDataType;Ljava/nio/ByteBuffer;)V public
-method legend/core/renderer/Texture#data(IIIILlegend/core/renderer/TextureDataType;[I)V public
-method legend/core/renderer/Texture#dataFormat()Llegend/core/renderer/TextureDataFormat; public
-method legend/core/renderer/Texture#dataType()Llegend/core/renderer/TextureDataType; public
+method legend/core/renderer/Texture#data(IIIILlegend/core/renderer/TextureDataType;Ljava/nio/ByteBuffer;)V public abstract
+method legend/core/renderer/Texture#data(IIIILlegend/core/renderer/TextureDataType;[I)V public abstract
+method legend/core/renderer/Texture#dataFormat()Llegend/core/renderer/TextureDataFormat; public abstract
+method legend/core/renderer/Texture#dataType()Llegend/core/renderer/TextureDataType; public abstract
 method legend/core/renderer/Texture#delete()V public
 method legend/core/renderer/Texture#deleteTextures()V static public
 method legend/core/renderer/Texture#empty(Ljava/lang/String;II)Llegend/core/renderer/Texture; static public
 method legend/core/renderer/Texture#filteredEmpty(Ljava/lang/String;II)Llegend/core/renderer/Texture; static public
 method legend/core/renderer/Texture#filteredPng(Ljava/lang/String;Ljava/nio/file/Path;)Llegend/core/renderer/Texture; static public
 method legend/core/renderer/Texture#filteredPngBytes(Ljava/lang/String;[B)Llegend/core/renderer/Texture; static public
-method legend/core/renderer/Texture#internalFormat()Llegend/core/renderer/TextureInternalFormat; public
-method legend/core/renderer/Texture#magFilter()Z public
-method legend/core/renderer/Texture#minFilter()Z public
-method legend/core/renderer/Texture#performDelete()V protected
+method legend/core/renderer/Texture#internalFormat()Llegend/core/renderer/TextureInternalFormat; public abstract
+method legend/core/renderer/Texture#magFilter()Z public abstract
+method legend/core/renderer/Texture#minFilter()Z public abstract
+method legend/core/renderer/Texture#performDelete()V protected abstract
 method legend/core/renderer/Texture#png(Ljava/lang/String;Ljava/nio/ByteBuffer;)Llegend/core/renderer/Texture; static public
 method legend/core/renderer/Texture#png(Ljava/lang/String;Ljava/nio/file/Path;)Llegend/core/renderer/Texture; static public
 method legend/core/renderer/Texture#setShouldLog(Z)V static public
-method legend/core/renderer/Texture#use()V public
-method legend/core/renderer/Texture#use(I)V public
-method legend/core/renderer/Texture#wrapS()Z public
-method legend/core/renderer/Texture#wrapT()Z public
+method legend/core/renderer/Texture#use()V public abstract
+method legend/core/renderer/Texture#use(I)V public abstract
+method legend/core/renderer/Texture#wrapS()Z public abstract
+method legend/core/renderer/Texture#wrapT()Z public abstract
 method legend/core/renderer/TextureBuilder#data(Ljava/nio/Buffer;II)V public
 method legend/core/renderer/TextureBuilder#dataFormat(Llegend/core/renderer/TextureDataFormat;)V public
 method legend/core/renderer/TextureBuilder#dataType(Llegend/core/renderer/TextureDataType;)V public
@@ -10801,11 +10801,11 @@ method legend/core/tags/Tag#asMap()Llegend/core/tags/MapTag; public
 method legend/core/tags/Tag#asRaw()Llegend/core/tags/RawTag; public
 method legend/core/tags/Tag#asRegistryId()Llegend/core/tags/RegistryIdTag; public
 method legend/core/tags/Tag#asString()Llegend/core/tags/StringTag; public
-method legend/core/tags/Tag#clone()Llegend/core/tags/Tag; public
-method legend/core/tags/Tag#deserialize(Llegend/game/unpacker/FileData;Llegend/core/memory/types/IntRef;)V public
-method legend/core/tags/Tag#getType()I public
+method legend/core/tags/Tag#clone()Llegend/core/tags/Tag; public abstract
+method legend/core/tags/Tag#deserialize(Llegend/game/unpacker/FileData;Llegend/core/memory/types/IntRef;)V public abstract
+method legend/core/tags/Tag#getType()I public abstract
 method legend/core/tags/Tag#makeTag(I)Llegend/core/tags/Tag; static public
-method legend/core/tags/Tag#serialize(Llegend/game/unpacker/FileData;Llegend/core/memory/types/IntRef;)V public
+method legend/core/tags/Tag#serialize(Llegend/game/unpacker/FileData;Llegend/core/memory/types/IntRef;)V public abstract
 method legend/game/DabasManager#hasSave()Z static public
 method legend/game/DabasManager#load()Lorg/legendofdragoon/dabas/game/types/Save60; static public
 method legend/game/DabasManager#save(Lorg/legendofdragoon/dabas/game/types/Save60;)V static public
@@ -10826,7 +10826,7 @@ method legend/game/EngineState#canSave()Z public
 method legend/game/EngineState#destroy()V public
 method legend/game/EngineState#getAnalogueAngle()F public
 method legend/game/EngineState#getAnalogueMagnitude()F public
-method legend/game/EngineState#getCamera()Llegend/game/types/GsRVIEW2; public
+method legend/game/EngineState#getCamera()Llegend/game/types/GsRVIEW2; public abstract
 method legend/game/EngineState#getChapter(Llegend/game/types/GameState52c;)Ljava/lang/String; public
 method legend/game/EngineState#getInputsHeld()I public
 method legend/game/EngineState#getInputsPressed()I public
@@ -10844,13 +10844,13 @@ method legend/game/EngineState#menuClosed()V public
 method legend/game/EngineState#modelLoaded(Llegend/game/types/Model124;Llegend/game/types/CContainer;)V public
 method legend/game/EngineState#overlayTick()V public
 method legend/game/EngineState#postScriptTick(Z)V public
-method legend/game/EngineState#readSaveData(Llegend/game/types/GameState52c;Llegend/core/tags/Tag;)V public
+method legend/game/EngineState#readSaveData(Llegend/game/types/GameState52c;Llegend/core/tags/Tag;)V public abstract
 method legend/game/EngineState#renderTextOnTopOfAllBoxes()Z public
 method legend/game/EngineState#restoreMusicAfterMenu()V public
 method legend/game/EngineState#tick()V public
 method legend/game/EngineState#tickMultiplier()I public
 method legend/game/EngineState#updateDiscordRichPresence(Llegend/game/types/GameState52c;Lde/jcm/discordgamesdk/activity/Activity;)V public
-method legend/game/EngineState#writeSaveData(Llegend/game/types/GameState52c;)Llegend/core/tags/Tag; public
+method legend/game/EngineState#writeSaveData(Llegend/game/types/GameState52c;)Llegend/core/tags/Tag; public abstract
 method legend/game/EngineState$RenderMode#valueOf(Ljava/lang/String;)Llegend/game/EngineState$RenderMode; static public
 method legend/game/EngineState$RenderMode#values()[Llegend/game/EngineState$RenderMode; static public
 method legend/game/EngineStates#FUN_80020ed8()V static public
@@ -10902,9 +10902,9 @@ method legend/game/Graphics#syncFrame()V static public
 method legend/game/Graphics#syncFrame_reinit()V static public
 method legend/game/Main#main([Ljava/lang/String;)V static public
 method legend/game/MainWindows#main([Ljava/lang/String;)V static public
-method legend/game/MainWindows$Kernel32#GetConsoleMode(Llegend/game/MainWindows$Kernel32$HANDLE;Llegend/game/MainWindows$Kernel32$DWORDByReference;)Llegend/game/MainWindows$Kernel32$BOOL; public
-method legend/game/MainWindows$Kernel32#GetStdHandle(Llegend/game/MainWindows$Kernel32$DWORD;)Llegend/game/MainWindows$Kernel32$HANDLE; public
-method legend/game/MainWindows$Kernel32#SetConsoleMode(Llegend/game/MainWindows$Kernel32$HANDLE;Llegend/game/MainWindows$Kernel32$DWORD;)Llegend/game/MainWindows$Kernel32$BOOL; public
+method legend/game/MainWindows$Kernel32#GetConsoleMode(Llegend/game/MainWindows$Kernel32$HANDLE;Llegend/game/MainWindows$Kernel32$DWORDByReference;)Llegend/game/MainWindows$Kernel32$BOOL; public abstract
+method legend/game/MainWindows$Kernel32#GetStdHandle(Llegend/game/MainWindows$Kernel32$DWORD;)Llegend/game/MainWindows$Kernel32$HANDLE; public abstract
+method legend/game/MainWindows$Kernel32#SetConsoleMode(Llegend/game/MainWindows$Kernel32$HANDLE;Llegend/game/MainWindows$Kernel32$DWORD;)Llegend/game/MainWindows$Kernel32$BOOL; public abstract
 method legend/game/MainWindows$Kernel32$BOOL#booleanValue()Z public
 method legend/game/MainWindows$Kernel32$BOOL#compare(Llegend/game/MainWindows$Kernel32$BOOL;Llegend/game/MainWindows$Kernel32$BOOL;)I static public
 method legend/game/MainWindows$Kernel32$BOOL#compare(Llegend/game/MainWindows$Kernel32$BOOL;Z)I static public
@@ -10957,9 +10957,9 @@ method legend/game/PoolList#get()Llegend/game/PoolList$Usable; public
 method legend/game/PoolList#get(I)Llegend/game/PoolList$Usable; public
 method legend/game/PoolList#isEmpty()Z public
 method legend/game/PoolList#size()I public
-method legend/game/PoolList$Usable#free()V public
-method legend/game/PoolList$Usable#use()V public
-method legend/game/PoolList$Usable#used()Z public
+method legend/game/PoolList$Usable#free()V public abstract
+method legend/game/PoolList$Usable#use()V public abstract
+method legend/game/PoolList$Usable#used()Z public abstract
 method legend/game/Rumble#adjustRumbleOverTime(III)V static public
 method legend/game/Rumble#adjustRumbleOverTime(IIII)V static public
 method legend/game/Rumble#resetRumbleDampener()V static public
@@ -11134,19 +11134,19 @@ method legend/game/Text#setTextAndTextboxesToUninitialized(II)V static public
 method legend/game/Text#setTextboxArrowPosition(IZ)V static public
 method legend/game/Text#textboxFits(IFF)Z static public
 method legend/game/Text#updateTextboxArrowSprite(I)V static public
-method legend/game/Text$QueueCallback#run(Llegend/core/renderer/QueuedModelStandard;Z)V public
-method legend/game/additions/Addition#countsTowardsMastery(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)Z public
-method legend/game/additions/Addition#getDamage(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)I public
-method legend/game/additions/Addition#getDamageMultiplier(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)F public
-method legend/game/additions/Addition#getHit(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;I)Llegend/game/additions/AdditionHitProperties10; public
-method legend/game/additions/Addition#getHitCount(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)I public
-method legend/game/additions/Addition#getMaxLevel(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)I public
+method legend/game/Text$QueueCallback#run(Llegend/core/renderer/QueuedModelStandard;Z)V public abstract
+method legend/game/additions/Addition#countsTowardsMastery(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)Z public abstract
+method legend/game/additions/Addition#getDamage(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)I public abstract
+method legend/game/additions/Addition#getDamageMultiplier(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)F public abstract
+method legend/game/additions/Addition#getHit(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;I)Llegend/game/additions/AdditionHitProperties10; public abstract
+method legend/game/additions/Addition#getHitCount(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)I public abstract
+method legend/game/additions/Addition#getMaxLevel(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)I public abstract
 method legend/game/additions/Addition#getName()Ljava/lang/String; public
-method legend/game/additions/Addition#getSp(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)I public
-method legend/game/additions/Addition#getSpMultiplier(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)F public
-method legend/game/additions/Addition#getXpToNextLevel(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)I public
-method legend/game/additions/Addition#isComplete(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)Z public
-method legend/game/additions/Addition#loadAnimations(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)Ljava/util/concurrent/CompletableFuture; public
+method legend/game/additions/Addition#getSp(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)I public abstract
+method legend/game/additions/Addition#getSpMultiplier(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)F public abstract
+method legend/game/additions/Addition#getXpToNextLevel(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)I public abstract
+method legend/game/additions/Addition#isComplete(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)Z public abstract
+method legend/game/additions/Addition#loadAnimations(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)Ljava/util/concurrent/CompletableFuture; public abstract
 method legend/game/additions/AdditionHitProperties10#get(I)I public
 method legend/game/additions/SimpleAddition#countsTowardsMastery(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)Z public
 method legend/game/additions/SimpleAddition#getDamage(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)I public
@@ -11165,7 +11165,7 @@ method legend/game/additions/UnlockState#valueOf(Ljava/lang/String;)Llegend/game
 method legend/game/additions/UnlockState#values()[Llegend/game/additions/UnlockState; static public
 method legend/game/characters/AdditionLevelUnlockCriterion#isUnlocked(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)Z public
 method legend/game/characters/AdditionMasteryUnlockCriterion#isUnlocked(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)Z public
-method legend/game/characters/AdditionUnlockCriterion#isUnlocked(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)Z public
+method legend/game/characters/AdditionUnlockCriterion#isUnlocked(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterAdditionInfo;)Z public abstract
 method legend/game/characters/CharacterAdditionInfo#checkUnlock(Llegend/game/characters/CharacterData2c;)Z public
 method legend/game/characters/CharacterAdditionInfo#checkUnlockCriteria(Llegend/game/characters/CharacterData2c;)Z public
 method legend/game/characters/CharacterAdditionInfo#getUnlockState()Llegend/game/additions/UnlockState; public
@@ -11213,59 +11213,59 @@ method legend/game/characters/CharacterSpellInfo#getUnlockTimestamp()I public
 method legend/game/characters/CharacterSpellInfo#setUnlockState(Llegend/game/additions/UnlockState;I)V public
 method legend/game/characters/CharacterSpellInfo#unlock(I)V public
 method legend/game/characters/CharacterTemplate#addToStat(Llegend/game/characters/CharacterData2c;Llegend/game/characters/StatType;I)V protected
-method legend/game/characters/CharacterTemplate#applyDragoonLevelUp(Llegend/game/characters/CharacterData2c;Llegend/game/characters/LevelUpActions;)V public
-method legend/game/characters/CharacterTemplate#applyLevelUp(Llegend/game/characters/CharacterData2c;Llegend/game/characters/LevelUpActions;)V public
+method legend/game/characters/CharacterTemplate#applyDragoonLevelUp(Llegend/game/characters/CharacterData2c;Llegend/game/characters/LevelUpActions;)V public abstract
+method legend/game/characters/CharacterTemplate#applyLevelUp(Llegend/game/characters/CharacterData2c;Llegend/game/characters/LevelUpActions;)V public abstract
 method legend/game/characters/CharacterTemplate#applyLevelUp(Llegend/game/characters/CharacterData2c;Llegend/game/characters/LevelUpActions;Llegend/game/characters/LevelUpSource;)V public
-method legend/game/characters/CharacterTemplate#canEquip(Llegend/game/characters/CharacterData2c;Llegend/game/types/EquipmentSlot;Llegend/game/inventory/Equipment;)Llegend/game/inventory/CanEquip; public
+method legend/game/characters/CharacterTemplate#canEquip(Llegend/game/characters/CharacterData2c;Llegend/game/types/EquipmentSlot;Llegend/game/inventory/Equipment;)Llegend/game/inventory/CanEquip; public abstract
 method legend/game/characters/CharacterTemplate#canUseSpells(Llegend/game/characters/CharacterData2c;)Z public
-method legend/game/characters/CharacterTemplate#checkUnlocks(Llegend/game/characters/CharacterData2c;Llegend/game/characters/LevelUpActions;)V public
+method legend/game/characters/CharacterTemplate#checkUnlocks(Llegend/game/characters/CharacterData2c;Llegend/game/characters/LevelUpActions;)V public abstract
 method legend/game/characters/CharacterTemplate#copy(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterData2c;)V public
-method legend/game/characters/CharacterTemplate#deserialize(Llegend/core/tags/MapTag;)Llegend/game/saves/SavedCharacter; public
-method legend/game/characters/CharacterTemplate#deserialize(Llegend/game/unpacker/FileData;Llegend/core/memory/types/IntRef;)Llegend/game/saves/SavedCharacter; public
-method legend/game/characters/CharacterTemplate#getAttackSoundsPath(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/nio/file/Path; public
-method legend/game/characters/CharacterTemplate#getBattleModelPath(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/nio/file/Path; public
-method legend/game/characters/CharacterTemplate#getBattleSoundsPath(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/nio/file/Path; public
-method legend/game/characters/CharacterTemplate#getBattleTexturePath(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/nio/file/Path; public
-method legend/game/characters/CharacterTemplate#getDragoonAddition(Llegend/game/characters/CharacterData2c;)Llegend/game/additions/AdditionHits80; public
-method legend/game/characters/CharacterTemplate#getDragoonAttackDeff(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public
-method legend/game/characters/CharacterTemplate#getDragoonAttackSounds(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public
-method legend/game/characters/CharacterTemplate#getDragoonAttackSoundsPath(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/nio/file/Path; public
-method legend/game/characters/CharacterTemplate#getDragoonTransformDeff(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public
-method legend/game/characters/CharacterTemplate#getDragoonTransformSoundsPath(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/nio/file/Path; public
-method legend/game/characters/CharacterTemplate#getDxpToNextLevel(Llegend/game/characters/CharacterData2c;)I public
-method legend/game/characters/CharacterTemplate#getElement(Llegend/game/characters/CharacterData2c;)Llegend/game/characters/Element; public
+method legend/game/characters/CharacterTemplate#deserialize(Llegend/core/tags/MapTag;)Llegend/game/saves/SavedCharacter; public abstract
+method legend/game/characters/CharacterTemplate#deserialize(Llegend/game/unpacker/FileData;Llegend/core/memory/types/IntRef;)Llegend/game/saves/SavedCharacter; public abstract
+method legend/game/characters/CharacterTemplate#getAttackSoundsPath(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/nio/file/Path; public abstract
+method legend/game/characters/CharacterTemplate#getBattleModelPath(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/nio/file/Path; public abstract
+method legend/game/characters/CharacterTemplate#getBattleSoundsPath(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/nio/file/Path; public abstract
+method legend/game/characters/CharacterTemplate#getBattleTexturePath(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/nio/file/Path; public abstract
+method legend/game/characters/CharacterTemplate#getDragoonAddition(Llegend/game/characters/CharacterData2c;)Llegend/game/additions/AdditionHits80; public abstract
+method legend/game/characters/CharacterTemplate#getDragoonAttackDeff(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public abstract
+method legend/game/characters/CharacterTemplate#getDragoonAttackSounds(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public abstract
+method legend/game/characters/CharacterTemplate#getDragoonAttackSoundsPath(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/nio/file/Path; public abstract
+method legend/game/characters/CharacterTemplate#getDragoonTransformDeff(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public abstract
+method legend/game/characters/CharacterTemplate#getDragoonTransformSoundsPath(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/nio/file/Path; public abstract
+method legend/game/characters/CharacterTemplate#getDxpToNextLevel(Llegend/game/characters/CharacterData2c;)I public abstract
+method legend/game/characters/CharacterTemplate#getElement(Llegend/game/characters/CharacterData2c;)Llegend/game/characters/Element; public abstract
 method legend/game/characters/CharacterTemplate#getElement(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Llegend/game/characters/Element; public
 method legend/game/characters/CharacterTemplate#getExtendedXp(Llegend/game/characters/CharacterData2c;)I protected
-method legend/game/characters/CharacterTemplate#getFootModelPart(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public
-method legend/game/characters/CharacterTemplate#getLeftHandModelPart(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public
-method legend/game/characters/CharacterTemplate#getParticleColour(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public
-method legend/game/characters/CharacterTemplate#getRightHandModelPart(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public
-method legend/game/characters/CharacterTemplate#getShadowSize(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public
-method legend/game/characters/CharacterTemplate#getSpBarColours(I)[I public
-method legend/game/characters/CharacterTemplate#getSpecialTransformStage(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public
-method legend/game/characters/CharacterTemplate#getSpellRingColour(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public
-method legend/game/characters/CharacterTemplate#getWeaponModelPart(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public
-method legend/game/characters/CharacterTemplate#getWeaponTrailColour(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public
-method legend/game/characters/CharacterTemplate#getWeaponTrailVertexComponent(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public
-method legend/game/characters/CharacterTemplate#getXpToNextLevel(Llegend/game/characters/CharacterData2c;)I public
-method legend/game/characters/CharacterTemplate#hasDragoon(Llegend/game/characters/CharacterData2c;)Z public
+method legend/game/characters/CharacterTemplate#getFootModelPart(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public abstract
+method legend/game/characters/CharacterTemplate#getLeftHandModelPart(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public abstract
+method legend/game/characters/CharacterTemplate#getParticleColour(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public abstract
+method legend/game/characters/CharacterTemplate#getRightHandModelPart(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public abstract
+method legend/game/characters/CharacterTemplate#getShadowSize(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public abstract
+method legend/game/characters/CharacterTemplate#getSpBarColours(I)[I public abstract
+method legend/game/characters/CharacterTemplate#getSpecialTransformStage(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public abstract
+method legend/game/characters/CharacterTemplate#getSpellRingColour(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public abstract
+method legend/game/characters/CharacterTemplate#getWeaponModelPart(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public abstract
+method legend/game/characters/CharacterTemplate#getWeaponTrailColour(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public abstract
+method legend/game/characters/CharacterTemplate#getWeaponTrailVertexComponent(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public abstract
+method legend/game/characters/CharacterTemplate#getXpToNextLevel(Llegend/game/characters/CharacterData2c;)I public abstract
+method legend/game/characters/CharacterTemplate#hasDragoon(Llegend/game/characters/CharacterData2c;)Z public abstract
 method legend/game/characters/CharacterTemplate#hasWeaponTrail(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Z public
 method legend/game/characters/CharacterTemplate#isArcher(Llegend/game/characters/CharacterData2c;)Z public
-method legend/game/characters/CharacterTemplate#loadAttackAnimations(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/util/concurrent/CompletableFuture; public
-method legend/game/characters/CharacterTemplate#loadPortrait()Llegend/game/textures/Image; public
-method legend/game/characters/CharacterTemplate#loadWorldMapModel(Llegend/game/characters/CharacterData2c;Ljava/util/function/Consumer;)V public
+method legend/game/characters/CharacterTemplate#loadAttackAnimations(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/util/concurrent/CompletableFuture; public abstract
+method legend/game/characters/CharacterTemplate#loadPortrait()Llegend/game/textures/Image; public abstract
+method legend/game/characters/CharacterTemplate#loadWorldMapModel(Llegend/game/characters/CharacterData2c;Ljava/util/function/Consumer;)V public abstract
 method legend/game/characters/CharacterTemplate#make(Llegend/game/types/GameState52c;)Llegend/game/characters/CharacterData2c; public
-method legend/game/characters/CharacterTemplate#makeCharacter(Llegend/game/types/GameState52c;)Llegend/game/characters/CharacterData2c; protected
+method legend/game/characters/CharacterTemplate#makeCharacter(Llegend/game/types/GameState52c;)Llegend/game/characters/CharacterData2c; protected abstract
 method legend/game/characters/CharacterTemplate#prepareAttack(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)I public
-method legend/game/characters/CharacterTemplate#renderTransformIcon(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;Llegend/core/gte/MV;I)V public
-method legend/game/characters/CharacterTemplate#serialize(Llegend/game/characters/CharacterData2c;Llegend/core/tags/MapTag;)V public
+method legend/game/characters/CharacterTemplate#renderTransformIcon(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;Llegend/core/gte/MV;I)V public abstract
+method legend/game/characters/CharacterTemplate#serialize(Llegend/game/characters/CharacterData2c;Llegend/core/tags/MapTag;)V public abstract
 method legend/game/characters/Element#adjustAttackingElementalDamage(Llegend/game/combat/types/AttackType;ILlegend/game/characters/Element;)I public
 method legend/game/characters/Element#adjustDefendingElementalDamage(Llegend/game/combat/types/AttackType;ILlegend/game/characters/Element;)I public
 method legend/game/characters/Element#adjustDragoonSpaceDamage(Llegend/game/combat/types/AttackType;ILlegend/game/characters/Element;)I public
-method legend/game/characters/Element#boostsElement(Llegend/game/characters/Element;)Z public
+method legend/game/characters/Element#boostsElement(Llegend/game/characters/Element;)Z public abstract
 method legend/game/characters/Element#fromFlag(I)Lorg/legendofdragoon/modloader/registries/RegistryDelegate; static public
-method legend/game/characters/Element#isStrongAgainst(Llegend/game/characters/Element;)Z public
-method legend/game/characters/Element#isWeakAgainst(Llegend/game/characters/Element;)Z public
+method legend/game/characters/Element#isStrongAgainst(Llegend/game/characters/Element;)Z public abstract
+method legend/game/characters/Element#isWeakAgainst(Llegend/game/characters/Element;)Z public abstract
 method legend/game/characters/Element#read(ILlegend/game/scripting/Param;)V public
 method legend/game/characters/ElementSet#add(Llegend/game/characters/Element;)Llegend/game/characters/ElementSet; public
 method legend/game/characters/ElementSet#addAll(Llegend/game/characters/ElementSet;)Llegend/game/characters/ElementSet; public
@@ -11307,7 +11307,7 @@ method legend/game/characters/FractionalStatModType#readConfigFromScript(Llegend
 method legend/game/characters/FractionalStatModType#serialize(Llegend/game/characters/FractionalStatMod;Llegend/core/tags/MapTag;)V public
 method legend/game/characters/FractionalStatModType#update(Llegend/game/characters/FractionalStatMod;Llegend/game/characters/FractionalStatModConfig;)V public
 method legend/game/characters/FractionalStatModType#writeConfigToScript(Llegend/game/characters/FractionalStatModConfig;Llegend/game/scripting/Param;)V public
-method legend/game/characters/LevelUpAction#apply(Llegend/game/characters/CharacterData2c;Ljava/lang/Object;)V public
+method legend/game/characters/LevelUpAction#apply(Llegend/game/characters/CharacterData2c;Ljava/lang/Object;)V public abstract
 method legend/game/characters/LevelUpAction#cast(Ljava/lang/Object;)Ljava/lang/Object; public
 method legend/game/characters/LevelUpActions#add(Llegend/game/characters/LevelUpAction;Ljava/lang/Object;)V public
 method legend/game/characters/LevelUpActions#run(Llegend/game/characters/CharacterData2c;)Ljava/util/List; public
@@ -11315,9 +11315,9 @@ method legend/game/characters/LevelUpSource#valueOf(Ljava/lang/String;)Llegend/g
 method legend/game/characters/LevelUpSource#values()[Llegend/game/characters/LevelUpSource; static public
 method legend/game/characters/SpellDragoonLevelUnlockCriterion#isUnlocked(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterSpellInfo;)Z public
 method legend/game/characters/SpellDragoonSpiritUnlockCriterion#isUnlocked(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterSpellInfo;)Z public
-method legend/game/characters/SpellUnlockCriterion#isUnlocked(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterSpellInfo;)Z public
+method legend/game/characters/SpellUnlockCriterion#isUnlocked(Llegend/game/characters/CharacterData2c;Llegend/game/characters/CharacterSpellInfo;)Z public abstract
 method legend/game/characters/Stat#addMod(Lorg/legendofdragoon/modloader/registries/RegistryId;Llegend/game/characters/StatMod;)Llegend/game/characters/StatMod; public
-method legend/game/characters/Stat#copy(Llegend/game/characters/StatCollection;)Llegend/game/characters/Stat; public
+method legend/game/characters/Stat#copy(Llegend/game/characters/StatCollection;)Llegend/game/characters/Stat; public abstract
 method legend/game/characters/Stat#copyMods(Llegend/game/characters/Stat;Llegend/game/characters/Stat;)V static protected
 method legend/game/characters/Stat#getMod(Lorg/legendofdragoon/modloader/registries/RegistryId;)Llegend/game/characters/StatMod; public
 method legend/game/characters/Stat#hasMod(Lorg/legendofdragoon/modloader/registries/RegistryId;)Z public
@@ -11331,26 +11331,26 @@ method legend/game/characters/StatCollection#iterator()Ljava/util/Iterator; publ
 method legend/game/characters/StatCollection#serialize(Llegend/core/tags/ListTag;)V public
 method legend/game/characters/StatCollection#set(Llegend/game/characters/StatCollection;)V public
 method legend/game/characters/StatCollection#turnFinished(Llegend/game/combat/bent/BattleEntity27c;)V public
-method legend/game/characters/StatMod#apply(Llegend/game/characters/StatCollection;Llegend/game/characters/StatType;)I public
-method legend/game/characters/StatMod#contributesToOtherMods(Llegend/game/characters/StatCollection;Llegend/game/characters/StatType;)Z public
-method legend/game/characters/StatMod#copy()Llegend/game/characters/StatMod; public
-method legend/game/characters/StatMod#getType()Llegend/game/characters/StatModType; public
-method legend/game/characters/StatMod#isFinished(Llegend/game/characters/StatCollection;Llegend/game/characters/StatType;Llegend/game/combat/bent/BattleEntity27c;)Z public
-method legend/game/characters/StatMod#turnFinished(Llegend/game/characters/StatCollection;Llegend/game/characters/StatType;Llegend/game/combat/bent/BattleEntity27c;)V public
-method legend/game/characters/StatModType#deserialize(Llegend/core/tags/MapTag;)Llegend/game/characters/StatMod; public
-method legend/game/characters/StatModType#deserialize(Llegend/game/unpacker/FileData;Llegend/core/memory/types/IntRef;)Llegend/game/characters/StatMod; public
-method legend/game/characters/StatModType#make(Llegend/game/characters/StatModConfig;)Llegend/game/characters/StatMod; public
-method legend/game/characters/StatModType#makeConfig()Llegend/game/characters/StatModConfig; public
-method legend/game/characters/StatModType#readConfigFromScript(Llegend/game/characters/StatModConfig;Llegend/game/scripting/Param;)V public
-method legend/game/characters/StatModType#serialize(Llegend/game/characters/StatMod;Llegend/core/tags/MapTag;)V public
-method legend/game/characters/StatModType#update(Llegend/game/characters/StatMod;Llegend/game/characters/StatModConfig;)V public
-method legend/game/characters/StatModType#writeConfigToScript(Llegend/game/characters/StatModConfig;Llegend/game/scripting/Param;)V public
-method legend/game/characters/StatType#deserialize(Llegend/game/characters/Stat;Llegend/core/tags/MapTag;)V public
-method legend/game/characters/StatType#deserialize(Llegend/game/characters/Stat;Llegend/game/unpacker/FileData;Llegend/core/memory/types/IntRef;)V public
+method legend/game/characters/StatMod#apply(Llegend/game/characters/StatCollection;Llegend/game/characters/StatType;)I public abstract
+method legend/game/characters/StatMod#contributesToOtherMods(Llegend/game/characters/StatCollection;Llegend/game/characters/StatType;)Z public abstract
+method legend/game/characters/StatMod#copy()Llegend/game/characters/StatMod; public abstract
+method legend/game/characters/StatMod#getType()Llegend/game/characters/StatModType; public abstract
+method legend/game/characters/StatMod#isFinished(Llegend/game/characters/StatCollection;Llegend/game/characters/StatType;Llegend/game/combat/bent/BattleEntity27c;)Z public abstract
+method legend/game/characters/StatMod#turnFinished(Llegend/game/characters/StatCollection;Llegend/game/characters/StatType;Llegend/game/combat/bent/BattleEntity27c;)V public abstract
+method legend/game/characters/StatModType#deserialize(Llegend/core/tags/MapTag;)Llegend/game/characters/StatMod; public abstract
+method legend/game/characters/StatModType#deserialize(Llegend/game/unpacker/FileData;Llegend/core/memory/types/IntRef;)Llegend/game/characters/StatMod; public abstract
+method legend/game/characters/StatModType#make(Llegend/game/characters/StatModConfig;)Llegend/game/characters/StatMod; public abstract
+method legend/game/characters/StatModType#makeConfig()Llegend/game/characters/StatModConfig; public abstract
+method legend/game/characters/StatModType#readConfigFromScript(Llegend/game/characters/StatModConfig;Llegend/game/scripting/Param;)V public abstract
+method legend/game/characters/StatModType#serialize(Llegend/game/characters/StatMod;Llegend/core/tags/MapTag;)V public abstract
+method legend/game/characters/StatModType#update(Llegend/game/characters/StatMod;Llegend/game/characters/StatModConfig;)V public abstract
+method legend/game/characters/StatModType#writeConfigToScript(Llegend/game/characters/StatModConfig;Llegend/game/scripting/Param;)V public abstract
+method legend/game/characters/StatType#deserialize(Llegend/game/characters/Stat;Llegend/core/tags/MapTag;)V public abstract
+method legend/game/characters/StatType#deserialize(Llegend/game/characters/Stat;Llegend/game/unpacker/FileData;Llegend/core/memory/types/IntRef;)V public abstract
 method legend/game/characters/StatType#deserializeMods(Llegend/game/characters/Stat;Llegend/core/tags/ListTag;)V protected
 method legend/game/characters/StatType#deserializeMods(Llegend/game/characters/Stat;Llegend/game/unpacker/FileData;Llegend/core/memory/types/IntRef;)V protected
-method legend/game/characters/StatType#make(Llegend/game/characters/StatCollection;)Llegend/game/characters/Stat; public
-method legend/game/characters/StatType#serialize(Llegend/game/characters/Stat;Llegend/core/tags/MapTag;)V public
+method legend/game/characters/StatType#make(Llegend/game/characters/StatCollection;)Llegend/game/characters/Stat; public abstract
+method legend/game/characters/StatType#serialize(Llegend/game/characters/Stat;Llegend/core/tags/MapTag;)V public abstract
 method legend/game/characters/StatType#serializeMods(Llegend/game/characters/Stat;Llegend/core/tags/ListTag;)V protected
 method legend/game/characters/UnaryStat#copy(Llegend/game/characters/StatCollection;)Llegend/game/characters/UnaryStat; public
 method legend/game/characters/UnaryStat#get()I public
@@ -11948,25 +11948,25 @@ method legend/game/combat/bent/BattleEntity27c#bentDestructor(Llegend/game/scrip
 method legend/game/combat/bent/BattleEntity27c#bentLoadingTicker(Llegend/game/scripting/ScriptState;Llegend/game/combat/bent/BattleEntity27c;)V public
 method legend/game/combat/bent/BattleEntity27c#bentRenderer(Llegend/game/scripting/ScriptState;Llegend/game/combat/bent/BattleEntity27c;)V protected
 method legend/game/combat/bent/BattleEntity27c#bentTicker(Llegend/game/scripting/ScriptState;Llegend/game/combat/bent/BattleEntity27c;)V protected
-method legend/game/combat/bent/BattleEntity27c#calculateMagicDamage(Llegend/game/combat/bent/BattleEntity27c;I)I public
-method legend/game/combat/bent/BattleEntity27c#calculatePhysicalDamage(Llegend/game/combat/bent/BattleEntity27c;)I public
+method legend/game/combat/bent/BattleEntity27c#calculateMagicDamage(Llegend/game/combat/bent/BattleEntity27c;I)I public abstract
+method legend/game/combat/bent/BattleEntity27c#calculatePhysicalDamage(Llegend/game/combat/bent/BattleEntity27c;)I public abstract
 method legend/game/combat/bent/BattleEntity27c#clearTempWeaponAndSpellStats()V public
 method legend/game/combat/bent/BattleEntity27c#disableScissor()V public
-method legend/game/combat/bent/BattleEntity27c#getAttackElements()Llegend/game/characters/ElementSet; public
+method legend/game/combat/bent/BattleEntity27c#getAttackElements()Llegend/game/characters/ElementSet; public abstract
 method legend/game/combat/bent/BattleEntity27c#getColour()Lorg/joml/Vector3i; public
 method legend/game/combat/bent/BattleEntity27c#getEffectiveDefence()I public
 method legend/game/combat/bent/BattleEntity27c#getEffectiveMagicDefence()I public
 method legend/game/combat/bent/BattleEntity27c#getElement()Llegend/game/characters/Element; public
-method legend/game/combat/bent/BattleEntity27c#getName()Ljava/lang/String; public
+method legend/game/combat/bent/BattleEntity27c#getName()Ljava/lang/String; public abstract
 method legend/game/combat/bent/BattleEntity27c#getPosition()Lorg/joml/Vector3f; public
 method legend/game/combat/bent/BattleEntity27c#getRotation()Lorg/joml/Vector3f; public
 method legend/game/combat/bent/BattleEntity27c#getScale()Lorg/joml/Vector3f; public
-method legend/game/combat/bent/BattleEntity27c#getScript()Llegend/game/scripting/ScriptFile; protected
-method legend/game/combat/bent/BattleEntity27c#getSpecialEffectMask(Llegend/game/combat/types/AttackType;)I public
-method legend/game/combat/bent/BattleEntity27c#getSpecialEffectStat(Llegend/game/combat/types/AttackType;)I public
+method legend/game/combat/bent/BattleEntity27c#getScript()Llegend/game/scripting/ScriptFile; protected abstract
+method legend/game/combat/bent/BattleEntity27c#getSpecialEffectMask(Llegend/game/combat/types/AttackType;)I public abstract
+method legend/game/combat/bent/BattleEntity27c#getSpecialEffectStat(Llegend/game/combat/types/AttackType;)I public abstract
 method legend/game/combat/bent/BattleEntity27c#getStat(Llegend/game/combat/bent/BattleEntityStat;Llegend/game/scripting/Param;)V public
-method legend/game/combat/bent/BattleEntity27c#getStatusEffectChance(Llegend/game/combat/types/AttackType;)I public
-method legend/game/combat/bent/BattleEntity27c#getStatusEffectStatus(Llegend/game/combat/types/AttackType;)I public
+method legend/game/combat/bent/BattleEntity27c#getStatusEffectChance(Llegend/game/combat/types/AttackType;)I public abstract
+method legend/game/combat/bent/BattleEntity27c#getStatusEffectStatus(Llegend/game/combat/types/AttackType;)I public abstract
 method legend/game/combat/bent/BattleEntity27c#recalculateSpeedAndPerHitStats()V public
 method legend/game/combat/bent/BattleEntity27c#resolveSoundFile(Llegend/game/combat/types/BattleSoundUsage;)Llegend/game/sound/SoundFile; public
 method legend/game/combat/bent/BattleEntity27c#scissor(IIII)V public
@@ -12038,16 +12038,16 @@ method legend/game/combat/bent/PlayerBattleEntity#setActiveSpell(I)V public
 method legend/game/combat/bent/PlayerBattleEntity#setStat(Llegend/game/combat/bent/BattleEntityStat;I)V public
 method legend/game/combat/bent/PlayerBattleEntity#toString()Ljava/lang/String; public
 method legend/game/combat/bent/PlayerBattleEntity#turnFinished()V public
-method legend/game/combat/deff/Anim#apply(Llegend/game/types/Model124;I)V public
-method legend/game/combat/deff/Anim#loadIntoModel(Llegend/game/types/Model124;)V public
+method legend/game/combat/deff/Anim#apply(Llegend/game/types/Model124;I)V public abstract
+method legend/game/combat/deff/Anim#loadIntoModel(Llegend/game/types/Model124;)V public abstract
 method legend/game/combat/deff/Cmb#apply(Llegend/game/types/Model124;I)V public
 method legend/game/combat/deff/Cmb#loadIntoModel(Llegend/game/types/Model124;)V public
 method legend/game/combat/deff/DeffManager7cc#deallocateScriptsArray()V public
 method legend/game/combat/deff/DeffManager7cc#delete()V public
 method legend/game/combat/deff/DeffManager7cc#getDeffPart(I)Llegend/game/combat/deff/DeffPart; public
 method legend/game/combat/deff/DeffManager7cc#reset(I)V public
-method legend/game/combat/deff/DeffPackage#load()V public
-method legend/game/combat/deff/DeffPart#delete()V public
+method legend/game/combat/deff/DeffPackage#load()V public abstract
+method legend/game/combat/deff/DeffPart#delete()V public abstract
 method legend/game/combat/deff/DeffPart#getDeffPart(Ljava/util/List;I)Llegend/game/combat/deff/DeffPart; static public
 method legend/game/combat/deff/DeffPart$LmbType#delete()V public
 method legend/game/combat/deff/DeffPart$SpriteType#delete()V public
@@ -12074,8 +12074,8 @@ method legend/game/combat/effects/AdditionStarburstEffect10#render(Llegend/game/
 method legend/game/combat/effects/AdditionStarburstEffect10#renderAdditionCompletedStarburst(Llegend/game/scripting/ScriptState;)V public
 method legend/game/combat/effects/AdditionStarburstEffect10#renderAdditionHitStarburst(Llegend/game/scripting/ScriptState;)V public
 method legend/game/combat/effects/AdditionStarburstEffect10#tick(Llegend/game/scripting/ScriptState;)V public
-method legend/game/combat/effects/AttachmentHost#getAttachment()Llegend/game/combat/effects/EffectAttachment; public
-method legend/game/combat/effects/AttachmentHost#setAttachment(Llegend/game/combat/effects/EffectAttachment;)V public
+method legend/game/combat/effects/AttachmentHost#getAttachment()Llegend/game/combat/effects/EffectAttachment; public abstract
+method legend/game/combat/effects/AttachmentHost#setAttachment(Llegend/game/combat/effects/EffectAttachment;)V public abstract
 method legend/game/combat/effects/BillboardSpriteEffect0c#destroy(Llegend/game/scripting/ScriptState;)V public
 method legend/game/combat/effects/BillboardSpriteEffect0c#render(Llegend/game/scripting/ScriptState;)V public
 method legend/game/combat/effects/BillboardSpriteEffect0c#set(I)V public
@@ -12083,9 +12083,9 @@ method legend/game/combat/effects/BillboardSpriteEffect0c#tick(Llegend/game/scri
 method legend/game/combat/effects/DeffTmdRenderer14#destroy(Llegend/game/scripting/ScriptState;)V public
 method legend/game/combat/effects/DeffTmdRenderer14#render(Llegend/game/scripting/ScriptState;)V public
 method legend/game/combat/effects/DeffTmdRenderer14#tick(Llegend/game/scripting/ScriptState;)V public
-method legend/game/combat/effects/Effect#destroy(Llegend/game/scripting/ScriptState;)V public
-method legend/game/combat/effects/Effect#render(Llegend/game/scripting/ScriptState;)V public
-method legend/game/combat/effects/Effect#tick(Llegend/game/scripting/ScriptState;)V public
+method legend/game/combat/effects/Effect#destroy(Llegend/game/scripting/ScriptState;)V public abstract
+method legend/game/combat/effects/Effect#render(Llegend/game/scripting/ScriptState;)V public abstract
+method legend/game/combat/effects/Effect#tick(Llegend/game/scripting/ScriptState;)V public abstract
 method legend/game/combat/effects/EffectAttachment#findAttachment(I)Llegend/game/combat/effects/EffectAttachment; public
 method legend/game/combat/effects/EffectAttachment#getAttachment()Llegend/game/combat/effects/EffectAttachment; public
 method legend/game/combat/effects/EffectAttachment#setAttachment(Llegend/game/combat/effects/EffectAttachment;)V public
@@ -12101,9 +12101,9 @@ method legend/game/combat/effects/EffectManagerData6c#hasAttachment(I)Z public
 method legend/game/combat/effects/EffectManagerData6c#removeAttachment(I)V public
 method legend/game/combat/effects/EffectManagerData6c#set(Llegend/game/combat/effects/EffectManagerData6c;)V public
 method legend/game/combat/effects/EffectManagerData6c#setAttachment(Llegend/game/combat/effects/EffectAttachment;)V public
-method legend/game/combat/effects/EffectManagerParams#get24(I)I public
+method legend/game/combat/effects/EffectManagerParams#get24(I)I public abstract
 method legend/game/combat/effects/EffectManagerParams#set(Llegend/game/combat/effects/EffectManagerParams;)V public
-method legend/game/combat/effects/EffectManagerParams#set24(II)V public
+method legend/game/combat/effects/EffectManagerParams#set24(II)V public abstract
 method legend/game/combat/effects/EffectManagerParams$AnimType#get24(I)I public
 method legend/game/combat/effects/EffectManagerParams$AnimType#set(Llegend/game/combat/effects/EffectManagerParams$AnimType;)V public
 method legend/game/combat/effects/EffectManagerParams$AnimType#set24(II)V public
@@ -12374,17 +12374,17 @@ method legend/game/combat/environment/BattlePreloadedEntities_18cb0#getHitCount(
 method legend/game/combat/environment/BattlePreloadedEntities_18cb0#getHitProperty(III)I public
 method legend/game/combat/environment/BttlLightStruct84#clear()V public
 method legend/game/combat/environment/BttlLightStruct84Sub38#clear()V public
-method legend/game/combat/environment/CameraOctParamCallback#accept(FFFIIFILlegend/game/combat/types/BattleObject;)V public
-method legend/game/combat/environment/CameraQuadParamCallback#accept(FFFLlegend/game/combat/types/BattleObject;)V public
-method legend/game/combat/environment/CameraSeptParamCallback#accept(FFFIIILlegend/game/combat/types/BattleObject;)V public
-method legend/game/combat/environment/CameraStepParamCallback#accept(FFFFFILlegend/game/combat/types/BattleObject;)V public
+method legend/game/combat/environment/CameraOctParamCallback#accept(FFFIIFILlegend/game/combat/types/BattleObject;)V public abstract
+method legend/game/combat/environment/CameraQuadParamCallback#accept(FFFLlegend/game/combat/types/BattleObject;)V public abstract
+method legend/game/combat/environment/CameraSeptParamCallback#accept(FFFIIILlegend/game/combat/types/BattleObject;)V public abstract
+method legend/game/combat/environment/CameraStepParamCallback#accept(FFFFFILlegend/game/combat/types/BattleObject;)V public abstract
 method legend/game/combat/environment/StageAmbiance4c#set(Llegend/game/combat/environment/StageAmbiance4c;)Llegend/game/combat/environment/StageAmbiance4c; public
 method legend/game/combat/environment/StageAmbiance4c#set(Llegend/game/scripting/Param;)Llegend/game/combat/environment/StageAmbiance4c; public
 method legend/game/combat/formula/Formula#calculate(Llegend/game/combat/bent/BattleEntity27c;Ljava/util/List;)[Ljava/lang/Object; public
 method legend/game/combat/formula/Formula#calculate(Llegend/game/combat/bent/BattleEntity27c;Llegend/game/combat/bent/BattleEntity27c;)Ljava/lang/Object; public
 method legend/game/combat/formula/Formula#make(Llegend/game/combat/formula/Operation;Ljava/util/function/Consumer;)Llegend/game/combat/formula/Formula; static public
 method legend/game/combat/formula/FormulaBuilder#then(Llegend/game/combat/formula/Operation;)Llegend/game/combat/formula/FormulaBuilder; public
-method legend/game/combat/formula/Operation#apply(Llegend/game/combat/formula/State;)Ljava/lang/Object; public
+method legend/game/combat/formula/Operation#apply(Llegend/game/combat/formula/State;)Ljava/lang/Object; public abstract
 method legend/game/combat/formula/PhysicalDamageFormula#applyAttackEffects(Llegend/game/combat/formula/State;)I static public
 method legend/game/combat/formula/PhysicalDamageFormula#applyDamageMultipliers(Llegend/game/combat/formula/State;)I static public
 method legend/game/combat/formula/PhysicalDamageFormula#applyDragoonSpace(Llegend/game/combat/formula/State;)I static public
@@ -12564,19 +12564,19 @@ method legend/game/combat/particles/LineParticle#reinitInstanceType(Llegend/game
 method legend/game/combat/particles/LineParticle#render(Llegend/game/scripting/ScriptState;)V public
 method legend/game/combat/particles/LineParticle#renderLineParticles(Llegend/game/combat/effects/EffectManagerData6c;Llegend/game/combat/particles/ParticleMetrics48;)V protected
 method legend/game/combat/particles/ParticleEffectData98#destroy(Llegend/game/scripting/ScriptState;)V public
-method legend/game/combat/particles/ParticleEffectData98#init(I)V protected
+method legend/game/combat/particles/ParticleEffectData98#init(I)V protected abstract
 method legend/game/combat/particles/ParticleEffectData98#makeInstance(I)Llegend/game/combat/particles/ParticleEffectInstance94; protected
 method legend/game/combat/particles/ParticleEffectData98#reinitInstance(Llegend/game/combat/effects/EffectManagerData6c;Llegend/game/combat/particles/ParticleEffectInstance94;)V public
-method legend/game/combat/particles/ParticleEffectData98#reinitInstanceType(Llegend/game/combat/effects/EffectManagerData6c;Llegend/game/combat/particles/ParticleEffectInstance94;)V protected
-method legend/game/combat/particles/ParticleEffectData98#render(Llegend/game/scripting/ScriptState;)V public
+method legend/game/combat/particles/ParticleEffectData98#reinitInstanceType(Llegend/game/combat/effects/EffectManagerData6c;Llegend/game/combat/particles/ParticleEffectInstance94;)V protected abstract
+method legend/game/combat/particles/ParticleEffectData98#render(Llegend/game/scripting/ScriptState;)V public abstract
 method legend/game/combat/particles/ParticleEffectData98#tick(Llegend/game/scripting/ScriptState;)V public
-method legend/game/combat/particles/ParticleEffectInstance94#beforeRender(Llegend/game/combat/effects/EffectManagerData6c;)V protected
+method legend/game/combat/particles/ParticleEffectInstance94#beforeRender(Llegend/game/combat/effects/EffectManagerData6c;)V protected abstract
 method legend/game/combat/particles/ParticleEffectInstance94#init()V public
-method legend/game/combat/particles/ParticleEffectInstance94#initType()V protected
+method legend/game/combat/particles/ParticleEffectInstance94#initType()V protected abstract
 method legend/game/combat/particles/ParticleEffectInstance94#setParticlePositionAlongVector(Llegend/game/combat/particles/ParticleEffectInstance94;)V static protected
 method legend/game/combat/particles/ParticleEffectInstance94#tick(Llegend/game/combat/effects/EffectManagerData6c;)Z protected
 method legend/game/combat/particles/ParticleEffectInstance94#tickAttributes(Llegend/game/combat/effects/EffectManagerData6c;Lorg/joml/Vector3f;)V protected
-method legend/game/combat/particles/ParticleEffectInstance94#tickType(Llegend/game/combat/effects/EffectManagerData6c;)V protected
+method legend/game/combat/particles/ParticleEffectInstance94#tickType(Llegend/game/combat/effects/EffectManagerData6c;)V protected abstract
 method legend/game/combat/particles/ParticleEffectInstance94Sub10#copy(Llegend/game/combat/particles/ParticleEffectInstance94Sub10;)V public
 method legend/game/combat/particles/ParticleManager#allocateParticle(Llegend/game/scripting/ScriptState;IIIIIIILlegend/game/combat/types/BattleObject;)Llegend/game/scripting/ScriptState; public
 method legend/game/combat/particles/ParticleManager#deleteParticle(Llegend/game/combat/particles/ParticleEffectData98;)V public
@@ -12623,12 +12623,12 @@ method legend/game/combat/postbattleactions/PlayFmvPostBattleAction#inst(Llegend
 method legend/game/combat/postbattleactions/PlayFmvPostBattleAction#onCameraFadeoutFinish(Llegend/game/combat/Battle;Llegend/game/combat/postbattleactions/PlayFmvPostBattleActionInstance;)V protected
 method legend/game/combat/postbattleactions/PlayFmvPostBattleAction#onCameraFadeoutStart(Llegend/game/combat/Battle;Llegend/game/combat/postbattleactions/PlayFmvPostBattleActionInstance;)V protected
 method legend/game/combat/postbattleactions/PlayFmvPostBattleAction#performAction(Llegend/game/combat/Battle;Llegend/game/combat/postbattleactions/PlayFmvPostBattleActionInstance;)V protected
-method legend/game/combat/postbattleactions/PostBattleAction#getFadeDuration(Llegend/game/combat/Battle;Llegend/game/combat/postbattleactions/PostBattleActionInstance;)I protected
-method legend/game/combat/postbattleactions/PostBattleAction#getTotalDuration(Llegend/game/combat/Battle;Llegend/game/combat/postbattleactions/PostBattleActionInstance;)I protected
-method legend/game/combat/postbattleactions/PostBattleAction#inst(Llegend/game/scripting/RunningScript;)Llegend/game/combat/postbattleactions/PostBattleActionInstance; public
-method legend/game/combat/postbattleactions/PostBattleAction#onCameraFadeoutFinish(Llegend/game/combat/Battle;Llegend/game/combat/postbattleactions/PostBattleActionInstance;)V protected
-method legend/game/combat/postbattleactions/PostBattleAction#onCameraFadeoutStart(Llegend/game/combat/Battle;Llegend/game/combat/postbattleactions/PostBattleActionInstance;)V protected
-method legend/game/combat/postbattleactions/PostBattleAction#performAction(Llegend/game/combat/Battle;Llegend/game/combat/postbattleactions/PostBattleActionInstance;)V protected
+method legend/game/combat/postbattleactions/PostBattleAction#getFadeDuration(Llegend/game/combat/Battle;Llegend/game/combat/postbattleactions/PostBattleActionInstance;)I protected abstract
+method legend/game/combat/postbattleactions/PostBattleAction#getTotalDuration(Llegend/game/combat/Battle;Llegend/game/combat/postbattleactions/PostBattleActionInstance;)I protected abstract
+method legend/game/combat/postbattleactions/PostBattleAction#inst(Llegend/game/scripting/RunningScript;)Llegend/game/combat/postbattleactions/PostBattleActionInstance; public abstract
+method legend/game/combat/postbattleactions/PostBattleAction#onCameraFadeoutFinish(Llegend/game/combat/Battle;Llegend/game/combat/postbattleactions/PostBattleActionInstance;)V protected abstract
+method legend/game/combat/postbattleactions/PostBattleAction#onCameraFadeoutStart(Llegend/game/combat/Battle;Llegend/game/combat/postbattleactions/PostBattleActionInstance;)V protected abstract
+method legend/game/combat/postbattleactions/PostBattleAction#performAction(Llegend/game/combat/Battle;Llegend/game/combat/postbattleactions/PostBattleActionInstance;)V protected abstract
 method legend/game/combat/postbattleactions/PostBattleActionInstance#getFadeDuration(Llegend/game/combat/Battle;)I public
 method legend/game/combat/postbattleactions/PostBattleActionInstance#getTotalDuration(Llegend/game/combat/Battle;)I public
 method legend/game/combat/postbattleactions/PostBattleActionInstance#onCameraFadeoutFinish(Llegend/game/combat/Battle;)V public
@@ -12645,16 +12645,16 @@ method legend/game/combat/types/AttackType#isMagical()Z public
 method legend/game/combat/types/AttackType#isPhysical()Z public
 method legend/game/combat/types/AttackType#valueOf(Ljava/lang/String;)Llegend/game/combat/types/AttackType; static public
 method legend/game/combat/types/AttackType#values()[Llegend/game/combat/types/AttackType; static public
-method legend/game/combat/types/BattleObject#getColour()Lorg/joml/Vector3i; public
+method legend/game/combat/types/BattleObject#getColour()Lorg/joml/Vector3i; public abstract
 method legend/game/combat/types/BattleObject#getColourDifference(Llegend/game/combat/types/BattleObject;Lorg/joml/Vector3i;)Lorg/joml/Vector3i; public
-method legend/game/combat/types/BattleObject#getPosition()Lorg/joml/Vector3f; public
+method legend/game/combat/types/BattleObject#getPosition()Lorg/joml/Vector3f; public abstract
 method legend/game/combat/types/BattleObject#getRelativePosition(Lorg/joml/Vector3f;)V public
 method legend/game/combat/types/BattleObject#getRelativePosition(Lorg/joml/Vector3f;Lorg/joml/Vector3f;)V public
 method legend/game/combat/types/BattleObject#getRelativePositionFrom(Llegend/game/combat/types/BattleObject;Lorg/joml/Vector3f;)Lorg/joml/Vector3f; public
 method legend/game/combat/types/BattleObject#getRelativePositionTo(Llegend/game/combat/types/BattleObject;Lorg/joml/Vector3f;)Lorg/joml/Vector3f; public
-method legend/game/combat/types/BattleObject#getRotation()Lorg/joml/Vector3f; public
+method legend/game/combat/types/BattleObject#getRotation()Lorg/joml/Vector3f; public abstract
 method legend/game/combat/types/BattleObject#getRotationDifference(Llegend/game/combat/types/BattleObject;Lorg/joml/Vector3f;)Lorg/joml/Vector3f; public
-method legend/game/combat/types/BattleObject#getScale()Lorg/joml/Vector3f; public
+method legend/game/combat/types/BattleObject#getScale()Lorg/joml/Vector3f; public abstract
 method legend/game/combat/types/BattleObject#getScaleDifference(Llegend/game/combat/types/BattleObject;Lorg/joml/Vector3f;)Lorg/joml/Vector3f; public
 method legend/game/combat/types/BattleObject#getScaleRatio(Llegend/game/combat/types/BattleObject;Lorg/joml/Vector3f;)Lorg/joml/Vector3f; public
 method legend/game/combat/types/BattleSoundUsage#valueOf(Ljava/lang/String;)Llegend/game/combat/types/BattleSoundUsage; static public
@@ -12728,7 +12728,7 @@ method legend/game/combat/ui/AdditionListMenu#onSelection(I)V protected
 method legend/game/combat/ui/AdditionListMenu#onUse(I)V protected
 method legend/game/combat/ui/AdditionOverlayMode#valueOf(Ljava/lang/String;)Llegend/game/combat/ui/AdditionOverlayMode; static public
 method legend/game/combat/ui/AdditionOverlayMode#values()[Llegend/game/combat/ui/AdditionOverlayMode; static public
-method legend/game/combat/ui/BattleAction#draw(Llegend/game/combat/Battle;IZ)V public
+method legend/game/combat/ui/BattleAction#draw(Llegend/game/combat/Battle;IZ)V public abstract
 method legend/game/combat/ui/BattleAction#tick(Llegend/game/combat/Battle;Llegend/game/combat/bent/PlayerBattleEntity;)Llegend/game/combat/ui/BattleActionTickFlowControl; public
 method legend/game/combat/ui/BattleAction#use(Llegend/game/combat/Battle;Llegend/game/combat/bent/PlayerBattleEntity;)Llegend/game/combat/ui/BattleActionUseFlowControl; public
 method legend/game/combat/ui/BattleActionTickFlowControl#valueOf(Ljava/lang/String;)Llegend/game/combat/ui/BattleActionTickFlowControl; static public
@@ -12782,13 +12782,13 @@ method legend/game/combat/ui/ItemListMenu#onUse(I)V protected
 method legend/game/combat/ui/ListMenu#canUse()Z protected
 method legend/game/combat/ui/ListMenu#delete()V public
 method legend/game/combat/ui/ListMenu#draw()V public
-method legend/game/combat/ui/ListMenu#drawListEntry(IIII)V protected
-method legend/game/combat/ui/ListMenu#getListCount()I protected
-method legend/game/combat/ui/ListMenu#getTargetingInfo(Llegend/game/scripting/RunningScript;)V public
-method legend/game/combat/ui/ListMenu#handleTargeting()I protected
-method legend/game/combat/ui/ListMenu#onClose()V protected
-method legend/game/combat/ui/ListMenu#onSelection(I)V protected
-method legend/game/combat/ui/ListMenu#onUse(I)V protected
+method legend/game/combat/ui/ListMenu#drawListEntry(IIII)V protected abstract
+method legend/game/combat/ui/ListMenu#getListCount()I protected abstract
+method legend/game/combat/ui/ListMenu#getTargetingInfo(Llegend/game/scripting/RunningScript;)V public abstract
+method legend/game/combat/ui/ListMenu#handleTargeting()I protected abstract
+method legend/game/combat/ui/ListMenu#onClose()V protected abstract
+method legend/game/combat/ui/ListMenu#onSelection(I)V protected abstract
+method legend/game/combat/ui/ListMenu#onUse(I)V protected abstract
 method legend/game/combat/ui/ListMenu#tick()V public
 method legend/game/combat/ui/SpellListMenu#canUse()Z protected
 method legend/game/combat/ui/SpellListMenu#draw()V public
@@ -13277,23 +13277,23 @@ method legend/game/inventory/Inventory#take(Llegend/game/inventory/ItemStack;)Ll
 method legend/game/inventory/Inventory#takeFromSlot(II)Llegend/game/inventory/ItemStack; public
 method legend/game/inventory/InventoryEntry#copy()Llegend/game/inventory/InventoryEntry; public
 method legend/game/inventory/InventoryEntry#getBuyPrice()I public
-method legend/game/inventory/InventoryEntry#getDescriptionTranslationKey()Ljava/lang/String; public
-method legend/game/inventory/InventoryEntry#getIcon()Llegend/game/inventory/ItemIcon; public
-method legend/game/inventory/InventoryEntry#getMaxSize()I public
-method legend/game/inventory/InventoryEntry#getNameTranslationKey()Ljava/lang/String; public
+method legend/game/inventory/InventoryEntry#getDescriptionTranslationKey()Ljava/lang/String; public abstract
+method legend/game/inventory/InventoryEntry#getIcon()Llegend/game/inventory/ItemIcon; public abstract
+method legend/game/inventory/InventoryEntry#getMaxSize()I public abstract
+method legend/game/inventory/InventoryEntry#getNameTranslationKey()Ljava/lang/String; public abstract
 method legend/game/inventory/InventoryEntry#getPrice()I public
-method legend/game/inventory/InventoryEntry#getRegistryId()Lorg/legendofdragoon/modloader/registries/RegistryId; public
+method legend/game/inventory/InventoryEntry#getRegistryId()Lorg/legendofdragoon/modloader/registries/RegistryId; public abstract
 method legend/game/inventory/InventoryEntry#getSellPrice()I public
-method legend/game/inventory/InventoryEntry#getSize()I public
-method legend/game/inventory/InventoryEntry#isEmpty()Z public
+method legend/game/inventory/InventoryEntry#getSize()I public abstract
+method legend/game/inventory/InventoryEntry#isEmpty()Z public abstract
 method legend/game/inventory/InventoryEntry#renderIcon(III)Llegend/game/types/Renderable58; public
 method legend/game/inventory/InventoryEntry#renderIconManual(III)Llegend/game/types/Renderable58; public
 method legend/game/inventory/Item#alwaysHits(Llegend/game/inventory/ItemStack;)Z public
 method legend/game/inventory/Item#applyBuffs(Llegend/game/inventory/ItemStack;Llegend/game/combat/bent/BattleEntity27c;Llegend/game/combat/bent/BattleEntity27c;)V public
 method legend/game/inventory/Item#calculateStatMod(Llegend/game/inventory/ItemStack;Llegend/game/combat/bent/BattleEntity27c;Llegend/game/combat/bent/BattleEntity27c;)I public
-method legend/game/inventory/Item#canBeUsed(Llegend/game/inventory/ItemStack;Llegend/game/inventory/Item$UsageLocation;)Z public
+method legend/game/inventory/Item#canBeUsed(Llegend/game/inventory/ItemStack;Llegend/game/inventory/Item$UsageLocation;)Z public abstract
 method legend/game/inventory/Item#canBeUsedNow(Llegend/game/inventory/ItemStack;Llegend/game/inventory/Item$UsageLocation;)Z public
-method legend/game/inventory/Item#canTarget(Llegend/game/inventory/ItemStack;Llegend/game/inventory/Item$TargetType;)Z public
+method legend/game/inventory/Item#canTarget(Llegend/game/inventory/ItemStack;Llegend/game/inventory/Item$TargetType;)Z public abstract
 method legend/game/inventory/Item#getAttackDamageMultiplier(Llegend/game/inventory/ItemStack;Llegend/game/combat/bent/BattleEntity27c;Llegend/game/combat/bent/BattleEntity27c;)I public
 method legend/game/inventory/Item#getAttackElement(Llegend/game/inventory/ItemStack;)Llegend/game/characters/Element; public
 method legend/game/inventory/Item#getBattleDescriptionTranslationKey(Llegend/game/inventory/ItemStack;)Ljava/lang/String; public
@@ -13373,7 +13373,7 @@ method legend/game/inventory/ItemStack#useInMenu(Llegend/game/inventory/UseItemR
 method legend/game/inventory/OverflowMode#valueOf(Ljava/lang/String;)Llegend/game/inventory/OverflowMode; static public
 method legend/game/inventory/OverflowMode#values()[Llegend/game/inventory/OverflowMode; static public
 method legend/game/inventory/SpellStats0c#getBattleStage()I public
-method legend/game/inventory/SpellStats0c#loadDeff(Llegend/game/combat/Battle;Llegend/game/scripting/ScriptState;Llegend/game/combat/effects/ScriptDeffEffect;IIII)V public
+method legend/game/inventory/SpellStats0c#loadDeff(Llegend/game/combat/Battle;Llegend/game/scripting/ScriptState;Llegend/game/combat/effects/ScriptDeffEffect;IIII)V public abstract
 method legend/game/inventory/SpellStats0c#read(ILlegend/game/scripting/Param;)V public
 method legend/game/inventory/UseItemResponse#failure()V public
 method legend/game/inventory/UseItemResponse#failure(Ljava/lang/String;)V public
@@ -13468,7 +13468,7 @@ method legend/game/inventory/screens/Control#onMouseRelease(Llegend/game/invento
 method legend/game/inventory/screens/Control#onMouseScroll(Llegend/game/inventory/screens/Control$MouseScroll;)V public
 method legend/game/inventory/screens/Control#onMouseScrollHighRes(Llegend/game/inventory/screens/Control$MouseScrollHighRes;)V public
 method legend/game/inventory/screens/Control#onResize()V protected
-method legend/game/inventory/screens/Control#render(II)V protected
+method legend/game/inventory/screens/Control#render(II)V protected abstract
 method legend/game/inventory/screens/Control#renderCharacter(III)V protected
 method legend/game/inventory/screens/Control#renderNumber(IIII)V protected
 method legend/game/inventory/screens/Control#renderNumber(IIIII)V protected
@@ -13486,22 +13486,22 @@ method legend/game/inventory/screens/Control#setZ(I)V public
 method legend/game/inventory/screens/Control#show()V public
 method legend/game/inventory/screens/Control#toggleVisibility()V public
 method legend/game/inventory/screens/Control#unfocus()V public
-method legend/game/inventory/screens/Control$Axis#axis(Llegend/core/platform/input/InputAxis;Llegend/core/platform/input/InputAxisDirection;FF)Llegend/game/inventory/screens/InputPropagation; public
-method legend/game/inventory/screens/Control$ButtonPress#buttonPress(Llegend/core/platform/input/InputButton;Z)Llegend/game/inventory/screens/InputPropagation; public
-method legend/game/inventory/screens/Control$ButtonRelease#buttonRelease(Llegend/core/platform/input/InputButton;)Llegend/game/inventory/screens/InputPropagation; public
-method legend/game/inventory/screens/Control$CharPress#charPress(I)Llegend/game/inventory/screens/InputPropagation; public
-method legend/game/inventory/screens/Control$GotFocus#gotFocus()V public
-method legend/game/inventory/screens/Control$HoverIn#hoverIn()V public
-method legend/game/inventory/screens/Control$HoverOut#hoverOut()V public
-method legend/game/inventory/screens/Control$InputActionPressed#pressed(Llegend/core/platform/input/InputAction;Z)Llegend/game/inventory/screens/InputPropagation; public
-method legend/game/inventory/screens/Control$InputActionReleased#release(Llegend/core/platform/input/InputAction;)Llegend/game/inventory/screens/InputPropagation; public
-method legend/game/inventory/screens/Control$KeyPress#keyPress(Llegend/core/platform/input/InputKey;Llegend/core/platform/input/InputKey;Ljava/util/Set;Z)Llegend/game/inventory/screens/InputPropagation; public
-method legend/game/inventory/screens/Control$KeyRelease#keyRelease(Llegend/core/platform/input/InputKey;Llegend/core/platform/input/InputKey;Ljava/util/Set;)Llegend/game/inventory/screens/InputPropagation; public
-method legend/game/inventory/screens/Control$LostFocus#lostFocus()V public
-method legend/game/inventory/screens/Control$MouseClick#mouseClick(DDILjava/util/Set;)Llegend/game/inventory/screens/InputPropagation; public
-method legend/game/inventory/screens/Control$MouseMove#mouseMove(DD)Llegend/game/inventory/screens/InputPropagation; public
-method legend/game/inventory/screens/Control$MouseScroll#mouseScroll(II)Llegend/game/inventory/screens/InputPropagation; public
-method legend/game/inventory/screens/Control$MouseScrollHighRes#mouseScroll(DD)Llegend/game/inventory/screens/InputPropagation; public
+method legend/game/inventory/screens/Control$Axis#axis(Llegend/core/platform/input/InputAxis;Llegend/core/platform/input/InputAxisDirection;FF)Llegend/game/inventory/screens/InputPropagation; public abstract
+method legend/game/inventory/screens/Control$ButtonPress#buttonPress(Llegend/core/platform/input/InputButton;Z)Llegend/game/inventory/screens/InputPropagation; public abstract
+method legend/game/inventory/screens/Control$ButtonRelease#buttonRelease(Llegend/core/platform/input/InputButton;)Llegend/game/inventory/screens/InputPropagation; public abstract
+method legend/game/inventory/screens/Control$CharPress#charPress(I)Llegend/game/inventory/screens/InputPropagation; public abstract
+method legend/game/inventory/screens/Control$GotFocus#gotFocus()V public abstract
+method legend/game/inventory/screens/Control$HoverIn#hoverIn()V public abstract
+method legend/game/inventory/screens/Control$HoverOut#hoverOut()V public abstract
+method legend/game/inventory/screens/Control$InputActionPressed#pressed(Llegend/core/platform/input/InputAction;Z)Llegend/game/inventory/screens/InputPropagation; public abstract
+method legend/game/inventory/screens/Control$InputActionReleased#release(Llegend/core/platform/input/InputAction;)Llegend/game/inventory/screens/InputPropagation; public abstract
+method legend/game/inventory/screens/Control$KeyPress#keyPress(Llegend/core/platform/input/InputKey;Llegend/core/platform/input/InputKey;Ljava/util/Set;Z)Llegend/game/inventory/screens/InputPropagation; public abstract
+method legend/game/inventory/screens/Control$KeyRelease#keyRelease(Llegend/core/platform/input/InputKey;Llegend/core/platform/input/InputKey;Ljava/util/Set;)Llegend/game/inventory/screens/InputPropagation; public abstract
+method legend/game/inventory/screens/Control$LostFocus#lostFocus()V public abstract
+method legend/game/inventory/screens/Control$MouseClick#mouseClick(DDILjava/util/Set;)Llegend/game/inventory/screens/InputPropagation; public abstract
+method legend/game/inventory/screens/Control$MouseMove#mouseMove(DD)Llegend/game/inventory/screens/InputPropagation; public abstract
+method legend/game/inventory/screens/Control$MouseScroll#mouseScroll(II)Llegend/game/inventory/screens/InputPropagation; public abstract
+method legend/game/inventory/screens/Control$MouseScrollHighRes#mouseScroll(DD)Llegend/game/inventory/screens/InputPropagation; public abstract
 method legend/game/inventory/screens/ControlHost#addControl(Llegend/game/inventory/screens/Control;)Llegend/game/inventory/screens/Control; public
 method legend/game/inventory/screens/ControlHost#axis(Llegend/core/platform/input/InputAxis;Llegend/core/platform/input/InputAxisDirection;FF)Llegend/game/inventory/screens/InputPropagation; protected
 method legend/game/inventory/screens/ControlHost#buttonPress(Llegend/core/platform/input/InputButton;Z)Llegend/game/inventory/screens/InputPropagation; protected
@@ -13516,12 +13516,12 @@ method legend/game/inventory/screens/ControlHost#findControlAt(IIZ)Llegend/game/
 method legend/game/inventory/screens/ControlHost#findControls(Ljava/lang/Class;Ljava/util/function/Predicate;)Ljava/util/List; public
 method legend/game/inventory/screens/ControlHost#getControl(I)Llegend/game/inventory/screens/Control; protected
 method legend/game/inventory/screens/ControlHost#getControls()Ljava/util/List; protected
-method legend/game/inventory/screens/ControlHost#getHeight()I protected
-method legend/game/inventory/screens/ControlHost#getParent()Llegend/game/inventory/screens/ControlHost; protected
-method legend/game/inventory/screens/ControlHost#getScreen()Llegend/game/inventory/screens/MenuScreen; protected
-method legend/game/inventory/screens/ControlHost#getWidth()I protected
-method legend/game/inventory/screens/ControlHost#getX()I protected
-method legend/game/inventory/screens/ControlHost#getY()I protected
+method legend/game/inventory/screens/ControlHost#getHeight()I protected abstract
+method legend/game/inventory/screens/ControlHost#getParent()Llegend/game/inventory/screens/ControlHost; protected abstract
+method legend/game/inventory/screens/ControlHost#getScreen()Llegend/game/inventory/screens/MenuScreen; protected abstract
+method legend/game/inventory/screens/ControlHost#getWidth()I protected abstract
+method legend/game/inventory/screens/ControlHost#getX()I protected abstract
+method legend/game/inventory/screens/ControlHost#getY()I protected abstract
 method legend/game/inventory/screens/ControlHost#inputActionPressed(Llegend/core/platform/input/InputAction;Z)Llegend/game/inventory/screens/InputPropagation; protected
 method legend/game/inventory/screens/ControlHost#inputActionReleased(Llegend/core/platform/input/InputAction;)Llegend/game/inventory/screens/InputPropagation; protected
 method legend/game/inventory/screens/ControlHost#inputClassChanged(Llegend/core/platform/input/InputClass;)Llegend/game/inventory/screens/InputPropagation; protected
@@ -13617,7 +13617,7 @@ method legend/game/inventory/screens/MenuScreen#mousePress(DDILjava/util/Set;)Ll
 method legend/game/inventory/screens/MenuScreen#mouseRelease(DDILjava/util/Set;)Llegend/game/inventory/screens/InputPropagation; protected
 method legend/game/inventory/screens/MenuScreen#propagateInput()Z protected
 method legend/game/inventory/screens/MenuScreen#propagateRender()Z protected
-method legend/game/inventory/screens/MenuScreen#render()V protected
+method legend/game/inventory/screens/MenuScreen#render()V protected abstract
 method legend/game/inventory/screens/MenuScreen#renderNumber(IIII)V protected
 method legend/game/inventory/screens/MenuScreen#renderNumber(IIIII)V protected
 method legend/game/inventory/screens/MenuScreen#renderNumber(IIIIII)V protected
@@ -13659,7 +13659,7 @@ method legend/game/inventory/screens/OptionsScreen#setFocus(Llegend/game/invento
 method legend/game/inventory/screens/PostBattleScreen#render()V protected
 method legend/game/inventory/screens/SaveGameScreen#render()V protected
 method legend/game/inventory/screens/SaveGameScreen#setFocus(Llegend/game/inventory/screens/Control;)V public
-method legend/game/inventory/screens/ShopExtension#accepts(Llegend/game/inventory/screens/ShopScreen$ShopEntry;)Z public
+method legend/game/inventory/screens/ShopExtension#accepts(Llegend/game/inventory/screens/ShopScreen$ShopEntry;)Z public abstract
 method legend/game/inventory/screens/ShopExtension#activate(Llegend/game/inventory/screens/ShopScreen;Llegend/game/types/Shop;Llegend/game/types/GameState52c;Llegend/game/inventory/screens/ShopScreen$ShopEntry;)V public
 method legend/game/inventory/screens/ShopExtension#attach(Llegend/game/inventory/screens/ShopScreen;Llegend/game/types/Shop;Llegend/game/types/GameState52c;)V public
 method legend/game/inventory/screens/ShopExtension#deactivate(Llegend/game/inventory/screens/ShopScreen;Llegend/game/types/Shop;Llegend/game/types/GameState52c;)V public
@@ -13667,11 +13667,11 @@ method legend/game/inventory/screens/ShopExtension#drawShopDescription(Llegend/g
 method legend/game/inventory/screens/ShopExtension#drawShopDetails(Llegend/game/inventory/screens/ShopScreen;Llegend/game/types/Shop;Llegend/game/types/GameState52c;Llegend/game/inventory/screens/ShopScreen$ShopEntry;)V public
 method legend/game/inventory/screens/ShopExtension#drawShopHeader(Llegend/game/inventory/screens/ShopScreen;Llegend/game/types/Shop;Llegend/game/types/GameState52c;Llegend/game/inventory/screens/ShopScreen$ShopEntry;II)V public
 method legend/game/inventory/screens/ShopExtension#drawShopRow(Llegend/game/inventory/screens/ShopScreen;Llegend/game/types/Shop;Llegend/game/types/GameState52c;Llegend/game/inventory/screens/ShopScreen$ShopEntry;III)V public
-method legend/game/inventory/screens/ShopExtension#getName(Llegend/game/inventory/screens/ShopScreen$ShopEntry;)Ljava/lang/String; public
+method legend/game/inventory/screens/ShopExtension#getName(Llegend/game/inventory/screens/ShopScreen$ShopEntry;)Ljava/lang/String; public abstract
 method legend/game/inventory/screens/ShopExtension#inputActionPressed(Llegend/game/inventory/screens/ShopScreen;Llegend/game/types/Shop;Llegend/game/types/GameState52c;Llegend/game/inventory/screens/ShopScreen$ShopEntry;ILlegend/core/platform/input/InputAction;Z)Llegend/game/inventory/screens/InputPropagation; public
 method legend/game/inventory/screens/ShopExtension#mouseClick(Llegend/game/inventory/screens/ShopScreen;Llegend/game/types/Shop;Llegend/game/types/GameState52c;Llegend/game/inventory/screens/ShopScreen$ShopEntry;IIIILjava/util/Set;)Llegend/game/inventory/screens/InputPropagation; public
 method legend/game/inventory/screens/ShopExtension#mouseMove(Llegend/game/inventory/screens/ShopScreen;Llegend/game/types/Shop;Llegend/game/types/GameState52c;Llegend/game/inventory/screens/ShopScreen$ShopEntry;III)Llegend/game/inventory/screens/InputPropagation; public
-method legend/game/inventory/screens/ShopExtension#selectEntry(Llegend/game/inventory/screens/ShopScreen;Llegend/game/types/Shop;Llegend/game/types/GameState52c;Llegend/game/inventory/screens/ShopScreen$ShopEntry;I)Z public
+method legend/game/inventory/screens/ShopExtension#selectEntry(Llegend/game/inventory/screens/ShopScreen;Llegend/game/types/Shop;Llegend/game/types/GameState52c;Llegend/game/inventory/screens/ShopScreen$ShopEntry;I)Z public abstract
 method legend/game/inventory/screens/ShopExtension#shouldReturnControl()Z public
 method legend/game/inventory/screens/ShopScreen#handleSelectedMenu(I)V protected
 method legend/game/inventory/screens/ShopScreen#inputActionPressed(Llegend/core/platform/input/InputAction;Z)Llegend/game/inventory/screens/InputPropagation; public
@@ -13737,8 +13737,8 @@ method legend/game/inventory/screens/controls/BigList#onSelection(Llegend/game/i
 method legend/game/inventory/screens/controls/BigList#removeEntry(Ljava/lang/Object;)V public
 method legend/game/inventory/screens/controls/BigList#render(II)V protected
 method legend/game/inventory/screens/controls/BigList#size()I public
-method legend/game/inventory/screens/controls/BigList$OnHighlight#highlight(Ljava/lang/Object;)V public
-method legend/game/inventory/screens/controls/BigList$OnSelection#selection(Ljava/lang/Object;)V public
+method legend/game/inventory/screens/controls/BigList$OnHighlight#highlight(Ljava/lang/Object;)V public abstract
+method legend/game/inventory/screens/controls/BigList$OnSelection#selection(Ljava/lang/Object;)V public abstract
 method legend/game/inventory/screens/controls/BlankSaveCard#render(II)V protected
 method legend/game/inventory/screens/controls/Brackets#delete()V protected
 method legend/game/inventory/screens/controls/Brackets#onResize()V protected
@@ -13763,7 +13763,7 @@ method legend/game/inventory/screens/controls/Button#setScale(F)V public
 method legend/game/inventory/screens/controls/Button#setText(Llegend/core/lang/TextComponent;)V public
 method legend/game/inventory/screens/controls/Button#setTextColour(Llegend/game/inventory/screens/TextColour;)V public
 method legend/game/inventory/screens/controls/Button#setZ(I)V public
-method legend/game/inventory/screens/controls/Button$Pressed#pressed()V public
+method legend/game/inventory/screens/controls/Button$Pressed#pressed()V public abstract
 method legend/game/inventory/screens/controls/CharacterCard#getCharacter()Llegend/game/characters/CharacterData2c; public
 method legend/game/inventory/screens/controls/CharacterCard#render(II)V protected
 method legend/game/inventory/screens/controls/CharacterCard#setCharacter(Llegend/game/characters/CharacterData2c;)V public
@@ -13797,7 +13797,7 @@ method legend/game/inventory/screens/controls/ColourPicker#setColour(Lorg/joml/V
 method legend/game/inventory/screens/controls/ColourPicker#setFont(Llegend/core/font/Font;)V public
 method legend/game/inventory/screens/controls/ColourPicker#setScale(F)V public
 method legend/game/inventory/screens/controls/ColourPicker#setZ(I)V public
-method legend/game/inventory/screens/controls/ColourPicker$Change#change(III)V public
+method legend/game/inventory/screens/controls/ColourPicker$Change#change(III)V public abstract
 method legend/game/inventory/screens/controls/DragoonSpirits#render(II)V protected
 method legend/game/inventory/screens/controls/DragoonSpirits#setGoods(Ljava/util/List;)V public
 method legend/game/inventory/screens/controls/DragoonSpirits#setGoods(Llegend/game/inventory/GoodsInventory;)V public
@@ -13822,8 +13822,8 @@ method legend/game/inventory/screens/controls/Dropdown#setSelected(Ljava/lang/Ob
 method legend/game/inventory/screens/controls/Dropdown#setSelectedIndex(I)V public
 method legend/game/inventory/screens/controls/Dropdown#setZ(I)V public
 method legend/game/inventory/screens/controls/Dropdown#size()I public
-method legend/game/inventory/screens/controls/Dropdown$EntryToTextComponent#toTextComponent(ILjava/lang/Object;)Llegend/core/lang/TextComponent; public
-method legend/game/inventory/screens/controls/Dropdown$Selection#selection(I)V public
+method legend/game/inventory/screens/controls/Dropdown$EntryToTextComponent#toTextComponent(ILjava/lang/Object;)Llegend/core/lang/TextComponent; public abstract
+method legend/game/inventory/screens/controls/Dropdown$Selection#selection(I)V public abstract
 method legend/game/inventory/screens/controls/Glyph#blueSpinnerDown()Llegend/game/inventory/screens/controls/Glyph; static public
 method legend/game/inventory/screens/controls/Glyph#blueSpinnerUp()Llegend/game/inventory/screens/controls/Glyph; static public
 method legend/game/inventory/screens/controls/Glyph#getRenderable()Llegend/game/types/Renderable58; public
@@ -13901,8 +13901,8 @@ method legend/game/inventory/screens/controls/ListBox#setZ(I)V public
 method legend/game/inventory/screens/controls/ListBox#showHighlight()V public
 method legend/game/inventory/screens/controls/ListBox#sort(Ljava/util/Comparator;)V public
 method legend/game/inventory/screens/controls/ListBox$Entry#render(II)V protected
-method legend/game/inventory/screens/controls/ListBox$Highlight#highlight(Ljava/lang/Object;)V public
-method legend/game/inventory/screens/controls/ListBox$Selection#selection(Ljava/lang/Object;)V public
+method legend/game/inventory/screens/controls/ListBox$Highlight#highlight(Ljava/lang/Object;)V public abstract
+method legend/game/inventory/screens/controls/ListBox$Selection#selection(Ljava/lang/Object;)V public abstract
 method legend/game/inventory/screens/controls/NumberSpinner#floatSpinner(FFFF)Llegend/game/inventory/screens/controls/NumberSpinner; static public
 method legend/game/inventory/screens/controls/NumberSpinner#floatSpinner(FFFFF)Llegend/game/inventory/screens/controls/NumberSpinner; static public
 method legend/game/inventory/screens/controls/NumberSpinner#getBigStep()Ljava/lang/Number; public
@@ -13927,7 +13927,7 @@ method legend/game/inventory/screens/controls/NumberSpinner#setScale(F)V public
 method legend/game/inventory/screens/controls/NumberSpinner#setStep(Ljava/lang/Number;Ljava/lang/Number;)V public
 method legend/game/inventory/screens/controls/NumberSpinner#setZ(I)V public
 method legend/game/inventory/screens/controls/NumberSpinner#showHighlight()V public
-method legend/game/inventory/screens/controls/NumberSpinner$Change#change(Ljava/lang/Number;)V public
+method legend/game/inventory/screens/controls/NumberSpinner$Change#change(Ljava/lang/Number;)V public abstract
 method legend/game/inventory/screens/controls/Panel#dark()Llegend/game/inventory/screens/controls/Panel; static public
 method legend/game/inventory/screens/controls/Panel#delete()V protected
 method legend/game/inventory/screens/controls/Panel#invisible()Llegend/game/inventory/screens/controls/Panel; static public
@@ -13971,7 +13971,7 @@ method legend/game/inventory/screens/controls/Textbox#setMaxLength(I)V public
 method legend/game/inventory/screens/controls/Textbox#setScale(F)V public
 method legend/game/inventory/screens/controls/Textbox#setText(Ljava/lang/String;)V public
 method legend/game/inventory/screens/controls/Textbox#setZ(I)V public
-method legend/game/inventory/screens/controls/Textbox$Changed#changed(Ljava/lang/String;)V public
+method legend/game/inventory/screens/controls/Textbox$Changed#changed(Ljava/lang/String;)V public abstract
 method legend/game/modding/coremod/CoreMod#gatherShopExtensions(Llegend/game/inventory/screens/GatherShopExtensionsEvent;)V static public
 method legend/game/modding/coremod/CoreMod#id(Ljava/lang/String;)Lorg/legendofdragoon/modloader/registries/RegistryId; static public
 method legend/game/modding/coremod/CoreMod#onLoadGameSetInventorySize(Llegend/game/modding/events/gamestate/GameLoadedEvent;)V static public
@@ -14066,14 +14066,14 @@ method legend/game/modding/coremod/shops/ItemShopExtension#selectEntry(Llegend/g
 method legend/game/modding/events/battle/EnemyRewardsEvent#add(Llegend/game/combat/types/CombatantStruct1a8$ItemDrop;)V public
 method legend/game/modding/events/battle/EnemyRewardsEvent#clear()V public
 method legend/game/modding/events/battle/RegisterBattleEntityStatsEvent#addStat(Llegend/game/characters/StatType;)V public
-method legend/game/modding/events/engine/EngineStateEvent#getEngineState()Llegend/game/EngineState; public
+method legend/game/modding/events/engine/EngineStateEvent#getEngineState()Llegend/game/EngineState; public abstract
 method legend/game/modding/events/engine/InGameEvent#getEngineState()Llegend/game/EngineState; public
 method legend/game/modding/events/engine/InGameEvent#getGameState()Llegend/game/types/GameState52c; public
 method legend/game/modding/events/input/RegisterDefaultInputBindingsEvent#add(Llegend/core/platform/input/InputAction;Llegend/core/platform/input/InputActivation;)Llegend/game/modding/events/input/RegisterDefaultInputBindingsEvent; public
 method legend/game/modding/events/inventory/GatherItemsEvent#add(Llegend/game/inventory/ItemStack;)V public
 method legend/game/modding/events/inventory/GatherItemsEvent#getStacks()[Llegend/game/inventory/ItemStack; public
 method legend/game/modding/events/scripting/ReadGlobalFlagsEvent#getFlagIndex()I public
-method legend/game/modding/events/submap/LoadedSubmapEvent#getSubmap()Llegend/game/submap/Submap; public
+method legend/game/modding/events/submap/LoadedSubmapEvent#getSubmap()Llegend/game/submap/Submap; public abstract
 method legend/game/modding/events/submap/SubmapEncounterAccumulatorEvent#getSubmap()Llegend/game/submap/Submap; public
 method legend/game/modding/events/submap/SubmapEncounterEvent#getSubmap()Llegend/game/submap/Submap; public
 method legend/game/modding/events/submap/SubmapEncounterRateEvent#getSubmap()Llegend/game/submap/Submap; public
@@ -14091,10 +14091,10 @@ method legend/game/saves/Campaign#loadAllSaves()Ljava/util/List; public
 method legend/game/saves/Campaign#loadConfigInto(Llegend/game/saves/ConfigCollection;)V public
 method legend/game/saves/Campaign#loadGame(Ljava/lang/String;)Llegend/game/saves/SavedGame; public
 method legend/game/saves/Campaign#saveExists(Ljava/lang/String;)Z public
-method legend/game/saves/CampaignType#setUpLoadedGame(Llegend/game/types/GameState52c;)V public
-method legend/game/saves/CampaignType#setUpNewCampaign(Llegend/game/types/GameState52c;)V public
-method legend/game/saves/CampaignType#transitionToLoadedGame(Llegend/game/types/GameState52c;)V public
-method legend/game/saves/CampaignType#transitionToNewCampaign(Llegend/game/types/GameState52c;)V public
+method legend/game/saves/CampaignType#setUpLoadedGame(Llegend/game/types/GameState52c;)V public abstract
+method legend/game/saves/CampaignType#setUpNewCampaign(Llegend/game/types/GameState52c;)V public abstract
+method legend/game/saves/CampaignType#transitionToLoadedGame(Llegend/game/types/GameState52c;)V public abstract
+method legend/game/saves/CampaignType#transitionToNewCampaign(Llegend/game/types/GameState52c;)V public abstract
 method legend/game/saves/ConfigCategory#valueOf(Ljava/lang/String;)Llegend/game/saves/ConfigCategory; static public
 method legend/game/saves/ConfigCategory#values()[Llegend/game/saves/ConfigCategory; static public
 method legend/game/saves/ConfigCollection#clearConfig()V public
@@ -14145,7 +14145,7 @@ method legend/game/saves/ReadSaveDataEvent#get(Lorg/legendofdragoon/modloader/re
 method legend/game/saves/RetailSavedGame#createGameState()Llegend/game/types/GameState52c; public
 method legend/game/saves/RetailSavedGame#createSaveCard()Llegend/game/inventory/screens/Control; public
 method legend/game/saves/RetailSavedGame#isValid()Z public
-method legend/game/saves/SaveDeserializer#deserialize(Llegend/game/saves/SaveVersion;Llegend/game/saves/Campaign;Ljava/lang/String;Llegend/game/unpacker/FileData;)Llegend/game/saves/SavedGame; public
+method legend/game/saves/SaveDeserializer#deserialize(Llegend/game/saves/SaveVersion;Llegend/game/saves/Campaign;Ljava/lang/String;Llegend/game/unpacker/FileData;)Llegend/game/saves/SavedGame; public abstract
 method legend/game/saves/SaveManager#campaignExists(Ljava/lang/String;)Z public
 method legend/game/saves/SaveManager#findMemcards()Ljava/util/List; public
 method legend/game/saves/SaveManager#findUncategorizedSaves()Ljava/util/List; public
@@ -14165,19 +14165,19 @@ method legend/game/saves/SaveManager#newSave(Llegend/game/saves/CampaignType;Lle
 method legend/game/saves/SaveManager#overwriteSave(Ljava/lang/String;Ljava/lang/String;Llegend/game/saves/CampaignType;Llegend/game/EngineState;Llegend/game/types/GameState52c;)Ljava/nio/file/Path; public
 method legend/game/saves/SaveManager#resolve(Ljava/lang/String;)Ljava/nio/file/Path; public
 method legend/game/saves/SaveManager#splitMemcards(Ljava/util/List;Ljava/lang/String;Z)V public
-method legend/game/saves/SaveMatcher#match(Llegend/game/saves/SaveVersion;Llegend/game/unpacker/FileData;)Llegend/game/unpacker/FileData; public
+method legend/game/saves/SaveMatcher#match(Llegend/game/saves/SaveVersion;Llegend/game/unpacker/FileData;)Llegend/game/unpacker/FileData; public abstract
 method legend/game/saves/SaveMigrator#upgradeEngineStateData(Lorg/legendofdragoon/modloader/registries/RegistryId;Llegend/game/unpacker/FileData;II)Llegend/core/tags/Tag; static public
-method legend/game/saves/SaveSerializer#serialize(Ljava/lang/String;Llegend/game/unpacker/FileData;Llegend/core/memory/types/IntRef;Llegend/game/saves/CampaignType;Llegend/game/EngineState;Llegend/game/types/GameState52c;)V public
+method legend/game/saves/SaveSerializer#serialize(Ljava/lang/String;Llegend/game/unpacker/FileData;Llegend/core/memory/types/IntRef;Llegend/game/saves/CampaignType;Llegend/game/EngineState;Llegend/game/types/GameState52c;)V public abstract
 method legend/game/saves/SaveVersion#deserialize(Llegend/game/saves/Campaign;Ljava/lang/String;Llegend/game/unpacker/FileData;)Llegend/game/saves/SavedGame; public
 method legend/game/saves/SaveVersion#match(Llegend/game/unpacker/FileData;)Llegend/game/unpacker/FileData; public
 method legend/game/saves/SaveVersion#valueOf(Ljava/lang/String;)Llegend/game/saves/SaveVersion; static public
 method legend/game/saves/SaveVersion#values()[Llegend/game/saves/SaveVersion; static public
-method legend/game/saves/SavedCharacter#inParty()Z public
-method legend/game/saves/SavedCharacter#make(Llegend/game/types/GameState52c;)Llegend/game/characters/CharacterData2c; public
-method legend/game/saves/SavedCharacter#render(Llegend/game/saves/SavedGame;II)V public
-method legend/game/saves/SavedGame#createGameState()Llegend/game/types/GameState52c; public
-method legend/game/saves/SavedGame#createSaveCard()Llegend/game/inventory/screens/Control; public
-method legend/game/saves/SavedGame#isValid()Z public
+method legend/game/saves/SavedCharacter#inParty()Z public abstract
+method legend/game/saves/SavedCharacter#make(Llegend/game/types/GameState52c;)Llegend/game/characters/CharacterData2c; public abstract
+method legend/game/saves/SavedCharacter#render(Llegend/game/saves/SavedGame;II)V public abstract
+method legend/game/saves/SavedGame#createGameState()Llegend/game/types/GameState52c; public abstract
+method legend/game/saves/SavedGame#createSaveCard()Llegend/game/inventory/screens/Control; public abstract
+method legend/game/saves/SavedGame#isValid()Z public abstract
 method legend/game/saves/SavedGame#toString()Ljava/lang/String; public
 method legend/game/saves/SeveredSavedCharacterV1#inParty()Z public
 method legend/game/saves/SeveredSavedCharacterV1#make(Llegend/game/types/GameState52c;)Llegend/game/characters/CharacterData2c; public
@@ -14218,12 +14218,12 @@ method legend/game/scripting/Param#add(F)Llegend/game/scripting/Param; public
 method legend/game/scripting/Param#add(I)Llegend/game/scripting/Param; public
 method legend/game/scripting/Param#add(Llegend/game/scripting/Param;)Llegend/game/scripting/Param; public
 method legend/game/scripting/Param#and(I)Llegend/game/scripting/Param; public
-method legend/game/scripting/Param#array(I)Llegend/game/scripting/Param; public
+method legend/game/scripting/Param#array(I)Llegend/game/scripting/Param; public abstract
 method legend/game/scripting/Param#decr()Llegend/game/scripting/Param; public
 method legend/game/scripting/Param#div(F)Llegend/game/scripting/Param; public
 method legend/game/scripting/Param#div(I)Llegend/game/scripting/Param; public
 method legend/game/scripting/Param#div(Llegend/game/scripting/Param;)Llegend/game/scripting/Param; public
-method legend/game/scripting/Param#get()I public
+method legend/game/scripting/Param#get()I public abstract
 method legend/game/scripting/Param#getFloat()F public
 method legend/game/scripting/Param#getRegistryId()Lorg/legendofdragoon/modloader/registries/RegistryId; public
 method legend/game/scripting/Param#incr()Llegend/game/scripting/Param; public
@@ -14241,7 +14241,7 @@ method legend/game/scripting/Param#neg()Llegend/game/scripting/Param; public
 method legend/game/scripting/Param#not()Llegend/game/scripting/Param; public
 method legend/game/scripting/Param#or(I)Llegend/game/scripting/Param; public
 method legend/game/scripting/Param#set(F)Llegend/game/scripting/Param; public
-method legend/game/scripting/Param#set(I)Llegend/game/scripting/Param; public
+method legend/game/scripting/Param#set(I)Llegend/game/scripting/Param; public abstract
 method legend/game/scripting/Param#set(Llegend/game/scripting/Param;)Llegend/game/scripting/Param; public
 method legend/game/scripting/Param#set(Lorg/legendofdragoon/modloader/registries/RegistryId;)Llegend/game/scripting/Param; public
 method legend/game/scripting/Param#set(Z)Llegend/game/scripting/Param; public
@@ -14254,9 +14254,9 @@ method legend/game/scripting/Param#sub(Llegend/game/scripting/Param;)Llegend/gam
 method legend/game/scripting/Param#xor(I)Llegend/game/scripting/Param; public
 method legend/game/scripting/RunningScript#getOp()I public
 method legend/game/scripting/RunningScript#toString()Ljava/lang/String; public
-method legend/game/scripting/ScriptDescription#value()Ljava/lang/String; public
-method legend/game/scripting/ScriptEnum#value()Ljava/lang/Class; public
-method legend/game/scripting/ScriptEnums#value()[Llegend/game/scripting/ScriptEnum; public
+method legend/game/scripting/ScriptDescription#value()Ljava/lang/String; public abstract
+method legend/game/scripting/ScriptEnum#value()Ljava/lang/Class; public abstract
+method legend/game/scripting/ScriptEnums#value()[Llegend/game/scripting/ScriptEnum; public abstract
 method legend/game/scripting/ScriptFile#getEntry(I)I public
 method legend/game/scripting/ScriptFile#getOp(I)I public
 method legend/game/scripting/ScriptFile#setOp(II)V public
@@ -14306,18 +14306,18 @@ method legend/game/scripting/ScriptManager#stop()V public
 method legend/game/scripting/ScriptManager#tick()Z public
 method legend/game/scripting/ScriptManager#tick(Z)Z public
 method legend/game/scripting/ScriptManager#willTick()Z public
-method legend/game/scripting/ScriptParam#branch()Llegend/game/scripting/ScriptParam$Branch; public
-method legend/game/scripting/ScriptParam#description()Ljava/lang/String; public
-method legend/game/scripting/ScriptParam#direction()Llegend/game/scripting/ScriptParam$Direction; public
-method legend/game/scripting/ScriptParam#name()Ljava/lang/String; public
-method legend/game/scripting/ScriptParam#type()Llegend/game/scripting/ScriptParam$Type; public
+method legend/game/scripting/ScriptParam#branch()Llegend/game/scripting/ScriptParam$Branch; public abstract
+method legend/game/scripting/ScriptParam#description()Ljava/lang/String; public abstract
+method legend/game/scripting/ScriptParam#direction()Llegend/game/scripting/ScriptParam$Direction; public abstract
+method legend/game/scripting/ScriptParam#name()Ljava/lang/String; public abstract
+method legend/game/scripting/ScriptParam#type()Llegend/game/scripting/ScriptParam$Type; public abstract
 method legend/game/scripting/ScriptParam$Branch#valueOf(Ljava/lang/String;)Llegend/game/scripting/ScriptParam$Branch; static public
 method legend/game/scripting/ScriptParam$Branch#values()[Llegend/game/scripting/ScriptParam$Branch; static public
 method legend/game/scripting/ScriptParam$Direction#valueOf(Ljava/lang/String;)Llegend/game/scripting/ScriptParam$Direction; static public
 method legend/game/scripting/ScriptParam$Direction#values()[Llegend/game/scripting/ScriptParam$Direction; static public
 method legend/game/scripting/ScriptParam$Type#valueOf(Ljava/lang/String;)Llegend/game/scripting/ScriptParam$Type; static public
 method legend/game/scripting/ScriptParam$Type#values()[Llegend/game/scripting/ScriptParam$Type; static public
-method legend/game/scripting/ScriptParams#value()[Llegend/game/scripting/ScriptParam; public
+method legend/game/scripting/ScriptParams#value()[Llegend/game/scripting/ScriptParam; public abstract
 method legend/game/scripting/ScriptReadable#read(ILlegend/game/scripting/Param;)V public
 method legend/game/scripting/ScriptStackFrame#copy()Llegend/game/scripting/ScriptStackFrame; public
 method legend/game/scripting/ScriptStackFrame#toString()Ljava/lang/String; public
@@ -14450,11 +14450,11 @@ method legend/game/scripting/ScriptTempParam#array(I)Llegend/game/scripting/Para
 method legend/game/scripting/ScriptTempParam#get()I public
 method legend/game/scripting/ScriptTempParam#set(I)Llegend/game/scripting/Param; public
 method legend/game/scripting/ScriptedObject#getColour()Lorg/joml/Vector3i; public
-method legend/game/scripting/ScriptedObject#getPosition()Lorg/joml/Vector3f; public
+method legend/game/scripting/ScriptedObject#getPosition()Lorg/joml/Vector3f; public abstract
 method legend/game/scripting/ScriptedObject#renderScriptDebug(Llegend/game/scripting/ScriptState;)V public
 method legend/game/scripting/ScriptedObject#renderScriptDebug(Lorg/joml/Vector2f;Lorg/joml/Vector3i;)V static public
 method legend/game/scripting/ScriptedObject#renderScriptDebugText(Llegend/game/scripting/ScriptState;FF)V static public
-method legend/game/scripting/TempTicker#run(Llegend/game/scripting/ScriptState;Llegend/game/scripting/ScriptedObject;)Z public
+method legend/game/scripting/TempTicker#run(Llegend/game/scripting/ScriptState;Llegend/game/scripting/ScriptedObject;)Z public abstract
 method legend/game/sound/Audio#FUN_8001aa64()V static public
 method legend/game/sound/Audio#FUN_8001aa90()V static public
 method legend/game/sound/Audio#FUN_8001b094(Llegend/game/scripting/RunningScript;)Llegend/game/scripting/FlowControl; static public
@@ -14610,10 +14610,10 @@ method legend/game/sound/SssqReader#advance(I)V public
 method legend/game/sound/SssqReader#baseVolume()I public
 method legend/game/sound/SssqReader#baseVolume(I)V public
 method legend/game/sound/SssqReader#channelInfo(I)Llegend/game/sound/Sssq$ChannelInfo; public
-method legend/game/sound/SssqReader#jump(I)V public
-method legend/game/sound/SssqReader#offset()I public
+method legend/game/sound/SssqReader#jump(I)V public abstract
+method legend/game/sound/SssqReader#offset()I public abstract
 method legend/game/sound/SssqReader#readByte(I)I public
-method legend/game/sound/SssqReader#readByteAbsolute(I)I public
+method legend/game/sound/SssqReader#readByteAbsolute(I)I public abstract
 method legend/game/sound/SssqReader#readShort(I)I public
 method legend/game/sound/SssqReader#rewind()V public
 method legend/game/sound/SssqReader#rewind(I)V public
@@ -14743,29 +14743,29 @@ method legend/game/submap/SnowEffect#deallocate()V public
 method legend/game/submap/SnowEffect#initSnowEffect()V public
 method legend/game/submap/SnowEffect#render()V public
 method legend/game/submap/Submap#applyCollisionDebugColour(ILlegend/core/renderer/QueuedModel;)V protected
-method legend/game/submap/Submap#calcGoodScreenOffset(FFLorg/joml/Vector2f;)V public
-method legend/game/submap/Submap#canSave()Llegend/game/submap/SubmapSavable; public
-method legend/game/submap/Submap#draw()V public
-method legend/game/submap/Submap#drawEnv([Llegend/core/gte/MV;)V public
-method legend/game/submap/Submap#finishLoading()V public
-method legend/game/submap/Submap#getCamera()Llegend/game/types/GsRVIEW2; public
-method legend/game/submap/Submap#getEncounterRate()I public
+method legend/game/submap/Submap#calcGoodScreenOffset(FFLorg/joml/Vector2f;)V public abstract
+method legend/game/submap/Submap#canSave()Llegend/game/submap/SubmapSavable; public abstract
+method legend/game/submap/Submap#draw()V public abstract
+method legend/game/submap/Submap#drawEnv([Llegend/core/gte/MV;)V public abstract
+method legend/game/submap/Submap#finishLoading()V public abstract
+method legend/game/submap/Submap#getCamera()Llegend/game/types/GsRVIEW2; public abstract
+method legend/game/submap/Submap#getEncounterRate()I public abstract
 method legend/game/submap/Submap#hasEncounters()Z public
-method legend/game/submap/Submap#isReturningToSameMapAfterBattle()Z public
-method legend/game/submap/Submap#loadAssets(Ljava/lang/Runnable;)V public
-method legend/game/submap/Submap#loadEnv()Ljava/util/concurrent/CompletableFuture; public
-method legend/game/submap/Submap#loadMapTransitionData(Llegend/game/submap/MapTransitionData4c;)V public
-method legend/game/submap/Submap#loadMusicAndSounds()V public
-method legend/game/submap/Submap#preDraw()V public
-method legend/game/submap/Submap#prepareEncounter(Llegend/game/combat/encounters/Encounter;Z)V public
-method legend/game/submap/Submap#prepareEncounter(Z)V public
-method legend/game/submap/Submap#prepareEnv()V public
-method legend/game/submap/Submap#prepareSobjModel(Llegend/game/submap/SubmapObject210;)V public
-method legend/game/submap/Submap#startMusic()V public
-method legend/game/submap/Submap#storeStateBeforeBattle()V public
-method legend/game/submap/Submap#unload()V public
-method legend/game/submap/SubmapCut#getSobjCount()V public
-method legend/game/submap/SubmapCut#loadSobjTextures()V public
+method legend/game/submap/Submap#isReturningToSameMapAfterBattle()Z public abstract
+method legend/game/submap/Submap#loadAssets(Ljava/lang/Runnable;)V public abstract
+method legend/game/submap/Submap#loadEnv()Ljava/util/concurrent/CompletableFuture; public abstract
+method legend/game/submap/Submap#loadMapTransitionData(Llegend/game/submap/MapTransitionData4c;)V public abstract
+method legend/game/submap/Submap#loadMusicAndSounds()V public abstract
+method legend/game/submap/Submap#preDraw()V public abstract
+method legend/game/submap/Submap#prepareEncounter(Llegend/game/combat/encounters/Encounter;Z)V public abstract
+method legend/game/submap/Submap#prepareEncounter(Z)V public abstract
+method legend/game/submap/Submap#prepareEnv()V public abstract
+method legend/game/submap/Submap#prepareSobjModel(Llegend/game/submap/SubmapObject210;)V public abstract
+method legend/game/submap/Submap#startMusic()V public abstract
+method legend/game/submap/Submap#storeStateBeforeBattle()V public abstract
+method legend/game/submap/Submap#unload()V public abstract
+method legend/game/submap/SubmapCut#getSobjCount()V public abstract
+method legend/game/submap/SubmapCut#loadSobjTextures()V public abstract
 method legend/game/submap/SubmapEnvState#valueOf(Ljava/lang/String;)Llegend/game/submap/SubmapEnvState; static public
 method legend/game/submap/SubmapEnvState#values()[Llegend/game/submap/SubmapEnvState; static public
 method legend/game/submap/SubmapMediaState#valueOf(Ljava/lang/String;)Llegend/game/submap/SubmapMediaState; static public
@@ -14916,7 +14916,7 @@ method legend/game/types/MessageBoxType#values()[Llegend/game/types/MessageBoxTy
 method legend/game/types/Model124#deleteModelParts()V public
 method legend/game/types/Model124#set(Llegend/game/types/Model124;)V public
 method legend/game/types/Model124#toString()Ljava/lang/String; public
-method legend/game/types/Model124$AnimType#apply(I)V public
+method legend/game/types/Model124$AnimType#apply(I)V public abstract
 method legend/game/types/Model124$CmbAnim#apply(I)V public
 method legend/game/types/Model124$LmbAnim#apply(I)V public
 method legend/game/types/Model124$StandardAnim#apply(I)V public
@@ -15178,8 +15178,8 @@ method legend/game/unpacker/Unpacker#setStatusListener(Ljava/util/function/Consu
 method legend/game/unpacker/Unpacker#stop()V static public
 method legend/game/unpacker/Unpacker#unpack()V static public
 method legend/game/unpacker/Unpacker#unpackFromDiscs([Ljava/nio/file/Path;)V static public
-method legend/game/unpacker/Unpacker$Discriminator#matches(Llegend/game/unpacker/PathNode;Ljava/util/Set;)Z public
-method legend/game/unpacker/Unpacker$Transformer#transform(Llegend/game/unpacker/PathNode;Llegend/game/unpacker/Transformations;Ljava/util/Set;)V public
+method legend/game/unpacker/Unpacker$Discriminator#matches(Llegend/game/unpacker/PathNode;Ljava/util/Set;)Z public abstract
+method legend/game/unpacker/Unpacker$Transformer#transform(Llegend/game/unpacker/PathNode;Llegend/game/unpacker/Transformations;Ljava/util/Set;)V public abstract
 method legend/game/unpacker/midi/MidiToSssq#write()V public
 method legend/game/unpacker/midi/MidiWriter#write()V public
 method legend/game/unpacker/midi/SoundbankDecoder#advance()V public
@@ -15198,7 +15198,7 @@ method legend/game/unpacker/midi/SoundfontWriter$Chunk#getSize()I public
 method legend/game/unpacker/scripts/PatchType#valueOf(Ljava/lang/String;)Llegend/game/unpacker/scripts/PatchType; static public
 method legend/game/unpacker/scripts/PatchType#values()[Llegend/game/unpacker/scripts/PatchType; static public
 method legend/game/unpacker/scripts/ScriptFinder#find()V public
-method legend/game/unpacker/scripts/ScriptOpMatcher#matches(Lorg/legendofdragoon/scripting/tokens/Script;I)Z public
+method legend/game/unpacker/scripts/ScriptOpMatcher#matches(Lorg/legendofdragoon/scripting/tokens/Script;I)Z public abstract
 method legend/game/unpacker/scripts/ScriptOpMatcherAlternatives#matches(Lorg/legendofdragoon/scripting/tokens/Script;I)Z public
 method legend/game/unpacker/scripts/ScriptOpMatcherBasic#any()Ljava/util/function/Predicate; static public
 method legend/game/unpacker/scripts/ScriptOpMatcherBasic#imm(I)Ljava/util/function/Predicate; static public
@@ -15583,26 +15583,26 @@ method legend/lodmod/characters/RetailCharacterTemplate#applyLevelUp(Llegend/gam
 method legend/lodmod/characters/RetailCharacterTemplate#checkUnlocks(Llegend/game/characters/CharacterData2c;Llegend/game/characters/LevelUpActions;)V public
 method legend/lodmod/characters/RetailCharacterTemplate#deserialize(Llegend/core/tags/MapTag;)Llegend/game/saves/SavedCharacter; public
 method legend/lodmod/characters/RetailCharacterTemplate#deserialize(Llegend/game/unpacker/FileData;Llegend/core/memory/types/IntRef;)Llegend/game/saves/SavedCharacter; public
-method legend/lodmod/characters/RetailCharacterTemplate#getAttackToAdd(I)I protected
+method legend/lodmod/characters/RetailCharacterTemplate#getAttackToAdd(I)I protected abstract
 method legend/lodmod/characters/RetailCharacterTemplate#getBattleModelPath(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/nio/file/Path; public
 method legend/lodmod/characters/RetailCharacterTemplate#getBattleSoundsPath(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/nio/file/Path; public
 method legend/lodmod/characters/RetailCharacterTemplate#getBattleTexturePath(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/nio/file/Path; public
-method legend/lodmod/characters/RetailCharacterTemplate#getDefenseToAdd(I)I protected
-method legend/lodmod/characters/RetailCharacterTemplate#getDragoonAttackToAdd(I)I protected
+method legend/lodmod/characters/RetailCharacterTemplate#getDefenseToAdd(I)I protected abstract
+method legend/lodmod/characters/RetailCharacterTemplate#getDragoonAttackToAdd(I)I protected abstract
 method legend/lodmod/characters/RetailCharacterTemplate#getDragoonDefenseToAdd(I)I protected
-method legend/lodmod/characters/RetailCharacterTemplate#getDragoonMagicAttackToAdd(I)I protected
+method legend/lodmod/characters/RetailCharacterTemplate#getDragoonMagicAttackToAdd(I)I protected abstract
 method legend/lodmod/characters/RetailCharacterTemplate#getDragoonMagicDefenseToAdd(I)I protected
-method legend/lodmod/characters/RetailCharacterTemplate#getDragoonSpirit()Llegend/game/inventory/Good; protected
-method legend/lodmod/characters/RetailCharacterTemplate#getHpToAdd(I)I protected
-method legend/lodmod/characters/RetailCharacterTemplate#getMagicAttackToAdd(I)I protected
-method legend/lodmod/characters/RetailCharacterTemplate#getMagicDefenseToAdd(I)I protected
+method legend/lodmod/characters/RetailCharacterTemplate#getDragoonSpirit()Llegend/game/inventory/Good; protected abstract
+method legend/lodmod/characters/RetailCharacterTemplate#getHpToAdd(I)I protected abstract
+method legend/lodmod/characters/RetailCharacterTemplate#getMagicAttackToAdd(I)I protected abstract
+method legend/lodmod/characters/RetailCharacterTemplate#getMagicDefenseToAdd(I)I protected abstract
 method legend/lodmod/characters/RetailCharacterTemplate#getMpToAdd(I)I protected
 method legend/lodmod/characters/RetailCharacterTemplate#getSpBarColours(I)[I public
 method legend/lodmod/characters/RetailCharacterTemplate#getSpToAdd(I)I protected
-method legend/lodmod/characters/RetailCharacterTemplate#getSpeedToAdd(I)I protected
+method legend/lodmod/characters/RetailCharacterTemplate#getSpeedToAdd(I)I protected abstract
 method legend/lodmod/characters/RetailCharacterTemplate#hasDragoon(Llegend/game/characters/CharacterData2c;)Z public
 method legend/lodmod/characters/RetailCharacterTemplate#loadAttackAnimations(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/util/concurrent/CompletableFuture; public
-method legend/lodmod/characters/RetailCharacterTemplate#loadDragoonAttackAnimations(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/util/concurrent/CompletableFuture; public
+method legend/lodmod/characters/RetailCharacterTemplate#loadDragoonAttackAnimations(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/util/concurrent/CompletableFuture; public abstract
 method legend/lodmod/characters/RetailCharacterTemplate#loadHumanAttackAnimations(Llegend/game/characters/CharacterData2c;Llegend/game/combat/bent/PlayerBattleEntity;)Ljava/util/concurrent/CompletableFuture; public
 method legend/lodmod/characters/RetailCharacterTemplate#loadPortrait()Llegend/game/textures/Image; public
 method legend/lodmod/characters/RetailCharacterTemplate#makeCharacter(Llegend/game/types/GameState52c;)Llegend/game/characters/CharacterData2c; protected

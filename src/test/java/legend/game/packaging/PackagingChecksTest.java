@@ -90,6 +90,40 @@ class PackagingChecksTest {
     assertEquals(List.of(), this.apiCheck(widened, baseWithPing, ""));
   }
 
+  /** Baseline from the released sources, then the check of the current sources; both listed as upstream classes. */
+  private List<String> apiCheckOf(final Map<String, String> released, final Map<String, String> current) throws IOException {
+    final String id = String.valueOf(System.nanoTime());
+    final Path baseline = this.tmp.resolve("baseline" + id + ".txt");
+    final StringBuilder list = new StringBuilder();
+    for(final String path : released.keySet()) {
+      list.append("src/main/java/").append(path).append('\n');
+    }
+    final Path sources = Files.writeString(this.tmp.resolve("upstream" + id + ".txt"), list.toString());
+    ApiCompatibilityCheck.main(new String[] {"write", this.jar("rel" + id, released).toString(), sources.toString(), baseline.toString()});
+    final Path none = Files.writeString(this.tmp.resolve("waivers" + id + ".txt"), "");
+    return ApiCompatibilityCheck.check(this.jar("cur" + id, current), baseline, none);
+  }
+
+  @Test
+  void concreteMethodMadeAbstractIsReported() throws IOException {
+    final String concrete = "package legend.probe; public abstract class Template { public void run() { } }";
+    final String abstractRun = "package legend.probe; public abstract class Template { public abstract void run(); }";
+    assertEquals(List.of("method legend/probe/Template#run()V public"),
+      this.apiCheckOf(Map.of("legend/probe/Template.java", concrete), Map.of("legend/probe/Template.java", abstractRun)));
+    // The other direction is compatible.
+    assertEquals(List.of(), this.apiCheckOf(Map.of("legend/probe/Template.java", abstractRun), Map.of("legend/probe/Template.java", concrete)));
+  }
+
+  @Test
+  void privateFieldHidingPublicSuperclassFieldIsReported() throws IOException {
+    final String base = "package legend.probe; public class Parent { public int x; }";
+    final String child = "package legend.probe; public class Kid extends Parent { public int x; }";
+    final String hidden = "package legend.probe; public class Kid extends Parent { private int x; }";
+    assertEquals(List.of("field legend/probe/Kid#x:I public"),
+      this.apiCheckOf(Map.of("legend/probe/Parent.java", base, "legend/probe/Kid.java", child), Map.of("legend/probe/Parent.java", base, "legend/probe/Kid.java", hidden)));
+    assertEquals(List.of(), this.apiCheckOf(Map.of("legend/probe/Parent.java", base, "legend/probe/Kid.java", child), Map.of("legend/probe/Parent.java", base, "legend/probe/Kid.java", child)));
+  }
+
   @Test
   void waiverNeedsAReason() throws IOException {
     final String removed = API_V1.replace("public void ping() { }", "");
