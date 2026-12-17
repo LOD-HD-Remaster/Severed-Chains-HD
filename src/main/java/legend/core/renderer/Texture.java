@@ -17,10 +17,12 @@ public abstract class Texture {
 
   public static Texture create(final String name, final Consumer<TextureBuilder> callback) {
     final TextureBuilder builder = new TextureBuilder(name);
-    callback.accept(builder);
-    final Texture texture = builder.build();
-    builder.free();
-    return texture;
+    try {
+      callback.accept(builder);
+      return builder.build();
+    } finally {
+      builder.free();
+    }
   }
 
   public static Texture empty(final String name, final int w, final int h) {
@@ -67,6 +69,17 @@ public abstract class Texture {
       builder.minFilter(true);
       builder.magFilter(true);
       builder.png(path);
+    });
+  }
+
+  public static Texture filteredPngBytes(String name, byte[] png) {
+    return Texture.create(name, builder -> {
+      builder.internalFormat(TextureInternalFormat.RGBA_8);
+      builder.dataFormat(TextureDataFormat.RGBA);
+      builder.dataType(TextureDataType.UBYTE);
+      builder.minFilter(true);
+      builder.magFilter(true);
+      builder.png(ByteBuffer.allocateDirect(png.length).put(png).flip());
     });
   }
 

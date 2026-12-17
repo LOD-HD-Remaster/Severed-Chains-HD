@@ -193,7 +193,7 @@ public final class GameEngine {
 
     final Thread thread = new Thread(() -> {
       try {
-        LOGGER.info("Severed Chains %s commit %s built %s starting", Version.FULL_VERSION, Version.HASH, Version.TIMESTAMP);
+        LOGGER.info("%s %s commit %s built %s starting", Version.runtimeName(), Version.FULL_VERSION, Version.runtimeCommit(), Version.TIMESTAMP);
 
         RENDERER.setRenderCallback(GameEngine::loadGfx);
 
@@ -203,7 +203,12 @@ public final class GameEngine {
           Unpacker.setStatusListener(status -> statusText = status);
 
           try {
-            Unpacker.unpack();
+            if(legend.game.unpacker.DevelopmentAssetSource.enabled()) {
+              legend.game.unpacker.DevelopmentAssetSource.validate();
+              LOGGER.info("%s read-only assets: unpacking and script patching disabled", Version.upstreamUpdatesAllowed() ? "Development" : "Verified retail release");
+            } else {
+              Unpacker.unpack();
+            }
           } catch(final UnpackerException e) {
             statusText = I18n.translate("unpacker.failed", e.getMessage());
             LOGGER.error("Failed to unpack files", e);
@@ -216,7 +221,9 @@ public final class GameEngine {
 
           statusText = I18n.translate("unpacker.patching_scripts");
           try {
-            new ScriptPatcher(Path.of("./patches"), Path.of("./files"), Path.of("./files/patches/cache"), Path.of("./files/patches/backups")).apply();
+            if(!legend.game.unpacker.DevelopmentAssetSource.enabled()) {
+              new ScriptPatcher(Path.of("./patches"), Path.of("./files"), Path.of("./files/patches/cache"), Path.of("./files/patches/backups")).apply();
+            }
           } catch(final Exception e) {
             statusText = I18n.translate("unpacker.patching_failed");
             throw e;

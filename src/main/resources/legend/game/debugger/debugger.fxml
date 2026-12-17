@@ -20,6 +20,7 @@
          <MenuItem fx:id="menuDebuggersSubmap" mnemonicParsing="false" onAction="#showSubmapDebugger" text="Submap" />
          <MenuItem fx:id="menuDebuggersGameStateEditor" mnemonicParsing="false" onAction="#showGameStateEditor" text="GameState Editor" />
          <MenuItem fx:id="menuDebuggersGameStateViewer" mnemonicParsing="false" onAction="#showGameStateViewer" text="GameState Viewer" />
+         <MenuItem fx:id="menuDebuggersPoseEditor" mnemonicParsing="false" onAction="#showPoseEditor" text="HD Pose Editor" />
       </Menu>
    </MenuBar>
    <AnchorPane VBox.vgrow="ALWAYS">

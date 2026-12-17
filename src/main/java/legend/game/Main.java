@@ -47,7 +47,7 @@ public final class Main {
     // swap in a staged updater jar if the previous update prepared one.
     final Path gameDir = Path.of(".").toAbsolutePath().normalize();
     final Path updaterNew = gameDir.resolve("updater.jar.new");
-    if(Files.exists(updaterNew)) {
+    if(Version.upstreamUpdatesAllowed() && Files.exists(updaterNew)) {
       try {
         try {
           Files.move(updaterNew, gameDir.resolve("updater.jar"), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
@@ -90,7 +90,7 @@ public final class Main {
 
       LOGGER.error("----------------------------------------------------------------------------");
       LOGGER.error("Crash detected");
-      LOGGER.error("Severed Chains %s commit %s built %s", Version.FULL_VERSION, Version.HASH, Version.TIMESTAMP);
+      LOGGER.error("%s %s commit %s built %s", Version.runtimeName(), Version.FULL_VERSION, Version.runtimeCommit(), Version.TIMESTAMP);
 
       LOGGER.error("Loaded mods: %s", MODS.getLoadedMods().stream().map(container -> container.modId).collect(Collectors.joining(", ")));
       LOGGER.error("All mods: %s", String.join(", ", MODS.getAllModIds()));
@@ -109,8 +109,7 @@ public final class Main {
       }
 
       LOGGER.error("");
-      LOGGER.error("Please copy this crash log and send it to us in the Player Help channel in the Legend of Dragoon Discord server.");
-      LOGGER.error("https://discord.gg/legendofdragoon");
+      logCrashGuidance();
 
       for(final String message : messages) {
         LOGGER.error("Message: %s", message);
@@ -119,8 +118,7 @@ public final class Main {
       LOGGER.error("----------------------------------------------------------------------------");
       LOGGER.error("Stack trace:", e);
 
-      LOGGER.error("Please copy this crash log and send it to us in the Player Help channel in the Legend of Dragoon Discord server.");
-      LOGGER.error("https://discord.gg/legendofdragoon");
+      logCrashGuidance();
 
       LogManager.shutdown();
 
@@ -131,6 +129,16 @@ public final class Main {
       } catch(final IOException ex) {}
 
       System.exit(1);
+    }
+  }
+
+  private static void logCrashGuidance() {
+    if(Version.upstreamUpdatesAllowed()) {
+      LOGGER.error("Please copy this crash log and send it to us in the Player Help channel in the Legend of Dragoon Discord server.");
+      LOGGER.error("https://discord.gg/legendofdragoon");
+    } else {
+      LOGGER.error("Dart Remaster HD Beta saved diagnostics locally in debug.log and CRASHLOG-*.log in the release state directory.");
+      LOGGER.error("For an HD project report, include the build, scene and reproduction steps. Review local logs before sharing them.");
     }
   }
 

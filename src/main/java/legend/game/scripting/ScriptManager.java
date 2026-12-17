@@ -181,7 +181,9 @@ public class ScriptManager {
   private final Path patchDir;
 
   private boolean stopped;
-  private boolean paused;
+  private volatile boolean paused;
+  private boolean bridgePaused;
+  private boolean bridgeStepRan;
   private int upperBound;
 
   private int framesPerTick;
@@ -202,14 +204,18 @@ public class ScriptManager {
   }
 
   public boolean tick() {
-    boolean ticked = false;
+    return this.tick(false);
+  }
 
-    if(this.currentTicks == 0) {
-      this.executeScriptFrame();
-      ticked = true;
+  /** An authorized developer step bypasses only the bridge pause, for this tick. */
+  public boolean tick(final boolean bridgeStep) {
+    final boolean ticked = this.currentTicks == 0;
+    this.bridgeStepRan = false;
+    if(ticked) {
+      this.executeScriptFrame(bridgeStep);
     }
 
-    this.executeScriptTickers(ticked);
+    this.executeScriptTickers(ticked, bridgeStep);
     this.upperBound = 9;
     this.executeScriptRenderers(ticked);
 
@@ -243,7 +249,20 @@ public class ScriptManager {
   }
 
   public boolean isPaused() {
+    return this.paused || this.bridgePaused;
+  }
+
+  public boolean isNativePaused() {
     return this.paused;
+  }
+
+  /** Game thread only. Leaves the native pause switch alone. */
+  public void setBridgePaused(final boolean paused) {
+    this.bridgePaused = paused;
+  }
+
+  public boolean bridgeStepRan() {
+    return this.bridgeStepRan;
   }
 
   public void clear() {
@@ -335,10 +354,11 @@ public class ScriptManager {
     this.scriptStatePtrArr_800bc1c0[index] = null;
   }
 
-  private void executeScriptFrame() {
-    if(this.paused || this.stopped) {
+  private void executeScriptFrame(final boolean bridgeStep) {
+    if(this.paused || (this.bridgePaused && !bridgeStep) || this.stopped) {
       return;
     }
+    this.bridgeStepRan = bridgeStep;
 
     this.paramPool.reset();
 
@@ -362,8 +382,8 @@ public class ScriptManager {
     //LAB_80016624
   }
 
-  private void executeScriptTickers(final boolean isScriptFrame) {
-    if(this.paused || this.stopped) {
+  private void executeScriptTickers(final boolean isScriptFrame, final boolean bridgeStep) {
+    if(this.paused || (this.bridgePaused && !bridgeStep) || this.stopped) {
       return;
     }
 

@@ -12,7 +12,7 @@ public final class VramTextureLoader {
   public static final VramTexture EMPTY = new VramTextureSingle(Bpp.BITS_15, new Rect4i(0, 0, 0, 0), new int[0]);
 
   public static VramTextureSingle textureFromTim(final Tim tim) {
-    if(!tim.hasClut()) {
+    if(!tim.hasClut() && tim.getBpp() != Bpp.BITS_15) {
       throw new RuntimeException("Not yet supported");
     }
 

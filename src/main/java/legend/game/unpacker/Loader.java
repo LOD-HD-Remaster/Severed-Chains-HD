@@ -30,11 +30,11 @@ public final class Loader {
   private static final AtomicInteger LOADING_COUNT = new AtomicInteger();
 
   public static Path resolve(final String name) {
-    return Unpacker.ROOT.resolve(fixPath(name));
+    return DevelopmentAssetSource.root().resolve(fixPath(name));
   }
 
   public static Path resolve(final Path name) {
-    return Unpacker.ROOT.resolve(name);
+    return DevelopmentAssetSource.root().resolve(name);
   }
 
   public static FileData loadFileSync(final Path path) {
@@ -48,7 +48,7 @@ public final class Loader {
   }
 
   public static FileData loadFileSync(final String name) {
-    return loadFileSync(Unpacker.ROOT.resolve(fixPath(name)));
+    return loadFileSync(resolve(name));
   }
 
   public static CompletableFuture<FileData> loadFile(final Path path) {
@@ -157,7 +157,7 @@ public final class Loader {
   }
 
   public static List<FileData> loadDirectorySync(final String name) {
-    return loadDirectorySync(Unpacker.ROOT.resolve(fixPath(name)));
+    return loadDirectorySync(resolve(name));
   }
 
   public static List<FileData> loadDirectorySync(final Path dir) {
@@ -281,11 +281,11 @@ public final class Loader {
   }
 
   public static boolean exists(final String name) {
-    return Files.exists(Unpacker.ROOT.resolve(fixPath(name)));
+    return Files.exists(resolve(name));
   }
 
   public static boolean isDirectory(final String name) {
-    return Files.isDirectory(Unpacker.ROOT.resolve(fixPath(name)));
+    return Files.isDirectory(resolve(name));
   }
 
   private static String fixPath(String name) {

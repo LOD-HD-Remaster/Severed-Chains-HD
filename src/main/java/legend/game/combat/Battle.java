@@ -2250,8 +2250,9 @@ public class Battle extends EngineState<Battle> {
 
       final int enemyIndex = a0.charIndex_1a2;
 
-      if(Loader.exists("monsters/%d/textures/combat".formatted(enemyIndex))) {
-        loadFile("monsters/%d/textures/combat".formatted(enemyIndex)).thenAccept(files -> this.loadCombatantTim(a0, files));
+      final String texturePath = "monsters/%d/textures/combat".formatted(enemyIndex);
+      if(Loader.exists(texturePath)) {
+        loadFile(texturePath).thenAccept(files -> this.loadCombatantTim(a0, files, texturePath));
       }
     }
   }
@@ -2262,10 +2263,11 @@ public class Battle extends EngineState<Battle> {
     for(int charSlot = 0; charSlot < gameState_800babc8.charIds_88.size(); charSlot++) {
       final CharacterData2c character = gameState_800babc8.getCharacterBySlot(charSlot);
       final int finalCharSlot = charSlot;
+      final var texturePath = character.getBattleTexturePath(battleState_8006e398.playerBents_e40.get(charSlot).innerStruct_00);
 
       Loader
-        .loadFile(character.getBattleTexturePath(battleState_8006e398.playerBents_e40.get(charSlot).innerStruct_00))
-        .thenAccept(files -> this.loadCharacterTim(files, finalCharSlot))
+        .loadFile(texturePath)
+        .thenAccept(files -> this.loadCharacterTim(files, finalCharSlot, legend.game.devbridge.NativeActorDiscovery.enabled() ? nativeActorRetailPath(texturePath) : null))
       ;
     }
   }
@@ -2273,8 +2275,12 @@ public class Battle extends EngineState<Battle> {
   /** Pulled from S_ITEM */
   @Method(0x800fc548L)
   public void loadCharacterTim(final FileData file, final int charSlot) {
+    this.loadCharacterTim(file, charSlot, null);
+  }
+
+  private void loadCharacterTim(final FileData file, final int charSlot, final String path) {
     final BattleEntity27c bent = battleState_8006e398.playerBents_e40.get(charSlot).innerStruct_00;
-    this.loadCombatantTim(bent.combatant_144, file);
+    this.loadCombatantTim(bent.combatant_144, file, path);
   }
 
   /** Pulled from S_ITEM */
@@ -2931,9 +2937,22 @@ public class Battle extends EngineState<Battle> {
 
     //LAB_800c94a0
     //LAB_800c94a4
+    final String actorDirectory = legend.game.devbridge.NativeActorDiscovery.enabled() ? nativeActorBattleDirectory(combatant, isMonster) : null;
+    if(actorDirectory != null && files.get(32) != null && files.get(32).hasVirtualSize()) {
+      final FileData member = files.get(32);
+      combatant.nativeActorModelMember = member;
+      combatant.nativeActorModelSource = legend.game.devbridge.NativeAssetIdentity.Source.of(
+        legend.game.devbridge.NativeAssetIdentity.physicalMember(actorDirectory, 32, member), member);
+    }
     for(int animIndex = 0; animIndex < 32; animIndex++) {
       if(files.get(animIndex).hasVirtualSize()) {
         this.FUN_800c9a80(files.get(animIndex), 1, 0, combatant, animIndex);
+        if(actorDirectory != null && combatant.assets_14[animIndex] != null) {
+          combatant.assets_14[animIndex].nativeActorSource = legend.game.devbridge.NativeAssetIdentity.physicalMember(actorDirectory, animIndex, files.get(animIndex));
+        }
+        if(!isMonster && combatant.assets_14[animIndex] != null) {
+          combatant.assets_14[animIndex].origin = legend.game.combat.types.CombatantAnimationOrigin.standard(animIndex);
+        }
       }
 
       //LAB_800c94cc
@@ -2944,6 +2963,20 @@ public class Battle extends EngineState<Battle> {
     if(isMonster) {
       loadingMonsterModels.decrementAndGet();
     }
+  }
+
+  private static String nativeActorBattleDirectory(final CombatantStruct1a8 combatant, final boolean enemy) {
+    if(enemy) {
+      return "SECT/DRGN0.BIN/" + (3137 + combatant.charIndex_1a2);
+    }
+    final var player = combatant.playerBent;
+    return player == null ? null : nativeActorRetailPath(player.character.getBattleModelPath(player));
+  }
+
+  private static String nativeActorRetailPath(final java.nio.file.Path path) {
+    final var root = Loader.resolve(java.nio.file.Path.of("")).toAbsolutePath().normalize();
+    final var absolute = path.toAbsolutePath().normalize();
+    return absolute.startsWith(root) ? root.relativize(absolute).toString().replace('\\', '/') : null;
   }
 
   @Method(0x800c952cL)
@@ -2971,6 +3004,9 @@ public class Battle extends EngineState<Battle> {
       final PlayerBattleEntity player = ((PlayerBattleEntity)bent);
       final CharacterData2c character = player.character;
       loadPlayerModelAndAnimation(bent.model_148, tmd, anim, character.template.getShadowSize(character, player));
+      if(legend.game.devbridge.DevBridge.ON && combatant.assets_14[0] != null) {
+        legend.game.devbridge.BattleDrawPublisher.noteModelAnimation(bent.model_148, combatant.assets_14[0].origin);
+      }
     } else {
       //LAB_800c9664
       initModel(bent.model_148, tmd, anim);
@@ -2979,6 +3015,12 @@ public class Battle extends EngineState<Battle> {
     TmdObjLoader.fromModel("CombatantModel (%s)".formatted(bent), bent.model_148);
 
     EVENTS.postEvent(new CombatantModelLoadedEvent(battle, combatant, bent.model_148));
+    if(legend.game.devbridge.NativeActorDiscovery.enabled()) {
+      final boolean retailMember = combatant._1a4 < 0 && combatant.mrg_00.get(32) == combatant.nativeActorModelMember;
+      legend.game.devbridge.NativeActorDiscovery.bindBattleModel(bent.model_148, tmd, retailMember ? combatant.nativeActorModelSource : null);
+      final CombatantAsset0c asset = combatant.assets_14[0];
+      legend.game.devbridge.NativeActorDiscovery.bindBattleAnimation(bent.model_148, 0, asset != null ? asset.nativeActorSource : null);
+    }
 
     //LAB_800c9680
     combatant.assets_14[0]._09++;
@@ -2998,15 +3040,31 @@ public class Battle extends EngineState<Battle> {
         //LAB_800c97a4
         final int charId = gameState_800babc8.charIds_88.getInt(combatant.charSlot_19c);
         final CharacterData2c character = gameState_800babc8.charData_32c.get(charId);
-        character.template.loadAttackAnimations(character, combatant.playerBent).thenAccept(files -> this.attackAnimationsLoaded(files, combatant, false, combatant.charSlot_19c));
+        final legend.game.combat.types.CombatantAnimationOrigin attackOrigin = resolvePlayerAttackOrigin(character, combatant.playerBent);
+        character.template.loadAttackAnimations(character, combatant.playerBent).thenAccept(files -> this.attackAnimationsLoaded(files, combatant, false, combatant.charSlot_19c, attackOrigin));
       }
     }
 
     //LAB_800c9888
   }
 
+  private static legend.game.combat.types.CombatantAnimationOrigin resolvePlayerAttackOrigin(final CharacterData2c character, final PlayerBattleEntity bent) {
+    if(character == null || (bent != null && bent.isDragoon()) || character.selectedAddition_19 == null) {
+      return null;
+    }
+    final var entry = REGISTRIES.additions.getEntry(character.selectedAddition_19);
+    final Addition add = entry != null ? entry.get() : null;
+    final int drgnGroup = add instanceof legend.lodmod.additions.RetailAddition ra ? ra.additionFile : -1;
+    final String name = add != null ? add.getName() : "";
+    return legend.game.combat.types.CombatantAnimationOrigin.addition(character.selectedAddition_19.entryId(), name, drgnGroup, -1);
+  }
+
   @Method(0x800c9898L)
   public void attackAnimationsLoaded(final List<FileData> files, final CombatantStruct1a8 combatant, final boolean isMonster, final int charSlot) {
+    this.attackAnimationsLoaded(files, combatant, isMonster, charSlot, null);
+  }
+
+  private void attackAnimationsLoaded(final List<FileData> files, final CombatantStruct1a8 combatant, final boolean isMonster, final int charSlot, final legend.game.combat.types.CombatantAnimationOrigin attackOrigin) {
     if(combatant.mrg_04 == null) {
       //LAB_800c9910
       if(!isMonster && files.size() == 64) {
@@ -3018,8 +3076,11 @@ public class Battle extends EngineState<Battle> {
             }
 
             //LAB_800c9974
-            // Type 6 - TIM file (used to load animation data into VRAM)
+            // Type 6 - shared combat animation loaded alongside the Addition group (e.g. animIndex 2, 3, 4, 6-9, 15, 26-27, 31)
             this.FUN_800c9a80(files.get(32 + animIndex), 6, charSlot, combatant, animIndex);
+            if(combatant.assets_14[animIndex] != null) {
+              combatant.assets_14[animIndex].origin = legend.game.combat.types.CombatantAnimationOrigin.standard(animIndex);
+            }
           }
         }
       }
@@ -3036,6 +3097,15 @@ public class Battle extends EngineState<Battle> {
 
           //LAB_800c9a18
           this.FUN_800c9a80(files.get(animIndex), 2, 1, combatant, animIndex);
+          if(legend.game.devbridge.NativeActorDiscovery.enabled() && isMonster && combatant.assets_14[animIndex] != null) {
+            final String directory = "SECT/DRGN0.BIN/" + (3593 + combatant.charIndex_1a2);
+            combatant.assets_14[animIndex].nativeActorSource = legend.game.devbridge.NativeAssetIdentity.physicalMember(directory, animIndex, files.get(animIndex));
+          }
+          if(!isMonster && combatant.assets_14[animIndex] != null) {
+            combatant.assets_14[animIndex].origin = attackOrigin != null
+              ? attackOrigin.withSlot(animIndex)
+              : legend.game.combat.types.CombatantAnimationOrigin.standard(animIndex);
+          }
         }
 
         //LAB_800c9a34
@@ -3216,6 +3286,13 @@ public class Battle extends EngineState<Battle> {
   @Method(0x800ca100L)
   public void loadAnimationAssetIntoModel(final Model124 model, final CombatantStruct1a8 combatant, final int animIndex) {
     loadModelStandardAnimation(model, battleState_8006e398.getAnimationGlobalAsset(combatant, animIndex));
+    if(legend.game.devbridge.DevBridge.ON) {
+      final CombatantAsset0c asset = animIndex >= 0 && animIndex < combatant.assets_14.length ? combatant.assets_14[animIndex] : null;
+      legend.game.devbridge.BattleDrawPublisher.noteModelAnimation(model, asset != null ? asset.origin : null);
+      if(legend.game.devbridge.NativeActorDiscovery.enabled()) {
+        legend.game.devbridge.NativeActorDiscovery.bindBattleAnimation(model, animIndex, asset != null ? asset.nativeActorSource : null);
+      }
+    }
     combatant.assets_14[0]._09++;
   }
 
@@ -3287,6 +3364,14 @@ public class Battle extends EngineState<Battle> {
 
   @Method(0x800ca75cL)
   public void loadCombatantTim(@Nullable final CombatantStruct1a8 combatant, final FileData timFile) {
+    this.loadCombatantTim(combatant, timFile, null);
+  }
+
+  private void loadCombatantTim(@Nullable final CombatantStruct1a8 combatant, final FileData timFile, @Nullable final String retailPath) {
+    if(legend.game.devbridge.NativeActorDiscovery.enabled() && combatant != null && timFile.size() != 0) {
+      final String path = retailPath == null ? null : retailPath.replace('\\', '/');
+      legend.game.devbridge.NativeActorDiscovery.bindBattleTexture(combatant, path, timFile);
+    }
     if(timFile.size() == 0) {
       return;
     }

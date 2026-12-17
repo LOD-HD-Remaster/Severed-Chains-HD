@@ -6,6 +6,10 @@ import legend.core.memory.Method;
 import legend.game.combat.deff.Anim;
 import legend.game.unpacker.FileData;
 
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+
 import static legend.game.Models.applyKeyframe;
 import static legend.game.Models.loadModelStandardAnimation;
 
@@ -16,12 +20,18 @@ public class TmdAnimationFile extends Anim {
   public final short totalFrames_0e;
   /** Arrays are [keyframe][part] */
   public final Keyframe0c[][] partTransforms_10;
+  private final String sourceHash;
 
   /** See {@link Model124#interpolationScale} */
   public float interpolationScale = 1.0f;
 
   public TmdAnimationFile(final FileData data) {
+    this(data, false);
+  }
+
+  public TmdAnimationFile(final FileData data, final boolean identifySource) {
     super(data);
+    this.sourceHash = identifySource ? hashSource(data) : "";
 
     this.modelPartCount_0c = data.readUShort(0xc);
     this.totalFrames_0e = data.readShort(0xe);
@@ -36,6 +46,18 @@ public class TmdAnimationFile extends Anim {
       for(int partIndex = 0; partIndex < this.modelPartCount_0c; partIndex++) {
         this.partTransforms_10[frameIndex][partIndex] = new Keyframe0c(data.slice(0x10 + (frameIndex * this.modelPartCount_0c + partIndex) * 0xc, 0xc));
       }
+    }
+  }
+
+  public String sourceHash() {
+    return this.sourceHash;
+  }
+
+  private static String hashSource(final FileData data) {
+    try {
+      return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data.getBytes()));
+    } catch(final NoSuchAlgorithmException e) {
+      throw new IllegalStateException(e);
     }
   }
 

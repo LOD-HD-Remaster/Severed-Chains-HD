@@ -67,6 +67,7 @@ public final class Models {
   @Method(0x80020718L)
   public static void loadModelAndAnimation(final Model124 model, final CContainer cContainer, final TmdAnimationFile tmdAnimFile) {
     LOGGER.info("Loading scripted TMD %s (animation %s)", cContainer, tmdAnimFile);
+    model.nativeModelSha256 = cContainer.nativeSha256;
 
     final float x = model.coord2_14.coord.transfer.x;
     final float y = model.coord2_14.coord.transfer.y;
@@ -492,113 +493,6 @@ public final class Models {
    */
   @Method(0x8003e5d0L)
   public static void updateTmdPacketIlen(final FileData primitives, final int count) {
-    int primitivesSinceLastChange = 0;
-    int mode = 0;
-    int flag = 0;
-
-    int packetIndex = 0;
-    int packetStartIndex = 0;
-
-    //LAB_8003e638
-    for(int primitiveIndex = 0; primitiveIndex < count; primitiveIndex++) {
-      final int previousMode = mode;
-      final int previousFlag = flag;
-
-      // Primitive: mode, flag, ilen, olen
-      final int primitive = primitives.readInt(packetIndex);
-
-      mode = primitive >>> 24 & 0xff;
-      flag = primitive >>> 16 & 0xff;
-
-      if(previousMode != 0) {
-        if(mode != previousMode || flag != previousFlag) {
-          //LAB_8003e668
-          primitives.writeShort(packetStartIndex, primitivesSinceLastChange);
-          primitivesSinceLastChange = 0;
-          packetStartIndex = packetIndex;
-        }
-      }
-
-      //LAB_8003e674
-      //LAB_8003e678
-      switch(mode & 0xfd) {
-        case 0x20: // setPolyF3
-          if((flag & 0x4) == 0) {
-            packetIndex += 0x10;
-            break;
-          }
-
-        case 0x31:
-        case 0x24: // setPolyFT3
-          packetIndex += 0x18;
-          break;
-
-        case 0x30: // setPolyG3
-          if((flag & 0x4) == 0) {
-            packetIndex += 0x14;
-            break;
-          }
-
-        case 0x34: // setPolyGT3
-        case 0x39:
-        case 0x25:
-          packetIndex += 0x1c;
-          break;
-
-        case 0x28: // setPolyF4
-          if((flag & 0x4L) == 0) {
-            packetIndex += 0x14;
-            break;
-          }
-
-        case 0x2d:
-        case 0x2c: // setPolyFT4
-          packetIndex += 0x20;
-          break;
-
-        case 0x29:
-        case 0x21:
-          packetIndex += 0x10;
-          break;
-
-        case 0x3d:
-          packetIndex += 0x2c;
-          break;
-
-        case 0x38: // setPolyG4
-          if((flag & 0x4) == 0) {
-            packetIndex += 0x18;
-            break;
-          }
-
-        case 0x3c: // setPolyGT4
-        case 0x35:
-          packetIndex += 0x24;
-          break;
-
-        case 0x23:
-        case 0x26:
-        case 0x27:
-        case 0x2a:
-        case 0x2b:
-        case 0x2e:
-        case 0x2f:
-        case 0x32:
-        case 0x33:
-        case 0x36:
-        case 0x37:
-        case 0x3a:
-        case 0x3b:
-        case 0x22:
-          LOGGER.error("GPU CODE %02xH not assigned.", mode);
-          break;
-      }
-
-      //LAB_8003e714
-      primitivesSinceLastChange++;
-    }
-
-    //LAB_8003e724
-    primitives.writeShort(packetStartIndex, primitivesSinceLastChange);
+    legend.game.tmd.TmdPacketLayout.updateTmdPacketIlen(primitives, count, mode -> LOGGER.error("GPU CODE %02xH not assigned.", mode));
   }
 }

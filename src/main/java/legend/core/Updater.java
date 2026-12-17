@@ -35,6 +35,10 @@ public class Updater {
   }
 
   public void check(final Consumer<Release> onComplete) {
+    if(!Version.upstreamUpdatesAllowed()) {
+      onComplete.accept(null);
+      return;
+    }
     synchronized(this) {
       if(this.client == null) {
         try {

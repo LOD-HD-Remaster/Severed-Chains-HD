@@ -143,9 +143,24 @@ public final class Unpacker {
   }
 
   public static void unpack() throws UnpackerException {
+    unpack(null);
+  }
+
+  /** Setup opens four user-selected images read-only and runs the existing transformations. */
+  public static void unpackFromDiscs(final Path[] selectedDiscs) throws UnpackerException {
+    if(selectedDiscs.length != DISK_IDS.length) {
+      throw new UnpackerException("Select all four NTSC-U retail discs");
+    }
+    unpack(selectedDiscs.clone());
+  }
+
+  private static void unpack(final Path[] selectedDiscs) throws UnpackerException {
+    final IsoReader[] readers = new IsoReader[4];
     try {
       Files.createDirectories(ROOT);
-      Files.createDirectories(Path.of("./isos"));
+      if(selectedDiscs == null) {
+        Files.createDirectories(Path.of("./isos"));
+      }
 
       if(getUnpackVersion() != VERSION) {
         final long start = System.nanoTime();
@@ -159,11 +174,14 @@ public final class Unpacker {
       statusListener.accept(I18n.translate("unpacker.loading_disks"));
 
       // Wait for disks
-      final IsoReader[] readers = new IsoReader[4];
       final String[] errors = new String[4];
 
       while(true) {
-        getIsoReaders(readers, errors);
+        if(selectedDiscs == null) {
+          getIsoReaders(readers, errors);
+        } else {
+          getSelectedIsoReaders(readers, errors, selectedDiscs);
+        }
 
         int diskCount = 0;
         for(int i = 0; i < readers.length; i++) {
@@ -329,6 +347,17 @@ public final class Unpacker {
       throw new UnpackerException(e);
     } finally {
       FileBackedFileData.closeAll();
+      if(selectedDiscs != null) {
+        for(final IsoReader reader : readers) {
+          if(reader != null) {
+            try {
+              reader.close();
+            } catch(final IOException e) {
+              LOGGER.warn("Could not close a setup disc reader", e);
+            }
+          }
+        }
+      }
     }
   }
 
@@ -370,6 +399,21 @@ public final class Unpacker {
             throw new UnpackerException("Failed to delete old unpacked files", e);
           }
         });
+    }
+  }
+
+  private static void getSelectedIsoReaders(final IsoReader[] readers, final String[] errors, final Path[] discs) throws IOException {
+    for(final Path disc : discs) {
+      final Tuple<IsoReader, Integer> selected = getIsoReader(disc, errors);
+      if(selected == null) {
+        throw new UnpackerException("Expected a raw NTSC-U retail disc image: " + disc);
+      }
+      if(readers[selected.b()] != null) {
+        selected.a().close();
+        throw new UnpackerException("A retail disc was selected more than once: " + disc);
+      }
+      readers[selected.b()] = selected.a();
+      LOGGER.info("Found disk %d: %s", selected.b() + 1, disc);
     }
   }
 
@@ -1404,119 +1448,7 @@ public final class Unpacker {
   }
 
   public static byte[] decompress(final FileData archive) {
-    // Check BPE header - this check is in the BPE block method but not the main EXE method
-    if(archive.readInt(0x4) != 0x1a455042) {
-      throw new RuntimeException("Attempted to decompress non-BPE segment");
-    }
-
-//    LOGGER.info("Decompressing BPE segment");
-
-    final byte[] dest = new byte[archive.readInt(0)];
-
-    final Deque<Byte> unresolved_byte_list = new LinkedList<>();
-    final byte[] dict_leftch = new byte[0x100];
-    final byte[] dict_rightch = new byte[0x100];
-
-    int totalSize = 0;
-    int archiveOffset = 0x8;
-    int destinationOffset = 0;
-
-    // Each block is preceded by 4-byte int up to 0x800 giving the number
-    // of decompressed bytes in the block. 0x00000000 indicates that there
-    // are no further blocks and decompression is complete.
-    int bytes_remaining_in_block = archive.readInt(archiveOffset);
-    archiveOffset += 4;
-
-    while(bytes_remaining_in_block != 0) {
-      if(bytes_remaining_in_block > 0x800) {
-        LOGGER.error("Decompress: 0x%08x at offset 0x%08x is an invalid block size", bytes_remaining_in_block, archiveOffset - 4);
-        throw new RuntimeException("Decompression error");
-      }
-
-      totalSize += bytes_remaining_in_block;
-
-      // Build the initial dictionary/lookup table. The left-character dict
-      // is filled so that each key contains itself as a value, while the
-      // right-character dict is filled with empty values.
-      Arrays.fill(dict_rightch, (byte)0);
-      for(int i = 0; i < 0x100; i++) {
-        dict_leftch[i] = (byte)i;
-      }
-
-      // Build adaptive dictionary.
-      int key = 0;
-      while(key < 0x100) {
-        // Dictionary is 256 bytes long. Loop until all keys filled.
-        // If byte_pairs_to_read is >= 0x80, then only the next byte will
-        // be read into the dictionary, placed at the index value calculated
-        // using the below formula. Otherwise, the byte indicates how many
-        // sequential bytes to read into the dictionary.
-        int byte_pairs_to_read = archive.readUByte(archiveOffset);
-        archiveOffset++;
-
-        if(byte_pairs_to_read >= 0x80) {
-          key = key - 0x7f + byte_pairs_to_read;
-          byte_pairs_to_read = 0;
-        }
-
-        // For each byte/byte pair to read, read the next byte and add it
-        // to the leftch dict at the current key. If the character matches
-        // the key it's at, increment key and continue. If it does not,
-        // read the next character and add it to the same key in the
-        // rightch dict before incrementing key and continuing.
-        if(key < 0x100) {
-          // Check that dictionary length not exceeded.
-          for(int i = 0; i < byte_pairs_to_read + 1; i++) {
-            dict_leftch[key] = archive.readByte(archiveOffset);
-            archiveOffset++;
-
-            if((dict_leftch[key] & 0xff) != key) {
-              dict_rightch[key] = archive.readByte(archiveOffset);
-              archiveOffset++;
-            }
-
-            key++;
-          }
-        }
-      }
-
-      // Decompress block
-      // On each pass, read one byte and add it to a list of unresolved bytes.
-      while(bytes_remaining_in_block > 0) {
-        unresolved_byte_list.clear();
-        unresolved_byte_list.push(archive.readByte(archiveOffset));
-        archiveOffset++;
-
-        // Pop the first item in the list of unresolved bytes. If the
-        // byte key == value in dict_leftch, append it to the list of
-        // decompressed bytes. If the byte key !=value in dict_leftch,
-        // insert the leftch followed by rightch to the unresolved byte
-        // list. Loop until the unresolved byte list is empty.
-        while(!unresolved_byte_list.isEmpty()) {
-          final byte compressed_byte = unresolved_byte_list.pop();
-          if(compressed_byte == dict_leftch[compressed_byte & 0xff]) {
-            dest[destinationOffset] = compressed_byte;
-            destinationOffset++;
-            bytes_remaining_in_block--;
-          } else {
-            unresolved_byte_list.push(dict_rightch[compressed_byte & 0xff]);
-            unresolved_byte_list.push(dict_leftch[compressed_byte & 0xff]);
-          }
-        }
-      }
-
-      if(archiveOffset % 4 != 0) {
-        // Word - align the pointer.
-        archiveOffset = archiveOffset + 4 - archiveOffset % 4;
-      }
-
-      bytes_remaining_in_block = archive.readInt(archiveOffset);
-      archiveOffset += 4;
-    }
-
-//    LOGGER.info("Archive size: %d, decompressed size: %d", archiveOffset, totalSize);
-
-    return dest;
+    return BpeDecoder.decompress(archive, Integer.MAX_VALUE);
   }
 
   @FunctionalInterface

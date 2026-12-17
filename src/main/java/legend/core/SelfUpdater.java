@@ -50,6 +50,9 @@ public final class SelfUpdater {
    * @param progressCallback receives status updates (called from the current thread)
    */
   public static boolean launchUpdater(final String downloadUrl, final Consumer<UpdateProgress> progressCallback) {
+    if(!Version.upstreamUpdatesAllowed()) {
+      return false;
+    }
     try {
       final Path gameDir = Path.of(".").toAbsolutePath().normalize();
       final Path updaterJar = gameDir.resolve("updater.jar");

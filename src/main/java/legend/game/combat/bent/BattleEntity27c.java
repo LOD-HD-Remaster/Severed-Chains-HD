@@ -33,6 +33,7 @@ import org.legendofdragoon.modloader.registries.RegistryDelegate;
 import org.legendofdragoon.modloader.registries.RegistryId;
 
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 import static legend.core.GameEngine.EVENTS;
@@ -41,10 +42,12 @@ import static legend.core.GameEngine.REGISTRIES;
 import static legend.core.GameEngine.RENDERER;
 import static legend.game.EngineStates.currentEngineState_8004dd04;
 import static legend.game.Graphics.GsGetLws;
+import static legend.game.Graphics.GsMulCoord2;
 import static legend.game.Graphics.GsSetLightMatrix;
 import static legend.game.Graphics.lightColourMatrix_800c3508;
 import static legend.game.Graphics.lightDirectionMatrix_800c34e8;
 import static legend.game.Graphics.tmdGp0Tpage_1f8003ec;
+import static legend.game.Graphics.worldToScreenMatrix_800c3548;
 import static legend.game.Graphics.zOffset_1f8003e8;
 import static legend.game.Models.animateModel;
 import static legend.game.Models.applyModelRotationAndScale;
@@ -741,6 +744,12 @@ public abstract class BattleEntity27c extends BattleObject {
 
   private final MV lw = new MV();
   private final MV ls = new MV();
+  private Map<Integer, Vector3f> nativePartRenderOffsets;
+
+  /** World-space offsets for a single mixed HD/native draw. Script coordinates remain authoritative. */
+  public void setNativePartRenderOffsets(final Map<Integer, Vector3f> offsets) {
+    this.nativePartRenderOffsets = offsets;
+  }
 
   @Method(0x800ec974L)
   private void renderBttlModel(final Model124 model, final CombatantStruct1a8 combatant) {
@@ -773,6 +782,12 @@ public abstract class BattleEntity27c extends BattleObject {
         final ModelPart10 part = model.modelParts_00[i];
 
         GsGetLws(part.coord2_04, this.lw, this.ls);
+        final Vector3f offset = this.nativePartRenderOffsets == null ? null : this.nativePartRenderOffsets.get(i);
+        if(offset != null) {
+          this.lw.transfer.add(offset);
+          this.ls.set(this.lw);
+          GsMulCoord2(worldToScreenMatrix_800c3548, this.ls);
+        }
         GsSetLightMatrix(this.lw);
         GTE.setTransforms(this.ls);
         Renderer.renderDobj2(part, true, 0);
@@ -793,6 +808,9 @@ public abstract class BattleEntity27c extends BattleObject {
 
         if(combatant.texture != null) {
           queue.texture(combatant.texture.vramTexture15, 1);
+        }
+        if(legend.game.devbridge.NativeActorDiscovery.enabled()) {
+          legend.game.devbridge.NativeActorDiscovery.submitNative(model);
         }
       }
     }
