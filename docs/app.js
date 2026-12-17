@@ -34,11 +34,6 @@
       before: 'assets/albert-before.jpg',
       after: 'assets/albert-after.jpg',
       caption: 'Albert Dialogue (Cut 11) — 4K Overworld Native PS1 vs. HD Remaster'
-    },
-    'hellena-stairs': {
-      before: 'assets/hellena-stairs-before.jpg',
-      after: 'assets/hellena-stairs-after.jpg',
-      caption: 'Hellena Prison Stairs (Cut 31) — 4K Overworld Native PS1 vs. HD Remaster'
     }
   };
 
