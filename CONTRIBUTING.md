@@ -22,6 +22,21 @@ The first run needs network access for Gradle and dependencies. The default `tes
 Studio suite; name `studioUnitTest` explicitly. See [Build and Package](BUILD_AND_PACKAGE.md)
 for build outputs and the historical release instructions.
 
+The required job also runs two packaging checks, which need no game data:
+
+```powershell
+.\gradlew.bat --no-daemon packagedArtifactCheck apiCompatibilityCheck
+```
+
+- `packagedArtifactCheck` fails if the Studio JAR lacks a class or resource its own code uses (including classes
+  named only in field or method signatures), or if a Player class uses a Studio-only class.
+- `apiCompatibilityCheck` fails if the Player JAR removes, narrows (public to protected, newly final or abstract)
+  or changes public API of an upstream Severed Chains class listed in `api/player-api-baseline.txt`, which would
+  stop compiled mods from linking. Keep the old member
+  where possible. For an intended break, add the exact baseline line plus ` # reason` (not blank)
+  to `api/player-api-waivers.txt` so it is visible in review. Regression tests for both checks
+  (`packagingChecksTest`) run first.
+
 Contributor CI also runs `studioFilesystemJunctionTest` in a separate,
 non-required Windows job. This suite uses a synthetic package fixture and
 does not need a game extraction. To run it locally, use Windows PowerShell

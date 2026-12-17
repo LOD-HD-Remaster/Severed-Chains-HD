@@ -23,6 +23,9 @@ jobs:
       - name: Build and run the hermetic Studio tier
         shell: pwsh
         run: .\gradlew.bat "-Dposestudio.tmpdir=$env:RUNNER_TEMP" --no-daemon jar studioUnitTest
+      - name: Check packaged JARs and Player API compatibility
+        shell: pwsh
+        run: .\gradlew.bat --no-daemon packagedArtifactCheck apiCompatibilityCheck
 
   studio-junction:
     name: Studio junction tests (Windows, JDK 25)
