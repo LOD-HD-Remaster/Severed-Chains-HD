@@ -5,6 +5,31 @@
       after: 'assets/queenfury-after.jpg',
       caption: 'Queen Fury Party (Cut 212) — 4K Overworld Native PS1 vs. HD Remaster'
     },
+    'battle-dart-lavitz': {
+      before: 'assets/battle-dart-lavitz-before.jpg',
+      after: 'assets/battle-dart-lavitz-after.jpg',
+      caption: 'Limestone Cave Battle (Dart & Lavitz) — 4K Native PS1 vs. HD Remaster'
+    },
+    'battle-cave-party': {
+      before: 'assets/battle-cave-party-before.jpg',
+      after: 'assets/battle-cave-party-after.jpg',
+      caption: 'Limestone Cave Battle (Dart, Lavitz & Shana) — 4K Native PS1 vs. HD Remaster'
+    },
+    'battle-meru-dart-kongol': {
+      before: 'assets/battle-meru-dart-kongol-before.jpg',
+      after: 'assets/battle-meru-dart-kongol-after.jpg',
+      caption: 'Battle Party (Meru, Dart & Kongol) — 4K Native PS1 vs. HD Remaster'
+    },
+    'battle-meru-closeup': {
+      before: 'assets/battle-meru-closeup-before.jpg',
+      after: 'assets/battle-meru-closeup-after.jpg',
+      caption: 'Meru Battle Close-Up — 4K Native PS1 vs. HD Remaster'
+    },
+    'battle-arena-wide': {
+      before: 'assets/battle-arena-wide-before.jpg',
+      after: 'assets/battle-arena-wide-after.jpg',
+      caption: 'Wide Battle Arena (Kongol, Dart & Meru) — 4K Native PS1 vs. HD Remaster'
+    },
     albert: {
       before: 'assets/albert-before.jpg',
       after: 'assets/albert-after.jpg',
@@ -14,11 +39,6 @@
       before: 'assets/hellena-stairs-before.jpg',
       after: 'assets/hellena-stairs-after.jpg',
       caption: 'Hellena Prison Stairs (Cut 31) — 4K Overworld Native PS1 vs. HD Remaster'
-    },
-    'hellena-cavern': {
-      before: 'assets/hellena-cavern-before.jpg',
-      after: 'assets/hellena-cavern-after.jpg',
-      caption: 'Hellena Prison Cavern (Cut 15) — 4K Overworld Native PS1 vs. HD Remaster'
     }
   };
 
