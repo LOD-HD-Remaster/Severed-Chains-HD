@@ -144,6 +144,9 @@ public final class FieldPartyMod {
         model.partInvisible_f4 = entry.mask;
         entry.replacing = false;
         entry.mesh.queue(model);
+        if(legend.game.devbridge.NativeActorDiscovery.enabled()) {
+          legend.game.devbridge.NativeActorDiscovery.submitHd(model);
+        }
         final boolean propQueued = entry.prop != null && propVisible(entry) && entry.prop.queue(model, entry.mesh);
         if(propQueued) propDraws[character]++;
         entry.wasHd = true;
@@ -162,6 +165,8 @@ public final class FieldPartyMod {
     if(TRACE&&traceCount<800)trace(index,owner,state,target,entry);
     if(entry!=null&&(entry.owner!=owner||entry.target!=target)){remove(index);entry=null;}
     if(target==null){identityRejections++;return;}
+    // An imported field body draws this model this frame; the built-in HD model takes over again if it cannot.
+    if(legend.game.submap.dartfield.ImportedPartyFieldDraw.handles(owner.model_00)){if(entry!=null)remove(index);return;}
     boolean lloyd = target.spec == FieldPartyModel.LLOYD_CLOAKED;
     boolean lloydWalking = lloyd && owner.animIndex_132 == 1;
     boolean lloydGuard = lloyd && owner.animIndex_132==8 && owner.movementTicks_144==0

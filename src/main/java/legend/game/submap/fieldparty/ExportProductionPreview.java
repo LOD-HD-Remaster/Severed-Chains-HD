@@ -74,11 +74,26 @@ public final class ExportProductionPreview {
     if(rigDir == null || character == null || nativeClip == null || anim == null || capture == null || out == null) {
       throw new IllegalArgumentException("Usage: --rig <dir> --character <c> --native-clip <file> --anim <file> --capture <capture.bin> --out <file> [--weapon <dir>] [--engine-head <sha>] [--tag <t>] [--strict]");
     }
-    if(out.toAbsolutePath().toString().startsWith("X:\\PSX\\Severed_Chains_Windows")) {
-      throw new IllegalArgumentException("Never write to the protected installation.");
+    final Path destination = out.toAbsolutePath().normalize();
+    rejectRetailDestination(destination);
+    Path existing = destination;
+    while(existing != null && !Files.exists(existing)) {
+      existing = existing.getParent();
+    }
+    if(existing != null) {
+      rejectRetailDestination(existing.toRealPath());
     }
     final int code = run(rigDir, character, nativeClip, anim, capture, out, weaponDir, head, tag, strict);
     System.exit(code);
+  }
+
+  private static void rejectRetailDestination(final Path destination) {
+    for(Path folder = destination; folder != null; folder = folder.getParent()) {
+      if(folder.getFileName() != null && "Severed_Chains_Windows".equalsIgnoreCase(folder.getFileName().toString())
+        || Files.isRegularFile(folder.resolve("files/SCUS_944.91")) || Files.isRegularFile(folder.resolve("SCUS_944.91"))) {
+        throw new IllegalArgumentException("Write the preview outside the game installation and extracted retail files.");
+      }
+    }
   }
 
   static int run(final Path rigDir, final String character, final Path nativeClipFile, final Path animFile, final Path captureFile, final Path outFile, final Path weaponDir, final String head, final String tag,

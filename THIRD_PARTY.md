@@ -1,6 +1,6 @@
 # Player third-party source and notices
 
-The accepted archive contains the project engine and its pinned dependency classpath. Java 25 is separately supplied by the player. Use the [runtime dependency record](release-inputs/RUNTIME_DEPENDENCY_RECORD.json) to match version, JAR SHA-256, native members, embedded notices and exact Maven coordinates. Keep the [upstream license](LICENSE), [credits](CREDITS) and accompanying [dependency notices](release-inputs/jar-notices).
+The accepted archive contains the project engine and its pinned dependency classpath. Java 25 is separately supplied by the player. Use the [runtime dependency record of the v0.1.0-beta release](https://github.com/daemon2007/LOD-HD-Player/blob/v0.1.0-beta/release-inputs/RUNTIME_DEPENDENCY_RECORD.json) to match version, JAR SHA-256, native members, embedded notices and exact Maven coordinates. Keep the [upstream license](LICENSE), [credits](CREDITS) and accompanying [dependency notices](https://github.com/daemon2007/LOD-HD-Player/tree/v0.1.0-beta/release-inputs/jar-notices).
 
 Use the source in this repository at the pinned runtime checkpoint with the shipped build and packaging instructions. For dependencies, retrieve the recorded version from the named upstream or the corresponding Maven coordinates. Check that source archives include the native code and build inputs used in the accepted Windows x64 binaries. The dependency record includes Maven source candidates and the actual FFmpeg configuration from the accepted native binaries.
 

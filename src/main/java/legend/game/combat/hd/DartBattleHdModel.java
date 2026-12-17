@@ -71,7 +71,7 @@ final class DartBattleHdModel implements HdBattleBody {
     HdBattleProp madeSword = null;
     try {
       if(swordDir != null) {
-        madeSword = new HdBattleProp(swordDir, manifest.get("native_sha256").getAsString(), SWORD_PART);
+        madeSword = HdBattleProp.preferred(swordDir, manifest.get("native_sha256").getAsString(), SWORD_PART, bind.get("scale").getAsFloat());
       }
       loaded = Texture.filteredPng("Battle Dart base color", body.resolve("basecolor.png"));
       made = RENDERER.api().makeMesh("Battle Dart HD", VertexOrder.TRIANGLES, data.vertices(), data.indices(), true, false, null, BufferUsage.DYNAMIC);

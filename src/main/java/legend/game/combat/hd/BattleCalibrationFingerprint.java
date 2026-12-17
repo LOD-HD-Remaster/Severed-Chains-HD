@@ -19,7 +19,7 @@ public final class BattleCalibrationFingerprint {
   private static final Map<String, String> LEGACY_PRODUCTION = Map.of(
     "albert", "3d1cf0f23a7e95c1d6eb8f5771504a868dda1d50ebb57d9006a64d0132aafa08",
     "haschel", "35f89f0f2d8287ba3927bbd846e21742d4823dcaab2f48ab3eabc1bf128cc715",
-    "kongol", "e82f7cf9c99f34297acf8e0ca839a858e2e228e3836d73f889b4dd21f71a77c0",
+    "kongol", "881821440d9d4e6e5b3eefa44daba24cb48123b6c7cf480ceec4197356d5e534",
     "lavitz", "e272ee2d166e55e34952bdff39b3f3fa572249ce6c43e3aa3fff2a9060404f02",
     "meru", "fff0c2ea08d60918b46a43b372a458554210eb249a5aa96409d002ef9d8ad8e3",
     "miranda", "7e93fdf8b7218368ee0af57ec5d0b6b4599ea1a3eae2ed3a233aa59e884d4649",

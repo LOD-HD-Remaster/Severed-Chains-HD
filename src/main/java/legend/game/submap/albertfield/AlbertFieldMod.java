@@ -311,6 +311,11 @@ public final class AlbertFieldMod {
     if(state == null || !(state.innerStruct_00 instanceof SubmapObject210 actor)) return;
     var model = actor.model_00;
     if(model == null || model.modelParts_00 == null) return;
+    // An imported field body draws this model this frame; the built-in HD model takes over again if it cannot.
+    if(event.getLifecycle() == ScriptLifecycleEvent.Lifecycle.PRE_RENDER_CALLBACK && legend.game.submap.dartfield.ImportedPartyFieldDraw.handles(model)) {
+      if(actor == owner) release();
+      return;
+    }
     int modelWeapon = -2;
     for(var entry : known.entrySet()) if(FeyrbrandFieldMod.sameTables(model, entry.getKey())) { modelWeapon = entry.getValue(); break; }
     if(modelWeapon == -2) return;

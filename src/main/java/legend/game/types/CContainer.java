@@ -10,6 +10,16 @@ public class CContainer {
   public final TmdWithId tmdPtr_00;
   public final CContainerClutAnimations clutAnimations_04;
   public final CContainerSubfile2 ptr_08;
+  /** SHA-256 of the native file this was read from, when the loader knows it. Exact model identity: several native models share geometry. */
+  public String nativeSha256;
+
+  /** Reads a native model and records the file's identity. Hashed before parsing, which rewrites the bytes it is given. */
+  public static CContainer ofNativeFile(final String name, final byte[] file) {
+    final String sha = legend.game.devbridge.NativeAssetIdentity.hash(file);
+    final CContainer container = new CContainer(name, new FileData(file));
+    container.nativeSha256 = sha;
+    return container;
+  }
 
   public CContainer(final String name, final FileData data) {
     this(name, data, 7);

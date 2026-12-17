@@ -49,15 +49,25 @@ final class RigBowBattleHdModel implements HdBattleBody {
   private final MV root = new MV();
   private final Matrix4f world = new Matrix4f();
   // Bow hand (the character's left): wrist neutral, knuckle line along the bow handle, fingers curled round it, bow carried at the palm.
-  private static final String[] HOLD_NAMES = {"LeftForeArm", "LeftHand", "LeftHandIndex1", "LeftHandMiddle1", "LeftHandPinky1"};
-  private static final String[] CURL_FINGERS = {"Index", "Middle", "Ring", "Pinky"};
   private static final float[] CURL = {70f, 90f, 60f};
-  private final int[] holdJoints = new int[HOLD_NAMES.length];
-  private final Vector3f[] holdPivots = new Vector3f[HOLD_NAMES.length];
+  private final int[] holdJoints;
+  private final Vector3f[] holdPivots;
+  private final boolean alignWrist;
+  /** The bow hand stays open instead of curling: the user's choice, else a finger joint is missing. */
+  private final boolean openHand;
   private Vector3f palmPoint;
   private boolean holding, gripCurled;
+  private final String importedPackageId;
+  private boolean reportedImportedDraw;
 
   RigBowBattleHdModel(final Path body, final Path bowDir, final String label, final String sourceSha, final int nativeParts, final int charId) throws Exception {
+    this(body, bowDir, label, sourceSha, nativeParts, charId, "", java.util.List.of(), null);
+  }
+
+  RigBowBattleHdModel(final Path body, final Path bowDir, final String label, final String sourceSha, final int nativeParts, final int charId,
+    final String importedPackageId, final java.util.List<legend.game.release.UserAnimationCorrections.Candidate> packaged, final Boolean openHandChoice) throws Exception {
+    this.importedPackageId = importedPackageId;
+    final boolean imported = !importedPackageId.isEmpty();
     this.sourceSha = sourceSha;
     this.label = label;
     this.nativeParts = nativeParts;
@@ -79,38 +89,36 @@ final class RigBowBattleHdModel implements HdBattleBody {
     }
     this.skin = new FieldPartyRigSkin(data.vertices(), body, sourceSha, BattleCalibrationFingerprint.sha256(mesh));
     // Optional Pose Studio joint-rotation corrections (default off), body-only (weapon=null, rootAllowed=false) so bow deformation and bowstring remain untouched.
-    legend.game.submap.fieldparty.BattleAnimationCorrection.Replay installed = legend.game.submap.fieldparty.BattleAnimationCorrection.installReplay(this.skin, label, sourceSha, manifest.get("native_sha256").getAsString(), null, false);
+    legend.game.submap.fieldparty.BattleAnimationCorrection.Replay installed = legend.game.submap.fieldparty.BattleAnimationCorrection.installReplay(this.skin, label, sourceSha, manifest.get("native_sha256").getAsString(), null, false, packaged);
     if(legend.game.devbridge.DevBridge.ON) {
       installed = (installed == null ? legend.game.submap.fieldparty.BattleAnimationCorrection.Replay.empty() : installed).enableLive(this.skin);
-      this.live = new legend.game.devbridge.LiveTarget(label, charId, 3, this.fingerprint, nativeParts, sourceSha, manifest.get("native_sha256").getAsString(), bowDir != null, false, this.skin, null, installed,
-        new legend.game.submap.fieldparty.LivePoseCapture(this.skin, bind));
+      this.live = new legend.game.devbridge.LiveTarget(label, charId, 3, this.fingerprint, nativeParts, sourceSha, manifest.get("native_sha256").getAsString(), bowDir != null, false,
+        legend.game.submap.fieldparty.BattleAnimationCorrection.RigSchema.forV3(this.skin), null, installed,
+        new legend.game.submap.fieldparty.LivePoseCapture(this.skin, bind)::capture, importedPackageId);
     } else {
       this.live = null;
     }
-    final String[] drawNames = {"RightHandIndex2", "RightHandMiddle2", "RightHandRing2"};
-    this.drawJoints = new int[drawNames.length];
-    this.drawPivots = new Vector3f[drawNames.length];
+    final BowJoints joints;
+    try {
+      joints = BowJoints.resolve(name -> this.skin.jointIndex(name) >= 0);
+    } catch(final IllegalArgumentException e) {
+      throw new IOException("Battle " + label + " rig " + e.getMessage());
+    }
+    if(!joints.substitutions().isEmpty()) {
+      org.apache.logging.log4j.LogManager.getLogger(RigBowBattleHdModel.class).info("Battle {} bow joints: {}", label, String.join("; ", joints.substitutions()));
+    }
+    this.alignWrist = joints.alignsWrist();
+    this.openHand = openHandChoice != null ? openHandChoice : joints.openByDefault();
     final var jointNames = bind.getAsJsonArray("joint_names");
-    for(int i = 0; i < drawNames.length; i++) {
-      this.drawJoints[i] = this.skin.jointIndex(drawNames[i]);
-      if(this.drawJoints[i] < 0) {
-        throw new IOException("Battle " + label + " rig lacks joint " + drawNames[i]);
-      }
-      final var pv = bind.getAsJsonArray("source_pivots").get(this.drawJoints[i]).getAsJsonArray();
-      this.drawPivots[i] = new Vector3f(pv.get(0).getAsFloat(), pv.get(1).getAsFloat(), pv.get(2).getAsFloat());
-      if(!jointNames.get(this.drawJoints[i]).getAsString().equals(drawNames[i])) {
-        throw new IOException("Battle " + label + " rig joint order mismatch");
-      }
-    }
-    for(int i = 0; i < HOLD_NAMES.length; i++) {
-      this.holdJoints[i] = this.skin.jointIndex(HOLD_NAMES[i]);
-      if(this.holdJoints[i] < 0) {
-        throw new IOException("Battle " + label + " rig lacks joint " + HOLD_NAMES[i]);
-      }
-      final var pv = bind.getAsJsonArray("source_pivots").get(this.holdJoints[i]).getAsJsonArray();
-      this.holdPivots[i] = new Vector3f(pv.get(0).getAsFloat(), pv.get(1).getAsFloat(), pv.get(2).getAsFloat());
-    }
-    if(bowDir != null) {
+    this.drawJoints = new int[joints.draw().size()];
+    this.drawPivots = new Vector3f[joints.draw().size()];
+    this.resolvePivots(bind, jointNames, joints.draw(), this.drawJoints, this.drawPivots);
+    this.holdJoints = new int[joints.hold().size()];
+    this.holdPivots = new Vector3f[joints.hold().size()];
+    this.resolvePivots(bind, jointNames, joints.hold(), this.holdJoints, this.holdPivots);
+    if(bowDir != null && (imported || RigBattleHdModel.isStudioCalibrated(bind))) {
+      this.palmPoint = HandFit.palmCrease(this.skin, "Left");
+    } else if(bowDir != null) {
       final var attach = JsonParser.parseString(Files.readString(bowDir.resolve("attach.json"))).getAsJsonObject();
       if(attach.has("hand_joint_point") && "LeftHand".equals(attach.get("hand_joint").getAsString())) {
         final var pt = attach.getAsJsonArray("hand_joint_point");
@@ -123,7 +131,7 @@ final class RigBowBattleHdModel implements HdBattleBody {
     HdBattleProp madeBow = null;
     try {
       if(bowDir != null) {
-        madeBow = new HdBattleProp(bowDir, manifest.get("native_sha256").getAsString(), -1);
+        madeBow = HdBattleProp.preferred(bowDir, manifest.get("native_sha256").getAsString(), -1, bind.get("scale").getAsFloat());
       }
       loaded = Texture.filteredPng("Battle " + label + " base color", body.resolve("basecolor.png"));
       made = RENDERER.api().makeMesh("Battle " + label + " HD", VertexOrder.TRIANGLES, data.vertices(), data.indices(), true, false, null, BufferUsage.DYNAMIC);
@@ -151,6 +159,18 @@ final class RigBowBattleHdModel implements HdBattleBody {
     }
   }
 
+  private void resolvePivots(final com.google.gson.JsonObject bind, final com.google.gson.JsonArray jointNames, final java.util.List<String> names, final int[] joints,
+    final Vector3f[] pivots) throws IOException {
+    for(int i = 0; i < joints.length; i++) {
+      joints[i] = this.skin.jointIndex(names.get(i));
+      final var pv = bind.getAsJsonArray("source_pivots").get(joints[i]).getAsJsonArray();
+      pivots[i] = new Vector3f(pv.get(0).getAsFloat(), pv.get(1).getAsFloat(), pv.get(2).getAsFloat());
+      if(!jointNames.get(joints[i]).getAsString().equals(names.get(i))) {
+        throw new IOException("Battle " + this.label + " rig joint order mismatch");
+      }
+    }
+  }
+
   @Override
   public boolean matches(final Model124 model) throws Exception {
     return model.modelParts_00.length == this.nativeParts && HdBattleFiles.fingerprint(model).equals(this.fingerprint);
@@ -174,7 +194,11 @@ final class RigBowBattleHdModel implements HdBattleBody {
     GsGetLw(model.coord2_14, this.root);
     this.holding = this.bow != null && propVisible && this.palmPoint != null;
     if(this.holding != this.gripCurled) {
-      this.skin.setGrip("LeftHand", CURL_FINGERS, this.holding ? CURL : new float[] {0f, 0f, 0f});
+      if(this.holding && !this.openHand) {
+        this.skin.setAvailableGrip("LeftHand", BowJoints.CURL_FINGERS, CURL);
+      } else {
+        this.skin.clearGrip();
+      }
       this.gripCurled = this.holding;
     }
     if(BattleTimingTrace.ON) {
@@ -184,11 +208,20 @@ final class RigBowBattleHdModel implements HdBattleBody {
       legend.game.devbridge.BattleDrawPublisher.publish(this.charId, this.label, 3, this.fingerprint, this.nativeParts, model, this.bow != null, false, this.live);
     }
     this.skin.apply(model, this.mesh.vertices());
+    if(legend.game.devbridge.DevBridge.ON && this.live != null) {
+      this.live.afterApply();
+    }
     this.mesh.update();
     this.world.set(this.root).setTranslation(this.root.transfer);
     final var queued = RENDERER.queueModel(this.object, this.world, QueuedModelStandard.class).texture(this.texture, 0).depthOffset(model.zOffset_a0 * 4);
     if(useScissor) {
       queued.scissor(scissor);
+    }
+    if(!this.reportedImportedDraw && !this.importedPackageId.isEmpty()) {
+      this.reportedImportedDraw = true;
+      org.apache.logging.log4j.LogManager.getLogger(RigBowBattleHdModel.class).info("{} battle replacement verified on a submitted HD frame: {}; HD weapon={}; hand fitted={}",
+        this.label, this.importedPackageId, this.bow != null, this.palmPoint != null);
+      legend.game.release.ReleaseRuntime.recordBattleReplacementDraw(this.importedPackageId);
     }
     if(this.bow != null && propVisible) {
       this.bow.queue(model, useScissor, scissor, this.drawPoint(), this.holding ? this.palm() : null);
@@ -224,7 +257,7 @@ final class RigBowBattleHdModel implements HdBattleBody {
    * out when the forearm points along the handle (no defined roll). Native animation of everything else is untouched.
    */
   private Matrix3f[] reach(final Model124 model) {
-    if(!this.holding || this.bow == null) {
+    if(!this.holding || this.bow == null || !this.alignWrist) {
       return null;
     }
     final Matrix4f frame = this.bow.nativeFrame(model);
@@ -246,7 +279,11 @@ final class RigBowBattleHdModel implements HdBattleBody {
     }
     knuckles.normalize();
     final Vector4f col = frame.getColumn(1, new Vector4f());
-    final Vector3f axis = new Vector3f(col.x, col.y, col.z).normalize();
+    final Vector3f axis = new Vector3f(col.x, col.y, col.z);
+    if(!axis.isFinite() || axis.lengthSquared() < 1e-12f) {
+      return null;
+    }
+    axis.normalize();
     if(axis.dot(knuckles) < 0f) {
       axis.negate();
     }

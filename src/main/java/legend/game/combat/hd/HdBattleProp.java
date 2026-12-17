@@ -107,6 +107,9 @@ final class HdBattleProp {
 
   /** The fist is kept between these fractions of the shaft length (0 butt .. 1 head). */
   private static final double FIST_MIN = 0.02, FIST_MAX = 0.98;
+  private double fistMin = FIST_MIN, fistMax = FIST_MAX;
+  /** A sword asset's own hilt description (blade on local +X): pommel end, guard, tip and centre line; null for every other prop. */
+  private float[] hilt;
 
   static void resetCarry() {
     java.util.Arrays.fill(CARRY, 0.0);
@@ -134,7 +137,37 @@ final class HdBattleProp {
   /** Latest string displacement in the bow frame (x belly, y along the bow, z third axis). */
   public static volatile float lastDx, lastDy, lastDz, lastHx, lastHy, lastHz;
 
+  private Matrix4f importedFrame;
+
+  static HdBattleProp preferred(Path dir, String nativeSha, int part, float scale) throws Exception {
+    return preferred(legend.game.release.ReleaseRuntime.stateFolder(), dir, nativeSha, part, scale);
+  }
+
+  boolean hasString() {
+    return this.stringMesh != null;
+  }
+
+  static HdBattleProp preferred(Path state, Path dir, String nativeSha, int part, float scale) throws Exception {
+    if(dir == null) return null;
+    if(state != null) {
+      for(var c : BattleCharacters.ALL) {
+        if(c.weaponProperty() == null || c.propPart() != part || !c.nativeModelSha256().equals(nativeSha)) continue;
+        try {
+          var imported = UserWeaponReplacement.selected(state, c);
+          if(imported != null) return new HdBattleProp(dir, nativeSha, part, scale, imported);
+        } catch(Exception invalid) {
+          System.err.println("Using built-in " + c.id() + " weapon: " + invalid.getMessage());
+        }
+      }
+    }
+    return new HdBattleProp(dir, nativeSha, part);
+  }
+
   HdBattleProp(final Path dir, final String nativeSha, final int expectedPart) throws Exception {
+    this(dir, nativeSha, expectedPart, 1, null);
+  }
+
+  HdBattleProp(Path dir, String nativeSha, int expectedPart, float scale, UserWeaponReplacement.Verified custom) throws Exception {
     final var manifest = JsonParser.parseString(Files.readString(dir.resolve("manifest.json"))).getAsJsonObject();
     HdBattleFiles.verify(dir, manifest, Set.of("mesh.trls", "basecolor.png", "attach.json"));
     if(!nativeSha.equals(manifest.get("native_sha256").getAsString())) {
@@ -154,6 +187,9 @@ final class HdBattleProp {
       HdBattleFiles.vector(attach.getAsJsonArray("belly_local").get(1).getAsJsonArray(), this.bellyB);
     } else {
       this.partA = this.partB = manifest.get("native_part").getAsInt();
+      if(attach.has("guard_x") && attach.has("tip_x") && attach.has("centre_y") && attach.has("extent_native")) {
+        this.hilt = new float[] {attach.getAsJsonObject("extent_native").getAsJsonArray("X").get(0).getAsFloat(), attach.get("guard_x").getAsFloat(), attach.get("tip_x").getAsFloat(), attach.get("centre_y").getAsFloat()};
+      }
       if(attach.has("shaft_point_local")) {
         HdBattleFiles.vector(attach.getAsJsonArray("shaft_point_local"), this.shaftPoint);
       }
@@ -171,18 +207,65 @@ final class HdBattleProp {
     if(!this.twoPart && this.partA != expectedPart) {
       throw new IOException("Battle prop part mismatch");
     }
-    final var data = TrellisMeshData.read(dir.resolve("mesh.trls"));
-    if(data.vertices().length / 16 != manifest.get("vertices").getAsInt() || data.indices().length / 3 != manifest.get("triangles").getAsInt()) {
+    final var data = custom == null ? TrellisMeshData.read(dir.resolve("mesh.trls")) : TrellisMeshData.decode(custom.mesh());
+    if(custom != null) {
+      this.propName = custom.name();
+      this.manifestSha = custom.sha();
+      Vector3f target = new Vector3f(0,1,0);
+      if(!this.twoPart) {
+        if(!this.hasShaftFrame && !this.useHiltFrame()) throw new IOException("Missing native grip");
+        this.hasShaftFrame = true;
+        target.set(this.shaftAxis).mul(Math.signum(this.shaftZHead - this.shaftZButt));
+      }
+      var rotation = new org.joml.Quaternionf().rotationTo(custom.axis(), target);
+      // A bow authored with its string on the +X side gets a half turn about the bow axis so the string faces the archer, as on the built-in bows.
+      if(this.twoPart && custom.string() != null && custom.string().turn()) rotation = new org.joml.Quaternionf().rotateY((float)Math.PI).mul(rotation);
+      float units = scale / 1000f;
+      if(!Float.isFinite(units) || units <= 0) throw new IOException("Invalid battle scale");
+      float[] vertices = data.vertices();
+      Vector3f p = new Vector3f();
+      for(int i=0;i<vertices.length;i+=16) {
+        p.set(vertices[i],vertices[i+1],vertices[i+2]).mul(units);
+        if(this.twoPart) rotation.transform(p);
+        if(!p.isFinite() || p.length() > 100000) throw new IOException("Weapon outside battle bounds");
+        vertices[i]=p.x; vertices[i+1]=p.y; vertices[i+2]=p.z;
+        if(this.twoPart) {
+          rotation.transform(p.set(vertices[i+4],vertices[i+5],vertices[i+6]));
+          vertices[i+4]=p.x; vertices[i+5]=p.y; vertices[i+6]=p.z;
+        }
+      }
+      if(!this.twoPart) {
+        this.importedFrame = new Matrix4f().translation(this.shaftPoint).rotate(rotation);
+      } else {
+        attach.remove("string");
+        var chord = custom.string();
+        // The existing limb flex function requires a tip beyond its 90-unit riser.
+        if(chord != null && chord.low()*units < -90 && chord.high()*units > 90) {
+          var string = new JsonObject();
+          string.addProperty("rest_x", chord.x()*units);
+          string.addProperty("rest_z", chord.z()*units);
+          var ends = new com.google.gson.JsonArray();
+          ends.add(chord.low()*units);
+          ends.add(chord.high()*units);
+          string.add("anchor_y", ends);
+          attach.add("string", string);
+        } else if(chord != null) {
+          System.err.println("Custom bow " + custom.name() + ": string pull disabled; the scaled string span " + chord.low()*units + " to " + chord.high()*units
+            + " must extend beyond the +/-90 unit riser at battle scale " + scale + ". The bow is drawn rigid.");
+        }
+      }
+    } else if(data.vertices().length / 16 != manifest.get("vertices").getAsInt() || data.indices().length / 3 != manifest.get("triangles").getAsInt()) {
       throw new IOException("Battle prop density mismatch");
     }
     Texture loaded = null;
     Mesh made = null;
     try {
-      loaded = Texture.filteredPng("Battle prop", dir.resolve("basecolor.png"));
+      loaded = custom == null ? Texture.filteredPng("Battle prop", dir.resolve("basecolor.png"))
+        : Texture.filteredPngBytes("Battle prop", custom.png());
       final boolean hasString = this.twoPart && attach.has("string");
       if(hasString) {
         final var s = attach.getAsJsonObject("string");
-        final var raw = java.nio.ByteBuffer.wrap(Files.readAllBytes(dir.resolve(s.get("file").getAsString()))).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        final var raw = java.nio.ByteBuffer.wrap(custom == null ? Files.readAllBytes(dir.resolve(s.get("file").getAsString())) : custom.string().weights()).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         final int count = data.vertices().length / 16;
         if(raw.remaining() != 16 + count * 4 || raw.getInt() != 0x57525453 || raw.getInt() != 1 || raw.getInt() != count) {
           throw new IOException("Battle prop string weights do not match the mesh");
@@ -234,6 +317,7 @@ final class HdBattleProp {
     }
     GsGetLw(model.modelParts_00[this.partA].coord2_04, this.mvA);
     this.world.set(this.mvA).setTranslation(this.mvA.transfer);
+    if(this.importedFrame != null) this.world.mul(this.importedFrame);
     if(override != null) {
       override.apply(this.world);
     }
@@ -255,6 +339,24 @@ final class HdBattleProp {
   /** The two-part frame from the native limb parts of this frame (orientation and native grip position), or null. Does not queue anything. */
   Matrix4f nativeFrame(final Model124 model) {
     return this.twoPart && this.twoPartFrame(model) ? new Matrix4f(this.world) : null;
+  }
+
+  /**
+   * Lets an imported body carry a sword with the same fist logic as the shafted weapons: the shaft is the blade axis and the fist stays on the grip between pommel and guard.
+   * The built-in body never calls this, and it does not make the sword a replay-capable shaft prop. False when this prop describes no hilt.
+   */
+  boolean useHiltFrame() {
+    if(this.hilt == null || this.hilt[1] <= this.hilt[0] || this.hilt[2] <= this.hilt[1]) {
+      return false;
+    }
+    final float pommel = this.hilt[0], grip = this.hilt[1] - pommel, length = this.hilt[2] - pommel;
+    this.shaftAxis.set(1f, 0f, 0f);
+    this.shaftPoint.set(0f, this.hilt[3], 0f);
+    this.shaftZHead = this.hilt[2];
+    this.shaftZButt = pommel;
+    this.fistMin = 0.25f * grip / length;
+    this.fistMax = 0.8f * grip / length;
+    return true;
   }
 
   /** The rigid part's world matrix this frame (spears), or null for two-part props. Does not queue anything. */
@@ -300,7 +402,7 @@ final class HdBattleProp {
       final double fraction = (this.shaftZButt - u) / (this.shaftZButt - this.shaftZHead);
       // The HD fist can sit beyond the end of the native shaft (HD proportions differ from the native hands): then the prop slides along its own axis just far enough that the fist
       // stays on the shaft (fraction FIST_MIN..FIST_MAX from the butt). Inside that range the native position along the shaft is kept.
-      final double clamped = Math.max(FIST_MIN, Math.min(FIST_MAX, fraction));
+      final double clamped = Math.max(this.fistMin, Math.min(this.fistMax, fraction));
       if(clamped != fraction) {
         final float uClamped = (float)(this.shaftZButt - clamped * (this.shaftZButt - this.shaftZHead));
         d.fma(u - uClamped, axis);
@@ -315,6 +417,10 @@ final class HdBattleProp {
         CARRY[5] += fraction < 0 || fraction > 1 ? 1 : 0;
         CARRY[8] += clamped != fraction ? 1 : 0;
       }
+    }
+    if(this.importedFrame != null) {
+      this.world.mul(this.importedFrame);
+      if(gripWorld != null) this.world.setTranslation(gripWorld);
     }
     if(override != null) {
       override.apply(this.world);

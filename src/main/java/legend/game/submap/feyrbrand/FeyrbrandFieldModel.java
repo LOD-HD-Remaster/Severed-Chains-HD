@@ -4,6 +4,7 @@ import com.google.gson.JsonParser;
 import legend.core.gte.MV;
 import legend.core.renderer.*;
 import legend.game.combat.trellis.TrellisMeshData;
+import legend.game.release.ReleaseRuntime;
 import legend.game.types.Model124;
 import java.io.IOException;
 import java.nio.file.*;
@@ -20,7 +21,10 @@ public final class FeyrbrandFieldModel {
   public static String hash(Path p)throws Exception{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(p)));}
   public static TrellisMeshData verifiedData(Path assets,Path master)throws Exception {
     var j=JsonParser.parseString(Files.readString(assets.resolve("manifest.json"))).getAsJsonObject();
-    if(!FeyrbrandSkin.SOURCE_SHA.equals(hash(master))||!FeyrbrandSkin.SOURCE_SHA.equals(j.get("source_sha256").getAsString())||!FeyrbrandSkin.NATIVE_SHA.equals(j.get("native_sha256").getAsString())||!"affcef0cba71819515fdf05521c1fedb1d7a92f0".equals(j.get("baseline_commit").getAsString())||j.get("version").getAsInt()!=1)throw new IOException("Feyrbrand source/baseline mismatch");
+    final boolean sourceMatches = ReleaseRuntime.enabled()
+      ? ReleaseRuntime.matchesLineage(assets, FeyrbrandSkin.SOURCE_SHA)
+      : master != null && FeyrbrandSkin.SOURCE_SHA.equals(hash(master));
+    if(!sourceMatches||!FeyrbrandSkin.SOURCE_SHA.equals(j.get("source_sha256").getAsString())||!FeyrbrandSkin.NATIVE_SHA.equals(j.get("native_sha256").getAsString())||!"affcef0cba71819515fdf05521c1fedb1d7a92f0".equals(j.get("baseline_commit").getAsString())||j.get("version").getAsInt()!=1)throw new IOException("Feyrbrand source/baseline mismatch");
     for(var e:j.getAsJsonObject("files").entrySet()){
       var p=assets.resolve(e.getKey()).toAbsolutePath().normalize();if(!p.getParent().equals(assets.toAbsolutePath().normalize())||!hash(p).equals(e.getValue().getAsString()))throw new IOException("Feyrbrand prepared file mismatch: "+e.getKey());
     }

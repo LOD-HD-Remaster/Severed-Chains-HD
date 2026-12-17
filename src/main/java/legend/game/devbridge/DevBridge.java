@@ -1,6 +1,7 @@
 package legend.game.devbridge;
 
 import com.google.gson.JsonObject;
+import legend.game.release.ReleaseRuntime;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -79,6 +80,11 @@ public final class DevBridge {
       j.addProperty("engine_id", engineId);
       j.addProperty("pid", ProcessHandle.current().pid());
       j.addProperty("started_ms", System.currentTimeMillis());
+      // Lets Studio find a companion installed somewhere other than its default folder.
+      final Path state = ReleaseRuntime.stateFolder();
+      if(state != null) {
+        j.addProperty("state_dir", state.toAbsolutePath().toString());
+      }
       writeSession(file, j);
       server = starting;
       sessionFile = file;

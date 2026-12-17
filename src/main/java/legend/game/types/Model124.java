@@ -139,8 +139,12 @@ public class Model124 {
     }
   }
 
+  /** {@link CContainer#nativeSha256} of the model currently loaded into this actor; null when unknown. */
+  public String nativeModelSha256;
+
   public void set(final Model124 other) {
     this.modelParts_00 = other.modelParts_00;
+    this.nativeModelSha256 = other.nativeModelSha256;
     this.anim_08 = other.anim_08;
     this.coord2_14.set(other.coord2_14);
     this.keyframes_90 = other.keyframes_90;

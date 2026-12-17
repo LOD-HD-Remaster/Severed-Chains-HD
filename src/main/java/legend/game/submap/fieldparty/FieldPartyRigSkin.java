@@ -20,7 +20,7 @@ public final class FieldPartyRigSkin {
   private final float[][] affines,normals;
   private final Vector3f rootTarget,hipsReference;
   private final int count,joints;
-  private final int nativeParts;
+  private int nativeParts;
   private final float scale;
   private final float restMinYStudio;
   private final int rootJoint;
@@ -32,12 +32,37 @@ public final class FieldPartyRigSkin {
   private String[] names=new String[0];
   private Matrix3f[] gripRel,poseRel;private boolean poseActive;
   /** Optional idle foot plant (bind "foot_plant"): while on and the feet are near the reference ground level, the whole pose is shifted so the foot centroid (x,z) and lowest foot (y) stay at the reference; removes root sway that makes idle look suspended. */private int[] plantJoints;private final Vector3f plantReference=new Vector3f();private float plantRange=6f;private boolean plantOn;public void setPlant(boolean on){plantOn=on;}
+  private boolean captureFeet; private int heldAnimation=-1;
+  /** Idle foot hold for a rig whose bind has no authored foot_plant: while the actor stands, its feet stay where the first standing pose put them, so native root sway does not move the body.
+   *  The hold is taken again after the actor moves or changes animation. */
+  public void holdIdleFeet(boolean standing,int animation){
+    if(plantJoints==null){
+      var found=new java.util.ArrayList<Integer>();
+      for(String name:new String[]{"LeftFoot","LeftToe_End","RightFoot","RightToe_End"}){int j=jointIndex(name);if(j>=0)found.add(j);}
+      if(found.size()!=4)return;
+      plantJoints=found.stream().mapToInt(Integer::intValue).toArray();
+    }
+    standing&=animation!=1&&animation!=2; // a scripted walk or run can report no movement; the feet must not be held then
+    if(standing&&(!plantOn||animation!=heldAnimation)){captureFeet=true;heldAnimation=animation;}
+    plantOn=standing;
+  }
   void setStudioRootShift(float dxMeters,float dyMeters,float dzMeters,boolean ground){studioShiftActive=true;studioShiftX=dxMeters;studioShiftY=dyMeters;studioShiftZ=dzMeters;studioGround=ground;}
   void clearStudioRootShift(){studioShiftActive=false;studioGround=false;studioShiftX=studioShiftY=studioShiftZ=0f;}
   Vector3f studioOriginInModel(){return new Vector3f(rootTarget.x-pivots[rootJoint].x*scale,rootTarget.y+pivots[rootJoint].y*scale,rootTarget.z+pivots[rootJoint].z*scale);}
 /** Position of the Pose Studio scene origin in the model frame (public form of the origin used by field WORLD weapons). Studio scene space is where the body is drawn at forward kinematics PLUS the clip's root offset (the exporter's root offset is the native hips displacement), so authored weapon positions need no extra hips term: engine model point = origin + flip(scene point) * scale. */  public Vector3f studioSceneOrigin(){return studioOriginInModel();}
   private int hipsPart=8;private int[] limitJoint=new int[0],limitReference=new int[0];private float[] limitCap=new float[0];
   private static Vector3f vector(JsonArray a){return new Vector3f(a.get(0).getAsFloat(),a.get(1).getAsFloat(),a.get(2).getAsFloat());}
+  /**
+   * Re-indexes the calibrated drivers for a native model of the same rig that carries extra parts (Dart's ax form).
+   * {@code map[calibratedPart]} is the part index on the live model; the calibration itself is unchanged.
+   */
+  public void remapNativeParts(final int[] map, final int liveParts) {
+    if(map.length != this.nativeParts || liveParts < map.length || liveParts > 32) throw new IllegalArgumentException("Invalid native part remap");
+    for(final int part : map) if(part < 0 || part >= liveParts) throw new IllegalArgumentException("Native part remap outside the model");
+    for(int j = 0; j < this.joints; j++) this.drivers[j] = map[this.drivers[j]];
+    this.hipsPart = map[this.hipsPart];
+    this.nativeParts = liveParts;
+  }
   public FieldPartyRigSkin(float[] vertices,Path assets,String expectedSource)throws IOException {
     this(vertices, assets, expectedSource, null);
   }
@@ -119,17 +144,35 @@ public final class FieldPartyRigSkin {
   /** Same static grip pose for several hands at once (e.g. both fists of a bare-handed fighter); replaces any previous grip pose. */
   public void setGrips(String[] hands,String[] fingers,float[] curlDegrees){
     var rel=new Matrix3f[joints];
-    for(String hand:hands){
-      int i1=jointIndex(hand+"Index1"),i2=jointIndex(hand+"Index2"),p1=jointIndex(hand+"Pinky1");
-      if(i1<0||i2<0||p1<0)throw new IllegalArgumentException("Grip joints not in the rig: "+hand);
-      var d=new Vector3f(pivots[i2]).sub(pivots[i1]).normalize();
-      var k=new Vector3f(pivots[p1]).sub(pivots[i1]);k.sub(new Vector3f(d).mul(k.dot(d))).normalize();
-      var n=new Vector3f(d).cross(k).normalize();if(n.y>0)n.negate();
-      var axis=new Vector3f(k);if(new Vector3f(axis).cross(d).dot(n)<0)axis.negate();
-      for(var finger:fingers)for(int s=1;s<=3;s++){int j=jointIndex(hand+finger+s);if(j<0)throw new IllegalArgumentException("Grip finger joint missing: "+hand+finger+s);
-        rel[j]=new Matrix3f().rotation((float)Math.toRadians(curlDegrees[s-1]),axis.x,axis.y,axis.z);}
-    }
+    for(String hand:hands)curl(rel,hand,fingers,curlDegrees,false);
     gripRel=rel;
+  }
+  /** setGrip for a hand with an incomplete finger skeleton: curls the joints the rig has and skips the rest. Returns false, leaving the hand open, when the
+   *  joints that define the knuckle line (Index1, Index2, Pinky1) are absent. */
+  public boolean setAvailableGrip(String hand,String[] fingers,float[] curlDegrees){
+    var rel=new Matrix3f[joints];
+    boolean posed=curl(rel,hand,fingers,curlDegrees,true);
+    gripRel=rel;
+    return posed;
+  }
+  private static boolean usable(Vector3f v){return v.isFinite()&&v.lengthSquared()>1e-12f;}
+  /** Removes any grip pose; the hands follow their native joints again. */
+  public void clearGrip(){gripRel=null;}
+  private boolean curl(Matrix3f[] rel,String hand,String[] fingers,float[] curlDegrees,boolean skipMissing){
+    int i1=jointIndex(hand+"Index1"),i2=jointIndex(hand+"Index2"),p1=jointIndex(hand+"Pinky1");
+    if(i1<0||i2<0||p1<0){if(skipMissing)return false;throw new IllegalArgumentException("Grip joints not in the rig: "+hand);}
+    // Trimmed or collapsed finger skeletons give no direction to curl about: the hand stays open instead of receiving non-finite matrices.
+    // A collapsed finger skeleton gives no direction to curl about: the hand stays open instead of receiving non-finite matrices.
+    var d=new Vector3f(pivots[i2]).sub(pivots[i1]);if(!usable(d))return false;d.normalize();
+    var k=new Vector3f(pivots[p1]).sub(pivots[i1]);k.sub(new Vector3f(d).mul(k.dot(d)));if(!usable(k))return false;k.normalize();
+    var n=new Vector3f(d).cross(k);if(!usable(n))return false;n.normalize();
+    if(hand.startsWith("Left"))n.negate();
+    else if(!hand.startsWith("Right")&&n.y>0)n.negate();
+    var axis=new Vector3f(k);if(new Vector3f(axis).cross(d).dot(n)<0)axis.negate();
+    for(var finger:fingers)for(int s=1;s<=3;s++){int j=jointIndex(hand+finger+s);
+      if(j<0){if(skipMissing)continue;throw new IllegalArgumentException("Grip finger joint missing: "+hand+finger+s);}
+      rel[j]=new Matrix3f().rotation((float)Math.toRadians(curlDegrees[s-1]),axis.x,axis.y,axis.z);}
+    return true;
   }
   /** Optional arm pose while a prop is carried: joint rotated relative to its parent about a rest-frame axis (replaces the native rotation of that joint while active). */
   public void setPose(String joint,float[] axis,float degrees){
@@ -155,7 +198,10 @@ public final class FieldPartyRigSkin {
   public boolean usesDualQuaternion(){return dualQuaternion!=null;}
   /** Skin-only joint rotation (cleared at the start of every pose solve): the joint's skin turns with this rotation while joint POSITIONS keep following the native-driven mappings (twist split without moving the chain). */
   private Matrix3f[] skinMap;
+  private int reachTwistFore=-1,reachTwistHand=-1;private float reachTwistShare;
   public void setSkinMapping(int j,Matrix3f m){if(skinMap==null)skinMap=new Matrix3f[joints];skinMap[j]=new Matrix3f(m);}
+  /** Shares a fraction of the post-reach forearm-to-hand axial roll onto the forearm skin only (positions stay rigid). */
+  public void setReachTwistShare(int foreJoint,int handJoint,float share){reachTwistFore=foreJoint;reachTwistHand=handJoint;reachTwistShare=share;}
   /** Rotates joint j and every joint below it by the world-frame rotation d (about the joint's own pivot, because positions are chained from the mappings). */
   public void rotateSubtree(Matrix3f[] m,int j,Matrix3f d){for(int k=0;k<joints;k++)if(inSubtree(k,j))m[k].set(new Matrix3f(d).mul(m[k]));}
   /** Joint pivots in model space relative to the root for the given mappings (forward kinematics only; the root is at the origin). */
@@ -222,6 +268,14 @@ public final class FieldPartyRigSkin {
       for(int j=0;j<joints;j++){affines[j][7]+=dy;positions[j].y+=dy;}
     }
   }
+  private String motionFamily,motionWeapon;
+  private int motionSlot=-1;
+  /** Default corrections of this field family's native animations; applied before any saved correction, which wins. */
+  public void setMotionFixes(String familyId,String weapon){motionFamily=familyId;motionWeapon=weapon;}
+  /** Native animation slot about to be posed, for the corrections that apply to particular animations. */
+  public void setMotionSlot(int slot){motionSlot=slot;}
+  /** Where the sword handle belongs in the curled right hand after the latest apply(), or null without usable fingers. */
+  public Vector3f swordGrip(){return legend.game.combat.hd.FieldMotionFixes.swordGrip(names,pivots,mappings,positions,scale);}
   private void solvePose(Model124 model,Matrix3f[] dyn){
     maxBoneLengthError=0;
     if(skinMap!=null)java.util.Arrays.fill(skinMap,null);
@@ -231,6 +285,7 @@ public final class FieldPartyRigSkin {
       float angle=(float)Math.acos(Math.max(-1,Math.min(1,(rel.m00()+rel.m11()+rel.m22()-1)/2)));
       if(angle>limitCap[i]){var axis=new org.joml.AxisAngle4f().set(rel);mappings[limitJoint[i]].set(reference).mul(new Matrix3f().rotation(new org.joml.AxisAngle4f(limitCap[i],axis.x,axis.y,axis.z)));}
     }
+    legend.game.combat.hd.FieldMotionFixes.apply(motionFamily,motionWeapon,motionSlot,names,parents,pivots,mappings);
     if(corrector!=null)corrector.correct(this,mappings,model);
     if(dyn!=null)for(int j:order)if(dyn[j]!=null)for(int k=0;k<joints;k++)if(inSubtree(k,j))mappings[k].set(new Matrix3f(dyn[j]).mul(mappings[k]));
     for(int j:order){
@@ -239,6 +294,21 @@ public final class FieldPartyRigSkin {
       if(gripRel!=null&&gripRel[j]!=null&&parent>=0)mappings[j].set(mappings[parent]).mul(gripRel[j]);
     }
     if(finalCorrector!=null)finalCorrector.correct(this,mappings,model);
+    if(dyn!=null&&reachTwistFore>=0&&reachTwistHand>=0&&reachTwistShare>0f&&dyn[reachTwistHand]!=null){
+      var axisLocal=new Vector3f(pivots[reachTwistHand]).sub(pivots[reachTwistFore]);
+      if(axisLocal.lengthSquared()>1e-12f){
+        axisLocal.normalize();
+        var rel=new Matrix3f(mappings[reachTwistFore]).transpose().mul(mappings[reachTwistHand]);
+        var q=new org.joml.Quaternionf().setFromNormalized(rel);
+        float tw=2f*(float)Math.atan2(q.x*axisLocal.x+q.y*axisLocal.y+q.z*axisLocal.z,q.w);
+        while(tw>Math.PI)tw-=(float)(2.0*Math.PI);
+        while(tw<-Math.PI)tw+=(float)(2.0*Math.PI);
+        if(Math.abs(tw)>1e-3f){
+          var worldAxis=mappings[reachTwistFore].transform(new Vector3f(axisLocal)).normalize();
+          setSkinMapping(reachTwistFore,new Matrix3f().rotation(tw*reachTwistShare,worldAxis.x,worldAxis.y,worldAxis.z).mul(mappings[reachTwistFore]));
+        }
+      }
+    }
     for(int j:order){
       int parent=parents[j];
       if(parent<0)positions[j].set(model.modelParts_00[hipsPart].coord2_04.coord.transfer).sub(hipsReference).add(rootTarget);
@@ -255,6 +325,7 @@ public final class FieldPartyRigSkin {
       float sx=studioShiftX*scale,sy=studioGround?0f:-studioShiftY*scale,sz=-studioShiftZ*scale;
       for(int j=0;j<joints;j++){affines[j][3]+=sx;affines[j][7]+=sy;affines[j][11]+=sz;positions[j].add(sx,sy,sz);}
     }else if(plantOn&&plantJoints!=null){float cx=0,cz=0,low=-Float.MAX_VALUE;for(int j:plantJoints){cx+=positions[j].x;cz+=positions[j].z;low=Math.max(low,positions[j].y);}cx/=plantJoints.length;cz/=plantJoints.length;
+      if(captureFeet){plantReference.set(cx,low,cz);captureFeet=false;}
       if(Math.abs(low-plantReference.y)<=plantRange){float dx=plantReference.x-cx,dy=plantReference.y-low,dz=plantReference.z-cz;for(int j=0;j<joints;j++){affines[j][3]+=dx;affines[j][7]+=dy;affines[j][11]+=dz;positions[j].add(dx,dy,dz);}}}
   }
 }

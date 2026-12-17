@@ -86,6 +86,8 @@ public final class HdBattleCorrections implements FieldPartyRigSkin.Corrector {
   private int pushIterations = 12;
   private boolean armChainPush;
   private boolean elbowClearance;
+  private final Vector3f chestLeft = new Vector3f(1, 0, 0);
+  private final Vector3f chestUp = new Vector3f(0, 1, 0);
   private boolean punchTorso;
   private boolean legPole, torsoLean, chamber;
   private float legStrength, legMax, legAbduction = -1f, legExtra, leanMax, leanStrength, chamberStrength;
@@ -193,6 +195,14 @@ public final class HdBattleCorrections implements FieldPartyRigSkin.Corrector {
     final JsonObject c = JsonParser.parseString(Files.readString(dir.resolve("corrections.json"))).getAsJsonObject();
     rig.setDualQuaternion(c.has("dual_quaternion") && c.get("dual_quaternion").getAsBoolean());
     this.elbowClearance = c.has("elbow_clearance") && c.get("elbow_clearance").getAsBoolean();
+    final int leftArmIdx = rig.jointIndex("LeftArm"), rightArmIdx = rig.jointIndex("RightArm");
+    if(leftArmIdx >= 0 && rightArmIdx >= 0) {
+      final Vector3f lr = rig.pivotOf(leftArmIdx).sub(rig.pivotOf(rightArmIdx));
+      lr.fma(-lr.dot(this.chestUp), this.chestUp);
+      if(lr.lengthSquared() > 1e-8f) {
+        this.chestLeft.set(lr.normalize());
+      }
+    }
     this.punchTorso = c.has("punch_torso") && c.get("punch_torso").getAsBoolean();
     if(c.has("leg_pole")) {
       final JsonObject p = c.getAsJsonObject("leg_pole");
@@ -1438,6 +1448,10 @@ public final class HdBattleCorrections implements FieldPartyRigSkin.Corrector {
     }
   }
 
+  Vector3f chestLeftAxis() {
+    return new Vector3f(this.chestLeft);
+  }
+
   /** Swivel a cross-body elbow around shoulder-to-wrist, keeping the wrist and both lengths fixed.
    * The guide is outward/down in the source chest frame. Activation is smooth and stateless.
    */
@@ -1449,14 +1463,14 @@ public final class HdBattleCorrections implements FieldPartyRigSkin.Corrector {
       final Vector3f upper=new Vector3f(p[fore]).sub(p[arm]);
       final float length=upper.length(), sign=side.equals("Left")?1f:-1f;
       final Vector3f local=new Matrix3f(chest).transpose().transform(new Vector3f(upper));
-      float weight=Math.max(0,Math.min(1,(-sign*local.x/length-0.08f)/0.35f));
+      float weight=Math.max(0,Math.min(1,(-sign*local.dot(this.chestLeft)/length-0.08f)/0.35f));
       weight=weight*weight*(3-2*weight);
       if(weight<=0) continue;
       final Vector3f axis=new Vector3f(p[hand]).sub(p[arm]);
       if(axis.lengthSquared()<1e-6f) continue;
       axis.normalize();
       final Vector3f pole=new Vector3f(upper).fma(-upper.dot(axis),axis);
-      final Vector3f desired=chest.transform(new Vector3f(sign*0.8f,-0.6f,0));
+      final Vector3f desired=chest.transform(new Vector3f(this.chestLeft).mul(sign*0.8f).fma(-0.6f,this.chestUp));
       desired.fma(-desired.dot(axis),axis);
       if(pole.lengthSquared()<1e-6f || desired.lengthSquared()<1e-6f) continue;
       pole.normalize(); desired.normalize();

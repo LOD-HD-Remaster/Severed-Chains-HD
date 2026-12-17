@@ -261,41 +261,7 @@ public final class CtmdTransformer {
 
   /** Does not include header */
   public static int primitivePacketSize(final int command) {
-    final int primitiveId = command >>> 24;
-    final boolean gradated = (command & 0x4_0000) != 0;
-    final boolean normals = (command & 0x1_0000) == 0;
-    final boolean shaded = (primitiveId & 0b1_0000) != 0;
-    final boolean quad = (primitiveId & 0b1000) != 0;
-    final boolean textured = (primitiveId & 0b100) != 0;
-    final boolean lit = (primitiveId & 0b1) == 0;
-
-    if(textured && gradated) {
-      throw new RuntimeException("Invalid primitive type");
-    }
-
-    if(!textured && !lit) {
-      throw new RuntimeException("Invalid primitive type");
-    }
-
-    final int vertexCount = quad ? 4 : 3;
-
-    int bytes = vertexCount * 2;
-
-    if(normals) {
-      bytes += (shaded ? vertexCount : 1) * 2;
-    }
-
-    if(gradated || !lit) {
-      bytes += vertexCount * 4;
-    } else if(!textured) {
-      bytes += 4;
-    }
-
-    if(textured) {
-      bytes += vertexCount * 4;
-    }
-
-    return MathHelper.roundUp(bytes, 4);
+    return legend.game.tmd.TmdPacketLayout.primitivePacketSize(command);
   }
 
   @Method(0x800de840L)

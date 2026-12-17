@@ -227,7 +227,7 @@ public final class RoseFieldMod {
       return;
     }
     if(event.getLifecycle() != ScriptLifecycleEvent.Lifecycle.PRE_RENDER_CALLBACK) return;
-    if(!FeyrbrandFieldMod.sameTables(model, tables)) {
+    if(!FeyrbrandFieldMod.sameTables(model, tables) || legend.game.submap.dartfield.ImportedPartyFieldDraw.handles(model)) {
       if(owner != null) release();
       return;
     }

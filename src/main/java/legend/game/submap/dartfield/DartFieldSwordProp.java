@@ -80,6 +80,11 @@ public final class DartFieldSwordProp {
     }
   }
 
+  /** The handle's centre line in native part 6. */
+  org.joml.Vector2f centre() {
+    return new org.joml.Vector2f(this.centreX, this.centreY);
+  }
+
   public void queue(final Model124 model) {
     this.queue(model, null);
   }

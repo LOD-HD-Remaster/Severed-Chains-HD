@@ -75,5 +75,16 @@ public final class DartFieldSword {
     if(nativeTexture!=null)queue.texture(nativeTexture);
     queuedFrames++;
   }
+  /** The handle's centre line in native part 6, or null for the native sword, which stays on the native hand. */
+  org.joml.Vector2f gripCentre(){return prop==null?null:prop.centre();}
+  /** Model-frame shift that brings the handle's centre line through {@code grip}, without sliding along the blade. */
+  static DartFieldSkin.HandDelta gripDelta(Model124 model,org.joml.Vector2f centre,org.joml.Vector3f grip) {
+    var part=model.modelParts_00[6].coord2_04.coord;
+    var handle=part.transform(new org.joml.Vector3f(centre.x,centre.y,0)).add(part.transfer);
+    var blade=part.transform(new org.joml.Vector3f(0,0,1)).normalize();
+    var shift=new org.joml.Vector3f(grip).sub(handle);
+    shift.sub(new org.joml.Vector3f(blade).mul(shift.dot(blade)));
+    return new DartFieldSkin.HandDelta(new org.joml.Matrix3f(),shift);
+  }
   public void delete(){table.delete();if(prop!=null)prop.delete();}
 }

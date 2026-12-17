@@ -5,6 +5,7 @@ import legend.game.unpacker.DevelopmentAssetSource;
 import legend.game.modding.events.submap.SubmapLoadEvent;
 import legend.game.modding.events.RenderEvent;
 import legend.game.modding.events.engine.EngineStateChangeEvent;
+import legend.game.release.ReleaseRuntime;
 import legend.game.scripting.ScriptLifecycleEvent;
 import legend.game.submap.RetailSubmap;
 import legend.game.submap.SMap;
@@ -125,7 +126,8 @@ public final class FeyrbrandFieldMod {
     if(owner.model_00.partInvisible_f4!=0){if(entry!=null&&entry.wasHd){invalidateNativeCoordinates(owner.model_00);entry.wasHd=false;}visibilityFallbacks++;return;}
     if(entry==null&&!failed.contains(target)) {
       try {
-        var mesh=new FeyrbrandFieldModel(Path.of(System.getProperty("feyrbrand.assetDir")),Path.of(System.getProperty("feyrbrand.master")));
+        final Path master = ReleaseRuntime.enabled() ? null : Path.of(System.getProperty("feyrbrand.master"));
+        var mesh=new FeyrbrandFieldModel(Path.of(System.getProperty("feyrbrand.assetDir")),master);
         entry=new Entry(owner,target,mesh);entries.put(index,entry);created++;
       } catch(Exception e){failed.add(target);org.apache.logging.log4j.LogManager.getLogger(FeyrbrandFieldMod.class).error("Feyrbrand mesh failed; retaining native model",e);}
     }

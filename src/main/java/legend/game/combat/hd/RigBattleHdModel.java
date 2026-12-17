@@ -5,6 +5,8 @@ import legend.core.gpu.Rect4i;
 import legend.core.gte.MV;
 import legend.core.renderer.*;
 import legend.game.combat.trellis.TrellisMeshData;
+import legend.game.release.ReleaseRuntime;
+import legend.game.release.UserAnimationCorrections;
 import legend.game.submap.fieldparty.BattleAnimationCorrection;
 import legend.game.submap.fieldparty.FieldPartyRigSkin;
 import org.apache.logging.log4j.LogManager;
@@ -20,6 +22,7 @@ import org.joml.Vector3f;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 
 import static legend.core.GameEngine.RENDERER;
@@ -40,6 +43,8 @@ final class RigBattleHdModel implements HdBattleBody {
   static final String ROSE_SHA = "474cf1de1708199191a0a41837ac900c8377146a094fc2b21c1d180f3288c4d4";
   static final String MERU_SHA = "525333fa92fbaa882c59b5f74e88efb731b437c344eed41bfeedc082cd7c355b";
   static final String KONGOL_SHA = "1acf9001115f4c5f6f7121029c29a1771b5e3011e82ceda354a6f75bd5ab9b2f";
+  /** The owner-approved face-weight repair of the accepted Kongol model. */
+  static final String KONGOL_FACE_REPAIR_SHA = "82902a8794c89fc1ecc627b168076a5012d8807713256212afb5b0ae22929cee";
   /** Side 0 = the character's right hand (the field prop's hand), side 1 = the left. The native spear part is parented to ONE hand per animation (checked on the native clips: Lavitz clip 39 and
    *  Albert clip 47 hold it in the left hand, every other clip in the right), so the holder is chosen every frame from the native hand parts' distance to the native shaft. */
   private static final String[] SIDES = {"Right", "Left"};
@@ -77,9 +82,10 @@ final class RigBattleHdModel implements HdBattleBody {
   /** Native part of the prop (spear or axe), or -1 for a bare-handed fighter; native parts of the right and left hand (carry holder decision). */
   private final int propPart;
   private final int[] nativeHandPart;
-  private final boolean fists;
+  private final boolean fists, selfFit, hiltSword;
   private final int[][] holdJoints = new int[2][HOLD_SUFFIX.length];
   private final Vector3f[][] holdPivots = new Vector3f[2][HOLD_SUFFIX.length];
+  private final Vector3f[] restKnuckles = new Vector3f[2];
   private final Vector3f[] palmPoint = new Vector3f[2];
   private final Vector3f[] handCentroid = new Vector3f[2];
   /** Current holder side (0 right, 1 left) and the hand whose fingers are curled (-1 none). */
@@ -94,8 +100,30 @@ final class RigBattleHdModel implements HdBattleBody {
   private final int charId;
   /** Capture metadata (default off): body label and the identity of the production anatomy corrections payload ("none" without one). */
   private final String label, correctionsIdentity;
+  private final String importedPackageId;
+  private boolean reportedImportedDraw;
   private Keyframe0c[][] capturedKeys;
   private String capturedClipFingerprint = "";
+
+  /** The source model a body was built from, which must be the accepted one for the character (or Kongol's approved face repair). */
+  static String bodySource(final String accepted, final String actual, final String label) throws IOException {
+    if(accepted.equals(actual) || KONGOL_SHA.equals(accepted) && KONGOL_FACE_REPAIR_SHA.equals(actual)) {
+      return actual;
+    }
+    throw new IOException("Battle HD body is not the accepted field " + label);
+  }
+
+  /** True for a battle bind written by Studio's character calibration. Earlier built-in binds carry no frame mode. */
+  static boolean isStudioCalibrated(final com.google.gson.JsonObject bind) {
+    final var calibration = bind.get("calibration");
+    return calibration != null && calibration.isJsonObject() && calibration.getAsJsonObject().has("frame_mode")
+      && "true_native_battle_v1".equals(calibration.getAsJsonObject().get("frame_mode").getAsString());
+  }
+
+  private static boolean correctionsBoundTo(final Path corrections, final Path bind) throws IOException {
+    final var manifest = JsonParser.parseString(Files.readString(corrections.resolve("manifest.json"))).getAsJsonObject();
+    return HdBattleFiles.hash(bind).equals(manifest.get("body_bind_sha256").getAsString());
+  }
 
   /** SHA-256 over the payload's manifest.json and corrections.json file hashes; a missing file reads as "missing". */
   private static String correctionsIdentity(final Path dir) {
@@ -120,35 +148,43 @@ final class RigBattleHdModel implements HdBattleBody {
 
   RigBattleHdModel(final Path body, final Path spearDir, final String label, final String sourceSha, final int nativeParts, final int charId, final int propPart, final int rightHandPart, final int leftHandPart,
     final boolean fists) throws Exception {
+    this(body, spearDir, label, sourceSha, nativeParts, charId, propPart, rightHandPart, leftHandPart, fists, "", List.of());
+  }
+
+  RigBattleHdModel(final Path body, final Path spearDir, final String label, final String sourceSha, final int nativeParts, final int charId, final int propPart, final int rightHandPart, final int leftHandPart,
+    final boolean fists, final String importedPackageId, final List<UserAnimationCorrections.Candidate> packaged) throws Exception {
     this.nativeParts = nativeParts;
     this.propPart = propPart;
     this.nativeHandPart = new int[] {rightHandPart, leftHandPart};
-    this.fists = fists;
+    final boolean imported = !importedPackageId.isEmpty();
     this.charId = charId;
+    this.importedPackageId = importedPackageId;
     final var manifest = JsonParser.parseString(Files.readString(body.resolve("manifest.json"))).getAsJsonObject();
     HdBattleFiles.verify(body, manifest, Set.of("mesh.trls", "basecolor.png", "native-weights.bin", "bind.json"));
-    if(!sourceSha.equals(manifest.get("source_sha256").getAsString())) {
-      throw new IOException("Battle HD body is not the accepted field " + label);
-    }
+    final String bodySource = bodySource(sourceSha, manifest.get("source_sha256").getAsString(), label);
     final var bind = JsonParser.parseString(Files.readString(body.resolve("bind.json"))).getAsJsonObject();
     if(bind.get("native_parts").getAsInt() != nativeParts || !bind.get("native_sha256").getAsString().equals(manifest.get("native_sha256").getAsString())) {
       throw new IOException("Battle HD bind is not for the " + nativeParts + "-part battle " + label);
     }
     this.fingerprint = bind.get("native_fingerprint").getAsString();
+    // A Studio-calibrated rig, imported or built-in, carries its own anatomy: its hand pose is measured on itself.
+    final boolean studioRig = imported || isStudioCalibrated(bind);
     final byte[] mesh = Files.readAllBytes(body.resolve("mesh.trls"));
     final var data = TrellisMeshData.decode(mesh);
     if(data.vertices().length / 16 != manifest.get("vertices").getAsInt() || data.indices().length / 3 != manifest.get("triangles").getAsInt()) {
       throw new IOException("Battle HD density mismatch");
     }
-    this.skin = new FieldPartyRigSkin(data.vertices(), body, sourceSha, BattleCalibrationFingerprint.sha256(mesh));
+    this.skin = new FieldPartyRigSkin(data.vertices(), body, bodySource, BattleCalibrationFingerprint.sha256(mesh));
     // Optional draw-time anatomy corrections (-D<name>.battle.hdCorrections=<folder with manifest.json + corrections.json>); any failure rejects the HD body (native model stays). Default off.
-    final String corrections = System.getProperty(label.toLowerCase() + ".battle.hdCorrections");
+    // An imported package takes none. Corrections made for an older body are skipped on a Studio-calibrated one, not allowed to reject it.
+    final String configured = imported ? null : System.getProperty(label.toLowerCase() + ".battle.hdCorrections");
+    final String corrections = studioRig && configured != null && !configured.isBlank() && !correctionsBoundTo(Path.of(configured), body.resolve("bind.json")) ? null : configured;
     this.label = label;
     this.correctionsIdentity = corrections == null || corrections.isBlank() ? "none" : correctionsIdentity(Path.of(corrections));
     if(corrections != null && !corrections.isBlank()) {
       this.skin.setCorrector(new HdBattleCorrections(Path.of(corrections), this.skin, body.resolve("bind.json")));
     }
-    if(TELEMETRY) {
+    if(TELEMETRY && charId >= 0) {
       final int[] idx = data.indices();
       final int step = Math.max(1, idx.length / 3 / 30000);
       final java.util.ArrayList<Integer> list = new java.util.ArrayList<>();
@@ -158,7 +194,29 @@ final class RigBattleHdModel implements HdBattleBody {
       }
       this.edges = list.stream().mapToInt(Integer::intValue).toArray();
     }
-    for(int side = 0; side < 2; side++) {
+    // Native-prop-only bodies use the mapped skeleton without Mixamo hand or finger names.
+    final var attach = spearDir == null ? null : JsonParser.parseString(Files.readString(spearDir.resolve("attach.json"))).getAsJsonObject();
+    // Dart's sword only describes its hilt, so imported bodies and the built-in V3 Dart (character 0) measure the grip on their own hands.
+    final boolean selfFit = studioRig || charId == 0;
+    this.selfFit = selfFit;
+    this.hiltSword = selfFit && attach != null && attach.has("guard_x");
+    boolean held = attach != null && (attach.has("hand_joint_point") && "RightHand".equals(attach.get("hand_joint").getAsString()) || selfFit && attach.has("guard_x"));
+    boolean curlFists = fists;
+    if(selfFit && (held || curlFists)) {
+      boolean named = true;
+      for(final String side : SIDES) {
+        for(final String suffix : HOLD_SUFFIX) {
+          named &= HandFit.hasJoints(this.skin, side + suffix);
+        }
+      }
+      if(!named) {
+        LOGGER.warn("Imported {} rig lacks hand joint names: {} without a fitted hand pose", label, curlFists ? "fists are drawn" : "the HD weapon follows the original weapon part");
+        held = false;
+        curlFists = false;
+      }
+    }
+    this.fists = curlFists;
+    for(int side = 0; (held || curlFists || !studioRig && spearDir != null) && side < 2; side++) {
       for(int i = 0; i < HOLD_SUFFIX.length; i++) {
         final String name = SIDES[side] + HOLD_SUFFIX[i];
         this.holdJoints[side][i] = this.skin.jointIndex(name);
@@ -168,10 +226,25 @@ final class RigBattleHdModel implements HdBattleBody {
         final var pv = bind.getAsJsonArray("source_pivots").get(this.holdJoints[side][i]).getAsJsonArray();
         this.holdPivots[side][i] = new Vector3f(pv.get(0).getAsFloat(), pv.get(1).getAsFloat(), pv.get(2).getAsFloat());
       }
+      final Vector3f rf = new Vector3f(this.holdPivots[side][3]).sub(this.holdPivots[side][1]);
+      final Vector3f rk = new Vector3f(this.holdPivots[side][4]).sub(this.holdPivots[side][2]);
+      if(rf.lengthSquared() > 1e-8f) {
+        rf.normalize();
+        rk.fma(-rk.dot(rf), rf);
+        if(rk.lengthSquared() > 1e-8f) {
+          this.restKnuckles[side] = rk.normalize();
+        }
+      }
     }
-    if(spearDir != null) {
-      final var attach = JsonParser.parseString(Files.readString(spearDir.resolve("attach.json"))).getAsJsonObject();
-      if(attach.has("hand_joint_point") && "RightHand".equals(attach.get("hand_joint").getAsString())) {
+    if(held && selfFit) {
+      this.palmPoint[0] = HandFit.palmCrease(this.skin, "Right");
+      this.palmPoint[1] = HandFit.palmCrease(this.skin, "Left");
+      if(this.palmPoint[0] == null || this.palmPoint[1] == null) {
+        LOGGER.warn("Imported {} rig has no hand vertices: the HD weapon follows the original weapon part", label);
+        this.palmPoint[0] = null;
+        this.palmPoint[1] = null;
+      }
+    } else if(held) {
         final var pt = attach.getAsJsonArray("hand_joint_point");
         this.palmPoint[0] = new Vector3f(pt.get(0).getAsFloat(), pt.get(1).getAsFloat(), pt.get(2).getAsFloat());
         // The left palm point is the right one mirrored through the rig's mid plane (normal = left hand pivot - right hand pivot, through their midpoint): Lavitz mirrors X, Albert Z.
@@ -179,10 +252,9 @@ final class RigBattleHdModel implements HdBattleBody {
         final Vector3f n = new Vector3f(pl).sub(pr).normalize();
         final Vector3f mid = new Vector3f(pl).add(pr).mul(0.5f);
         this.palmPoint[1] = new Vector3f(this.palmPoint[0]).sub(new Vector3f(n).mul(2f * new Vector3f(this.palmPoint[0]).sub(mid).dot(n)));
-      }
     }
     this.skin.setReach((rig, model) -> this.reach(model));
-    if(fists) {
+    if(curlFists) {
       this.skin.setGrips(new String[] {"RightHand", "LeftHand"}, CURL_FINGERS, CURL_FIST);
     }
     Texture loaded = null;
@@ -190,7 +262,11 @@ final class RigBattleHdModel implements HdBattleBody {
     HdBattleProp madeSpear = null;
     try {
       if(spearDir != null) {
-        madeSpear = new HdBattleProp(spearDir, manifest.get("native_sha256").getAsString(), propPart);
+        madeSpear = HdBattleProp.preferred(spearDir, manifest.get("native_sha256").getAsString(), propPart, bind.get("scale").getAsFloat());
+        if(selfFit && attach.has("guard_x") && !madeSpear.useHiltFrame()) {
+          this.palmPoint[0] = null;
+          this.palmPoint[1] = null;
+        }
       }
       loaded = Texture.filteredPng("Battle " + label + " base color", body.resolve("basecolor.png"));
       made = RENDERER.api().makeMesh("Battle " + label + " HD", VertexOrder.TRIANGLES, data.vertices(), data.indices(), true, false, null, BufferUsage.DYNAMIC);
@@ -220,12 +296,16 @@ final class RigBattleHdModel implements HdBattleBody {
     // grip stages. Weapon (WORLD/NATIVE/HAND_RELATIVE) replay is accepted for the rigid props with a declared shaft frame (hammer, spears, axe, rapier; Phase 8.1F.2/3B) and validated against the
     // prop's name and manifest hash; a body without such a prop (bare-handed, bows use another class) rejects weapon data. Any problem keeps the production HD body, corrections and weapon unchanged.
     final BattleAnimationCorrection.WeaponIdentity weaponIdentity = this.spear != null && this.spear.isRigid() ? new BattleAnimationCorrection.WeaponIdentity(this.spear.propName(), this.spear.manifestSha()) : null;
-    BattleAnimationCorrection.Replay installed = BattleAnimationCorrection.installReplay(this.skin, label, sourceSha, manifest.get("native_sha256").getAsString(), weaponIdentity, true);   // visual root offset replay (Phase 8.1F.4): skinned pose only, never the model's entity transform
-    if(legend.game.devbridge.DevBridge.ON) {
+    // Enemy bodies (charId < 0, e.g. Hoax Kongol) never take party corrections or the live bridge.
+    BattleAnimationCorrection.Replay installed = charId >= 0
+      ? BattleAnimationCorrection.installReplay(this.skin, label, bodySource, manifest.get("native_sha256").getAsString(), weaponIdentity, true, packaged)
+      : null;
+    if(charId >= 0 && legend.game.devbridge.DevBridge.ON) {
       // Phase 11B (development bridge only): every body gets a replay so a validated live preview can be installed on it later; with nothing submitted it behaves exactly like production.
       installed = (installed == null ? BattleAnimationCorrection.Replay.empty() : installed).enableLive(this.skin);
-      this.live = new legend.game.devbridge.LiveTarget(label, charId, 3, this.fingerprint, nativeParts, sourceSha, manifest.get("native_sha256").getAsString(), this.spear != null, this.spear != null && this.spear.isRigid(), this.skin, weaponIdentity, installed,
-        new legend.game.submap.fieldparty.LivePoseCapture(this.skin, bind));
+      this.live = new legend.game.devbridge.LiveTarget(label, charId, 3, this.fingerprint, nativeParts, bodySource, manifest.get("native_sha256").getAsString(), this.spear != null, this.spear != null && this.spear.isRigid(),
+        BattleAnimationCorrection.RigSchema.forV3(this.skin), weaponIdentity, installed,
+        new legend.game.submap.fieldparty.LivePoseCapture(this.skin, bind)::capture, importedPackageId);
     } else {
       this.live = null;
     }
@@ -247,20 +327,35 @@ final class RigBattleHdModel implements HdBattleBody {
     return this.spear != null;
   }
 
+  void prepareNativePropPose(final Model124 model) {
+    GsGetLw(model.coord2_14, this.root);
+    this.skin.apply(model, this.mesh.vertices());
+  }
+
+  Vector3f nativePropPalm(final int side) {
+    final MV hand = new MV();
+    this.skin.jointWorld(this.holdJoints[side][1], this.root, hand);
+    final Vector3f fist = new Vector3f(this.holdPivots[side][1]).lerp(this.holdPivots[side][3], 0.65f);
+    return hand.transform(fist).add(hand.transfer);
+  }
+
   @Override
   public void queue(final Model124 model, final boolean useScissor, final Rect4i scissor, final boolean propVisible) {
     this.drawing = model;
-    if(legend.game.devbridge.DevBridge.ON) {
+    final boolean player = this.charId >= 0;
+    final boolean traceCorrection = player && BattleAnimationCorrection.TRACE;
+    final boolean capture = player && HdBattleCapture.wants(this.charId);
+    if(this.live != null) {
       this.live.beginDraw(model);   // Phase 11B: installs a validated preview at the start of the draw (the safe boundary)
     }
-    if(BattleTimingTrace.ON) {
+    if(player && BattleTimingTrace.ON) {
       BattleTimingTrace.record(this.charId, model);   // Phase 8.1F.3A.1 diagnostic, default off
     }
-    if(legend.game.devbridge.DevBridge.ON) {
+    if(this.live != null) {
       legend.game.devbridge.BattleDrawPublisher.publish(this.charId, this.label, 3, this.fingerprint, this.nativeParts, model, this.spear != null, this.spear != null && this.spear.isRigid(), this.live);   // Phase 11A read-only snapshot, default off
     }
     GsGetLw(model.coord2_14, this.root);
-    if(BattleAnimationCorrection.TRACE) {
+    if(traceCorrection) {
       BattleAnimationCorrection.recordRoot(this.root);
     }
     this.holding = this.spear != null && propVisible && this.palmPoint[0] != null;
@@ -269,6 +364,11 @@ final class RigBattleHdModel implements HdBattleBody {
     }
     // Authored hand-relative weapon: hands the holder hand's orientation to the Pose Studio authoring (fades out the native-shaft reach for this frame). No replay installed: always 0.
     this.handRelReach = this.replay == null ? 0f : this.replay.handRelativeWeight(model, this.holderHandJoint());
+    if(this.selfFit && this.holding) {
+      this.skin.setReachTwistShare(this.holdJoints[this.holder][0], this.holdJoints[this.holder][1], 0.5f);
+    } else {
+      this.skin.setReachTwistShare(-1, -1, 0f);
+    }
     final int wanted = this.holding ? this.holder : -1;
     if(!this.fists && wanted != this.curled) {
       if(wanted >= 0) {
@@ -279,10 +379,10 @@ final class RigBattleHdModel implements HdBattleBody {
       this.curled = wanted;
     }
     this.skin.apply(model, this.mesh.vertices());
-    if(legend.game.devbridge.DevBridge.ON) {
+    if(this.live != null) {
       this.live.afterApply();   // Phase 11B: answers a pending pose capture from the pose just rendered
     }
-    if(BattleAnimationCorrection.TRACE) {
+    if(traceCorrection) {
       BattleAnimationCorrection.lastDrawKeyPos = BattleAnimationCorrection.keyPos(model);
       if(this.holding) {
         final MV hand = new MV();
@@ -292,14 +392,14 @@ final class RigBattleHdModel implements HdBattleBody {
         BattleAnimationCorrection.recordHolder(-1, null, null);
       }
     }
-    if(HdBattleCapture.wants(this.charId)) {
+    if(capture) {
       if(this.capturedKeys != model.keyframes_90) {
         this.capturedKeys = model.keyframes_90;
         this.capturedClipFingerprint = this.capturedKeys == null || this.capturedKeys.length == 0 ? "" : BattleAnimationCorrection.fingerprint(this.capturedKeys);
       }
       HdBattleCapture.record(model, this.skin, this.capturedClipFingerprint, this.mesh.vertices());
     }
-    if(TELEMETRY) {
+    if(TELEMETRY && player) {
       this.measure(this.mesh.vertices());
     }
     this.mesh.update();
@@ -308,11 +408,17 @@ final class RigBattleHdModel implements HdBattleBody {
     if(useScissor) {
       queued.scissor(scissor);
     }
+    if(!this.reportedImportedDraw && !this.importedPackageId.isEmpty()) {
+      this.reportedImportedDraw = true;
+      LOGGER.info("{} battle replacement verified on a submitted HD frame: {}; HD weapon={}; hand fitted={}; native weapon shown by script={}",
+        this.label, this.importedPackageId, this.spear != null, this.palmPoint[0] != null, propVisible);
+      ReleaseRuntime.recordBattleReplacementDraw(this.importedPackageId);
+    }
     if(this.spear != null && propVisible) {
       // Weapon replay runs after the skeleton is final; native script visibility (propVisible) is never overridden.
       this.spear.queueCarried(model, useScissor, scissor, this.holding ? this.palm() : null, this.replay == null ? null : this::replayWeapon);
     }
-    if(HdBattleCapture.wants(this.charId)) {
+    if(capture) {
       // Phase 8.1F.3C.2 production-baseline metadata of this draw (default off with the capture): explicit prop visibility, holder, root, drawn weapon matrix, skinning mode, corrections identity.
       final float[] root12 = new float[12], palm3 = {Float.NaN, Float.NaN, Float.NaN};
       for(int r = 0; r < 3; r++) {
@@ -420,7 +526,8 @@ final class RigBattleHdModel implements HdBattleBody {
 
   /**
    * First-pass hook of the rig (native part rotations already applied). Same hand rule as Shana's bow: the HD hand continues the forearm (neutral wrist) with its knuckle
-   * line along the spear shaft so the fist wraps it; blended out when the forearm points along the shaft (no defined roll). Everything else is native.
+   * line along the spear shaft so the fist wraps it; blended out when the forearm points along the shaft (no defined roll). For self-fit rigs (Dart V3 / imported),
+   * resolves the shaft sign against the neutral forearm frame and caps axial wrist roll so leaf-role bind jumps cannot candy-wrapper the wrist.
    */
   private Matrix3f[] reach(final Model124 model) {
     if(!this.holding || this.spear == null) {
@@ -431,6 +538,21 @@ final class RigBattleHdModel implements HdBattleBody {
       return null;
     }
     final Vector3f fore = this.jointPoint(0), hand = this.jointPoint(1), index = this.jointPoint(2), middle = this.jointPoint(3), pinky = this.jointPoint(4);
+    final Matrix3f foreMap = this.skin.jointMapping(this.holdJoints[this.holder][0]);
+    final Matrix3f delta = solveHandReach(fore, hand, index, middle, pinky, axis, new Matrix3f(this.root), this.handRelReach,
+      this.selfFit, this.hiltSword, foreMap, this.restKnuckles[this.holder]);
+    if(delta == null) {
+      return null;
+    }
+    final Matrix3f[] out = new Matrix3f[this.skin.joints()];
+    out[this.holdJoints[this.holder][1]] = delta;
+    return out;
+  }
+
+  /** Computes the model-space additive wrist rotation for {@link #reach}, or null when blended out. */
+  static Matrix3f solveHandReach(final Vector3f fore, final Vector3f hand, final Vector3f index, final Vector3f middle,
+      final Vector3f pinky, final Vector3f shaftAxisWorld, final Matrix3f root3, final float handRelReach,
+      final boolean selfFit, final boolean hiltSword, final Matrix3f foreMapping, final Vector3f restKnucklesLocal) {
     final Vector3f dir = new Vector3f(hand).sub(fore);
     final Vector3f fingers = new Vector3f(middle).sub(hand);
     final Vector3f knuckles = new Vector3f(pinky).sub(index);
@@ -444,27 +566,79 @@ final class RigBattleHdModel implements HdBattleBody {
       return null;
     }
     knuckles.normalize();
-    if(axis.dot(knuckles) < 0f) {
-      axis.negate();
-    }
-    final Vector3f target = new Vector3f(axis).fma(-axis.dot(dir), dir);
+    final Vector3f axis = new Vector3f(shaftAxisWorld);
+    Vector3f target = new Vector3f(axis).fma(-axis.dot(dir), dir);
     float weight = smooth(target.length(), 0.35f, 0.7f);
-    if(this.handRelReach > 0f) {
-      weight *= 1f - Math.min(1f, this.handRelReach);   // authored hand-relative weapon: the hand keeps the orientation Pose Studio authored against
+    if(handRelReach > 0f) {
+      weight *= 1f - Math.min(1f, handRelReach);   // authored hand-relative weapon: the hand keeps the orientation Pose Studio authored against
+    }
+    if(selfFit && foreMapping != null && restKnucklesLocal != null) {
+      final Vector3f neutralKnuckles = new Matrix3f(root3).mul(foreMapping).transform(new Vector3f(restKnucklesLocal));
+      neutralKnuckles.fma(-neutralKnuckles.dot(dir), dir);
+      if(neutralKnuckles.lengthSquared() <= 1e-8f) {
+        return null;
+      }
+      neutralKnuckles.normalize();
+      final float maxRoll = (float)Math.toRadians(hiltSword ? 85.0 : 80.0);
+      // Cap the incoming hand's axial twist about dir so fading weight (forearm along sword) never drops back to a 140+ deg bind jump.
+      final Vector3f knucklesInDir = new Vector3f(knuckles).fma(-knuckles.dot(dir), dir);
+      Vector3f baseKnuckles = knuckles;
+      if(knucklesInDir.lengthSquared() > 1e-8f) {
+        knucklesInDir.normalize();
+        final float inRoll = (float)Math.atan2(dir.dot(new Vector3f(neutralKnuckles).cross(knucklesInDir)), neutralKnuckles.dot(knucklesInDir));
+        if(Math.abs(inRoll) > maxRoll) {
+          final float clampedIn = Math.max(-maxRoll, Math.min(maxRoll, inRoll));
+          baseKnuckles = new Matrix3f().rotation(clampedIn, dir.x, dir.y, dir.z).transform(new Vector3f(neutralKnuckles)).normalize();
+        }
+      }
+      if(weight <= 0f) {
+        if(baseKnuckles == knuckles) {
+          return null;
+        }
+        final Matrix3f rotation = new Matrix3f(frame(dir, baseKnuckles)).mul(new Matrix3f(frame(fingers, knuckles)).transpose());
+        final Matrix3f inverse = new Matrix3f(root3).invert();
+        return new Matrix3f(inverse).mul(rotation).mul(root3);
+      }
+      target.normalize();
+      if(hiltSword) {
+        // Sword hilt (+X = blade tip, -X = pommel): keep knuckles (Index -> Pinky) toward the pommel (-target) within 135 deg of neutral forearm.
+        final Vector3f pommel = new Vector3f(target).negate();
+        if(pommel.dot(neutralKnuckles) > -0.70710677f) {
+          target.set(pommel);
+        } else if(target.dot(neutralKnuckles) < 0f) {
+          target.negate();
+        }
+      } else if(target.dot(neutralKnuckles) < 0f) {
+        target.negate();
+      }
+      final float roll = (float)Math.atan2(dir.dot(new Vector3f(neutralKnuckles).cross(target)), neutralKnuckles.dot(target));
+      final float clamped = Math.max(-maxRoll, Math.min(maxRoll, roll));
+      target = new Matrix3f().rotation(clamped, dir.x, dir.y, dir.z).transform(new Vector3f(neutralKnuckles)).normalize();
+      final Matrix3f baseRot = baseKnuckles == knuckles
+        ? new Matrix3f()
+        : new Matrix3f(frame(dir, baseKnuckles)).mul(new Matrix3f(frame(fingers, knuckles)).transpose());
+      final Matrix3f fullRot = new Matrix3f(frame(dir, target)).mul(new Matrix3f(frame(fingers, knuckles)).transpose());
+      final Matrix3f delta = new Matrix3f(fullRot).mul(new Matrix3f(baseRot).transpose());
+      final AxisAngle4f aa = new AxisAngle4f().set(delta);
+      aa.angle *= weight;
+      final Matrix3f blended = new Matrix3f().rotation(aa).mul(baseRot);
+      final Matrix3f inverse = new Matrix3f(root3).invert();
+      return new Matrix3f(inverse).mul(blended).mul(root3);
     }
     if(weight <= 0f) {
       return null;
     }
+    if(axis.dot(knuckles) < 0f) {
+      axis.negate();
+    }
+    target = new Vector3f(axis).fma(-axis.dot(dir), dir);
     target.normalize();
     final Matrix3f rotation = new Matrix3f(frame(dir, target)).mul(new Matrix3f(frame(fingers, knuckles)).transpose());
     final AxisAngle4f aa = new AxisAngle4f().set(rotation);
     aa.angle *= weight;
     final Matrix3f blended = new Matrix3f().rotation(aa);
-    final Matrix3f root3 = new Matrix3f(this.root);
     final Matrix3f inverse = new Matrix3f(root3).invert();
-    final Matrix3f[] out = new Matrix3f[this.skin.joints()];
-    out[this.holdJoints[this.holder][1]] = new Matrix3f(inverse).mul(blended).mul(root3);
-    return out;
+    return new Matrix3f(inverse).mul(blended).mul(root3);
   }
 
   @Override

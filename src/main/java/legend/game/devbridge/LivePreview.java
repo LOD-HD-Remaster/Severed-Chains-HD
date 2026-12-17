@@ -126,6 +126,14 @@ public final class LivePreview implements DevBridgeServer.PreviewHandler {
     if(clip.isEmpty() || !clip.equals(str(payload, "keyframe_fingerprint"))) {
       return err(BridgeProtocol.ERR_CLIP, "the animation fingerprint of the request does not match the correction's animation");
     }
+    if(!t.importedPackageId.isBlank() || req.has("imported_package_id")) {
+      if(t.importedPackageId.isBlank() || !req.has("target_generation") || !t.importedPackageId.equals(str(req, "imported_package_id"))) {
+        return err(BridgeProtocol.ERR_RIG, "select the active imported package from the current game snapshot");
+      }
+      if(!clip.equals(observation.clip())) {
+        return err(BridgeProtocol.ERR_CLIP, "the imported target must be playing the correction's native animation");
+      }
+    }
     final BattleAnimationCorrection c;
     try {
       c = BattleAnimationCorrection.loadText(payload.toString(), "live preview", t.rigSchema, t.label.toLowerCase(), t.sourceSha, t.nativeModelSha, t.weapon, true);
