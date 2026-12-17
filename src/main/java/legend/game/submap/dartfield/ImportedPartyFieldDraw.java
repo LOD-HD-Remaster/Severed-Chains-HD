@@ -344,6 +344,7 @@ public final class ImportedPartyFieldDraw {
       entry.owner.model_00.partInvisible_f4 = entry.visibility;
       entry.replacing = false;
       entry.body.queue(entry.owner);
+      if(legend.game.npc.UserNpcReplacement.hasActiveRules()) legend.game.npc.UserNpcReplacement.submitHd(entry.owner.model_00);
       entry.drawn = true;
       if(legend.game.devbridge.NativeActorDiscovery.enabled()) {
         legend.game.devbridge.NativeActorDiscovery.submitHd(entry.owner.model_00);

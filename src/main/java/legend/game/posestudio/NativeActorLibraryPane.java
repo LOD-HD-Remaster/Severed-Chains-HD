@@ -212,7 +212,9 @@ final class NativeActorLibraryPane extends VBox implements AutoCloseable {
       final String type = selected == Category.BATTLE ? "enemy" : selected == Category.FIELD ? "object" : "party";
       for(final var item : this.catalog.rows()) {
         if(item.category().equals(type)) {
-          final String title = item.name() + (selected == Category.FIELD ? " · Cut " + item.scene().cut() + " · Model " + item.modelIndex() : "");
+          final String title = item.name() + (selected == Category.FIELD
+            ? " · Disc " + item.scene().disc() + " · Cut " + item.scene().cut() + " · Bank " + item.archiveBank()
+              + " · Branch " + item.chapterBranch() + " · Model " + item.modelIndex() : "");
           rows.add(new Row(title, title + " " + item.nativeId() + " " + item.model(), null, item));
         }
       }

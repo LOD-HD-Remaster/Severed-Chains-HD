@@ -63,6 +63,10 @@ public final class PlosFieldMod {
   }
 
   public static String fingerprint(TmdObjTable1c[] tables) throws Exception {
+    return geometryFingerprint(tables);
+  }
+
+  public static String geometryFingerprint(TmdObjTable1c[] tables) throws java.security.NoSuchAlgorithmException {
     var digest=MessageDigest.getInstance("SHA-256");var b=ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN);
     java.util.function.IntConsumer integer=value->{b.clear();b.putInt(value);digest.update(b.array());};
     integer.accept(tables.length);
@@ -107,6 +111,8 @@ public final class PlosFieldMod {
       if(entry!=null&&entry.replacing) {
         entry.owner.model_00.partInvisible_f4=entry.visibility;entry.replacing=false;
         entry.mesh.queue(entry.owner.model_00);
+        if(legend.game.npc.UserNpcReplacement.hasActiveRules()) legend.game.npc.UserNpcReplacement.submitHd(entry.owner.model_00);
+        if(legend.game.devbridge.NativeActorDiscovery.enabled()) legend.game.devbridge.NativeActorDiscovery.submitHd(entry.owner.model_00);
         if(entry.target.wounded)woundedFrames++;else fullFrames++;
         lastSkinNanos=entry.mesh.lastSkinNanos;lastUploadNanos=entry.mesh.lastUploadNanos;
       }

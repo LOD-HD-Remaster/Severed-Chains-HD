@@ -112,6 +112,8 @@ public class RetailSubmap extends Submap {
 
   public final int cut;
   private int nativeActorDisc;
+  private int nativeActorBank;
+  private int nativeActorBranch = -1;
 
   public int nativeActorDisc() {
     return this.nativeActorDisc;
@@ -242,9 +244,13 @@ public class RetailSubmap extends Submap {
       final CompletableFuture<Void> scriptsFuture = loadDrgnDir(drgnIndex.get() + 2, fileIndex.get() + 2).thenAccept(scripts::addAll);
       final CompletableFuture<Void> texturesFuture = Loader.loadDirectory("SECT/DRGN" + (20 + drgnIndex.get()) + ".BIN/" + (fileIndex.get() + 1) + "/textures").thenAccept(textures::addAll);
 
+      final boolean npc = legend.game.npc.UserNpcReplacement.hasActiveRules();
+      final boolean bridge = legend.game.devbridge.NativeActorDiscovery.enabled();
+      final boolean npcIdentity = legend.game.release.ReleaseRuntime.npcDiscoveryAllowed() && (bridge || npc);
+      final int branch = npcIdentity ? this.newRoot.chapterBranch(this.cut) : -1;
       final CompletableFuture<Void> future = CompletableFuture
         .allOf(assetsFuture, scriptsFuture, texturesFuture)
-        .thenAccept(v -> this.prepareSobjs(assets, scripts, textures))
+        .thenAccept(v -> this.prepareSobjs(assets, scripts, textures, drgnIndex.get(), fileIndex.get() + 1, branch, bridge))
         .exceptionally(t -> {
           LOGGER.error("", t);
           return null;
@@ -555,17 +561,17 @@ public class RetailSubmap extends Submap {
     return submapCutBeforeBattle_80052c3c == this.cut;
   }
 
-  private void prepareSobjs(final List<FileData> assets, final List<FileData> scripts, final List<FileData> textures) {
+  private void prepareSobjs(final List<FileData> assets, final List<FileData> scripts, final List<FileData> textures,
+                            final int disc, final int archiveBank, final int branch, final boolean bridge) {
     LOGGER.info("Submap cut %d preparing sobjs", this.cut);
 
     final int objCount = scripts.size() - 2;
-    final var nativeModels = legend.game.devbridge.NativeActorDiscovery.enabled() ? new legend.game.devbridge.NativeAssetIdentity.Source[objCount] : null;
+    this.nativeActorBranch = branch;
+    final var nativeModels = bridge || branch >= 0 ? new legend.game.devbridge.NativeAssetIdentity.Source[objCount] : null;
     if(nativeModels != null) {
-      final IntRef disc = new IntRef();
-      final IntRef fileIndex = new IntRef();
-      this.newRoot.getDrgnFile(this.cut, disc, fileIndex);
-      this.nativeActorDisc = disc.get();
-      final String bank = "SECT/DRGN" + (20 + disc.get()) + ".BIN/" + (fileIndex.get() + 1);
+      this.nativeActorDisc = disc;
+      this.nativeActorBank = archiveBank;
+      final String bank = "SECT/DRGN" + (20 + disc) + ".BIN/" + archiveBank;
       for(int index = 0; index < objCount; index++) {
         final int member = index * 33;
         final FileData data = assets.get(member);
@@ -583,15 +589,13 @@ public class RetailSubmap extends Submap {
 
       final FileData submapModel = assets.get(objIndex * 33);
 
-      final IntRef drgnIndex = new IntRef();
-      final IntRef fileIndex = new IntRef();
-      this.newRoot.getDrgnFile(this.cut, drgnIndex, fileIndex);
-
       final SubmapObject obj = new SubmapObject();
-      obj.script = new ScriptFile("Submap object %d (DRGN2%d/%d/%d)".formatted(objIndex, drgnIndex.get(), fileIndex.get() + 2, objIndex + 1), scriptData);
+      if(branch >= 0) obj.nativePlacementScriptSha = legend.game.devbridge.NativeAssetIdentity.hash(scriptData);
+      obj.script = new ScriptFile("Submap object %d (DRGN2%d/%d/%d)".formatted(objIndex, disc, archiveBank + 1, objIndex + 1), scriptData);
+      if(branch >= 0) obj.nativePlacementScript = obj.script;
 
       if(submapModel.hasVirtualSize() && submapModel.real()) {
-        obj.model = CContainer.ofNativeFile("Submap object %d (DRGN2%d/%d/%d)".formatted(objIndex, drgnIndex.get(), fileIndex.get() + 1, objIndex * 33), submapModel.getBytes());
+        obj.model = CContainer.ofNativeFile("Submap object %d (DRGN2%d/%d/%d)".formatted(objIndex, disc, archiveBank, objIndex * 33), submapModel.getBytes());
       } else {
         obj.model = null;
       }
@@ -625,7 +629,7 @@ public class RetailSubmap extends Submap {
     }
 
     if(nativeModels != null) {
-      this.recordNativeActorSources(assets, textures, nativeModels);
+      this.recordNativeActorSources(assets, textures, nativeModels, bridge);
     }
 
     for(final FileData file : textures) {
@@ -648,26 +652,33 @@ public class RetailSubmap extends Submap {
   }
 
   private void recordNativeActorSources(final List<FileData> assets, final List<FileData> textures,
-                                        final legend.game.devbridge.NativeAssetIdentity.Source[] nativeModels) {
-    final IntRef disc = new IntRef();
-    final IntRef fileIndex = new IntRef();
-    this.newRoot.getDrgnFile(this.cut, disc, fileIndex);
-    final String bank = "SECT/DRGN" + (20 + disc.get()) + ".BIN/" + (fileIndex.get() + 1);
+                                        final legend.game.devbridge.NativeAssetIdentity.Source[] nativeModels, final boolean bridge) {
+    final String bank = "SECT/DRGN" + (20 + this.nativeActorDisc) + ".BIN/" + this.nativeActorBank;
+    final var reserved = new java.util.IdentityHashMap<CContainer, Boolean>();
     for(int index = 0; index < this.objects.size(); index++) {
       final SubmapObject obj = this.objects.get(index);
       final int member = index * 33;
       if(obj.model != null && nativeModels[index] != null) {
         obj.nativeActorContainer = obj.model;
         obj.nativeActorModel = nativeModels[index];
-        obj.nativeActorLayout = legend.game.devbridge.NativeAssetIdentity.partLayout(obj.model.tmdPtr_00.tmd.objTable);
+        if(this.nativeActorBranch >= 0) {
+          obj.nativeNpcReserved = reserved.computeIfAbsent(obj.model, model -> legend.game.npc.NpcTargetSnapshot.reservedModel(model.nativeSha256)
+            || reservedNpcGeometry(model));
+        }
+        if(bridge) obj.nativeActorLayout = legend.game.devbridge.NativeAssetIdentity.partLayout(obj.model.tmdPtr_00.tmd.objTable);
       }
+
       if(index != 16 && index < textures.size() && textures.get(index) != null) {
         final FileData texture = textures.get(index);
-        if(texture.hasVirtualSize()) {
-          obj.nativeActorTexture = legend.game.devbridge.NativeAssetIdentity.Source.of(
-            legend.game.devbridge.NativeAssetIdentity.physicalMember(bank + "/textures", index, texture), texture);
+        if(texture.hasVirtualSize() && texture.size() >= 20 && texture.readInt(0) == 0x10) {
+          obj.nativeNpcTimVerified = this.nativeActorBranch >= 0 && legend.game.npc.NpcTargetSnapshot.validRetailTim(texture.getBytes());
+          if(bridge || obj.nativeNpcTimVerified) {
+            obj.nativeActorTexture = legend.game.devbridge.NativeAssetIdentity.Source.of(
+              legend.game.devbridge.NativeAssetIdentity.physicalMember(bank + "/textures", index, texture), texture);
+          }
         }
       }
+      if(!bridge) continue;
       obj.nativeActorAnimations = new String[obj.animations.size()];
       for(int slot = 0; slot < obj.animations.size(); slot++) {
         final int animationMember = member + 1 + slot;
@@ -676,6 +687,46 @@ public class RetailSubmap extends Submap {
         }
       }
     }
+  }
+
+  private static boolean reservedNpcGeometry(final CContainer model) {
+    final var tables = model.tmdPtr_00.tmd.objTable;
+    if(tables.length != 9 && tables.length != 15 && tables.length != 23) return false;
+    try {
+      return legend.game.npc.NpcTargetSnapshot.reservedGeometry(legend.game.submap.plos.PlosFieldMod.geometryFingerprint(tables));
+    } catch(final java.security.NoSuchAlgorithmException e) {
+      throw new IllegalStateException("SHA-256 is unavailable", e);
+    }
+  }
+
+  public legend.game.npc.NpcTargetSnapshot npcTarget(final SubmapObject210 actor, final boolean nativeDraw, final boolean hdDraw) {
+    if(this.nativeActorBranch < 0) return null;
+    final int placed = actor.sobjIndex_130;
+    final int index = actor.sobjIndex_12e;
+    final var placement = placed >= 0 && placed < this.objects.size() ? this.objects.get(placed) : null;
+    final var source = index >= 0 && index < this.objects.size() ? this.objects.get(index) : null;
+    final var slot = placed >= 0 && placed < this.smap.sobjs_800c6880.length ? this.smap.sobjs_800c6880[placed] : null;
+    final var model = actor.model_00;
+    boolean verified = slot != null && slot.innerStruct_00 == actor && slot.callStackDepth() > 0
+      && placement != null && placement.hasRetailActorModel()
+      && placement.nativePlacementScript != null && placement.script == placement.nativePlacementScript
+      && slot.frame(slot.callStackDepth() - 1).file == placement.nativePlacementScript
+      && source != null && source.hasRetailActorModel() && source.nativeActorModel.sha256().equals(model.nativeModelSha256);
+    if(verified) {
+      final var tables = source.model.tmdPtr_00.tmd.objTable;
+      verified = model.modelParts_00 != null && model.modelParts_00.length == tables.length && tables.length != 0;
+      for(int i = 0; verified && i < tables.length; i++) verified = model.modelParts_00[i].tmd_08 == tables[i];
+    }
+    final boolean external = actor.texture != null || this.sobjTextureOverrides.containsKey(index);
+    final var tim = source != null && source.nativeNpcTimVerified && !external ? source.nativeActorTexture : null;
+    final var state = !verified ? legend.game.npc.NpcTargetSnapshot.Provenance.MISSING_MODEL
+      : external ? legend.game.npc.NpcTargetSnapshot.Provenance.EXTERNAL_TEXTURE
+      : index == 16 ? legend.game.npc.NpcTargetSnapshot.Provenance.OVERLAY
+      : tim == null ? legend.game.npc.NpcTargetSnapshot.Provenance.MISSING_TIM : legend.game.npc.NpcTargetSnapshot.Provenance.VERIFIED_RETAIL;
+    final boolean reserved = placed == 0 || placement != null && placement.nativeNpcReserved || source != null && source.nativeNpcReserved;
+    return new legend.game.npc.NpcTargetSnapshot(placed, index, this.nativeActorDisc, this.nativeActorBank, this.nativeActorBranch,
+      this.cut, this.smap.currentSubmapScene(), placement == null ? null : placement.nativePlacementScriptSha,
+      verified ? source.nativeActorModel.sha256() : null, tim == null ? null : tim.sha256(), state, nativeDraw, hdDraw, reserved);
   }
 
   private void prepareMap(final Tim submapCutTexture, final MV submapCutMatrix) {

@@ -11,7 +11,12 @@ import java.util.Map;
 
 /** Metadata-only retail inventory. Geometry and hashes are resolved when a user opens a row. */
 final class NativeActorCatalog {
-  record Row(String name, String category, String model, String texture, int modelIndex, int nativeId, NativeActors.Scene scene, String status) {
+  record Row(String name, String category, String model, String texture, int modelIndex, int nativeId, NativeActors.Scene scene,
+             String status, int archiveBank, int chapterBranch) {
+    Row(final String name, final String category, final String model, final String texture, final int modelIndex,
+        final int nativeId, final NativeActors.Scene scene, final String status) {
+      this(name, category, model, texture, modelIndex, nativeId, scene, status, -1, -1);
+    }
     String domain() { return this.scene.domain(); }
   }
   record Result(List<Row> rows, int enemies, int field, int party, int unresolved) { }
@@ -73,7 +78,9 @@ final class NativeActorCatalog {
     return Files.isRegularFile(files.path(source)) ? source : null;
   }
 
-  private static List<Row> field(final NativeResourceFiles files, final Map<String, String> names) throws IOException {
+  private record FieldContext(NativeActors.Scene scene, int archiveBank, int chapterBranch) { }
+
+  static List<Row> field(final NativeResourceFiles files, final Map<String, String> names) throws IOException {
     if(present(files, "SUBMAP/NEWROOT.RDT") == null) {
       return List.of();
     }
@@ -82,7 +89,7 @@ final class NativeActorCatalog {
       throw new IOException("The retail submap cut table is truncated.");
     }
     // Both references in each NewRootStruct cut record can be valid, depending on chapter.
-    final Map<String, List<NativeActors.Scene>> banks = new LinkedHashMap<>();
+    final Map<String, List<FieldContext>> banks = new LinkedHashMap<>();
     for(int cut = 0; cut < 0x400; cut++) {
       final int record = cut * 8;
       // An unused record is zero-filled except for its absent late map. Bank 5 is valid for Cut 0.
@@ -94,12 +101,11 @@ final class NativeActorCatalog {
         final int member = cuts.getShort(record + variant * Short.BYTES) & 0xffff;
         final int disc = (member >>> 13) + 1;
         if(disc <= 4) {
-          final String bank = "SECT/DRGN" + (20 + disc) + ".BIN/" + ((member & 0x1fff) * 3 + 5);
+          final int archiveBank = (member & 0x1fff) * 3 + 5;
+          final String bank = "SECT/DRGN" + (20 + disc) + ".BIN/" + archiveBank;
           final var scenes = banks.computeIfAbsent(bank, ignored -> new ArrayList<>());
           final var scene = new NativeActors.Scene("field", disc, -1, cut, -1, -1, -1);
-          if(scenes.isEmpty() || !scenes.getLast().equals(scene)) {
-            scenes.add(scene);
-          }
+          scenes.add(new FieldContext(scene, archiveBank, variant));
         }
       }
     }
@@ -117,9 +123,9 @@ final class NativeActorCatalog {
         if(model != null) {
           final String texture = index == 16 ? null : files.member(textures, textureMembers, index);
           final String name = names.getOrDefault(bank.getKey() + '/' + index, "Scene Object %02d".formatted(index));
-          for(final var scene : bank.getValue()) {
-            rows.add(new Row(name, "object", model, texture, index, -1, scene,
-              index == 16 ? "Submap overlay texture requires runtime context" : ""));
+          for(final var context : bank.getValue()) {
+            rows.add(new Row(name, "object", model, texture, index, -1, context.scene(),
+              index == 16 ? "Submap overlay texture requires runtime context" : "", context.archiveBank(), context.chapterBranch()));
           }
         }
       }
@@ -135,6 +141,13 @@ final class NativeActorCatalog {
     };
     final var asset = NativeActorPreview.identify(files, row.domain(), row.model(), row.texture(), variant);
     return new Target(row.name(), row.category(), new NativeActorPreview.Locator(asset, row.modelIndex(), row.nativeId()), row.scene(), 1, 1, 1);
+  }
+
+  static legend.game.npc.NpcTargetSnapshot npcTarget(final Row row, final String model, final String tim) {
+    final var provenance = row.modelIndex() == 16 ? legend.game.npc.NpcTargetSnapshot.Provenance.OVERLAY
+      : tim == null ? legend.game.npc.NpcTargetSnapshot.Provenance.MISSING_TIM : legend.game.npc.NpcTargetSnapshot.Provenance.VERIFIED_RETAIL;
+    return new legend.game.npc.NpcTargetSnapshot(null, row.modelIndex(), row.scene().disc(), row.archiveBank(),
+      row.chapterBranch(), row.scene().cut(), null, null, model, tim, provenance, false, false, false);
   }
 
   private static void cancelled() throws IOException {

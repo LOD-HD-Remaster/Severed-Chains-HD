@@ -2300,6 +2300,9 @@ public class SMap extends EngineState<SMap> {
 
     LOGGER.info("Sobj %s switching model to sobj %d", sobj, index);
 
+    if(legend.game.npc.UserNpcReplacement.hasActiveRules() && sobj.sobjIndex_12e != index) {
+      legend.game.npc.UserNpcReplacement.invalidatePlacement(this.submap, sobj.sobjIndex_130);
+    }
     sobj.sobjIndex_12e = index;
     model.uvAdjustments_9d = this.submap.uvAdjustments.get(index);
 
@@ -3147,6 +3150,12 @@ public class SMap extends EngineState<SMap> {
 
       //LAB_800e1334
       this.renderSmapModel(sobj.model_00, sobj.texture);
+      if(legend.game.npc.UserNpcReplacement.hasActiveRules() && this.submap instanceof final RetailSubmap retail) {
+        final int parts = sobj.model_00.modelParts_00.length;
+        final long drawMask = parts >= 64 ? -1L : (1L << parts) - 1;
+        final boolean nativeDraw = (~sobj.model_00.partInvisible_f4 & drawMask) != 0;
+        legend.game.npc.UserNpcReplacement.fieldRendered(retail, sobj, nativeDraw);
+      }
 
       if(sobj.flatLightingEnabled_1c4) {
         GsSetFlatLight(0, this.GsF_LIGHT_0_800c66d8);
@@ -3437,6 +3446,9 @@ public class SMap extends EngineState<SMap> {
     scriptDeallocateAllTextboxes(null);
 
     this.unloadSubmapParticles_800c6870 = true;
+    if(legend.game.npc.UserNpcReplacement.hasActiveRules()) {
+      legend.game.npc.UserNpcReplacement.invalidateScene(this.submap);
+    }
     this.submap.unload();
     this.submap = null;
 

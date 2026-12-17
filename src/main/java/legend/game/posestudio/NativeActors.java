@@ -21,7 +21,7 @@ final class NativeActors {
   record Actor(long lifetime, long modelGeneration, int scriptSlot, int actorSlot, int loadedModelIndex, int nativeId,
                String category, String name, boolean loaded, boolean hidden, boolean inactive,
                boolean nativeSubmitted, boolean hdSubmitted, Asset asset, String unavailableReason, Animation animation,
-               float scaleX, float scaleY, float scaleZ) {
+               float scaleX, float scaleY, float scaleZ, legend.game.npc.NpcTargetSnapshot npcTarget) {
     boolean rendered() {
       return this.nativeSubmitted || this.hdSubmitted;
     }

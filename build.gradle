@@ -1753,7 +1753,7 @@ def studioUnitClasses = ['QualityGateFailureInjectionTest', 'StudioDualQuaternio
                          'WeaponImporterSecurityTest', 'TdB2CacheTest', 'TdB2IntakeSecurityTest',
                          'SharedContractsParityTest', 'BowSkeletonTest', 'FieldCalibrationClipsTest',
                          'DartV3NativeWeaponAlignmentUnitTest', 'TrueNativeFrameCalibrationUnitTest',
-                         'ReplaySamplerTest', 'StudioAutoFixUnitTest', 'StudioAutoFixBatchUnitTest'].collect { "**/posestudio/${it}.class" } + ['**/combat/trellis/HdLightingTest.class']
+                         'ReplaySamplerTest', 'StudioAutoFixUnitTest', 'StudioAutoFixBatchUnitTest', 'NpcReplacementTest'].collect { "**/posestudio/${it}.class" } + ['**/combat/trellis/HdLightingTest.class']
 def studioPackagedClasses = ['PackagedClosureGateTest', 'StudioPackagedAppGuiTest', 'M5F1PackagedStudioTest',
                             'WeightOptimizerV2PackagedTest', 'WeightOptimizerV3PackagedTest', 'TdB2PackagedUiTest'].collect { "**/posestudio/${it}.class" }
 
@@ -2082,6 +2082,7 @@ tasks.register('poseStudioJar', Jar) {
     include 'legend/game/combat/hd/UserWeaponReplacement*.class'
     include 'legend/game/combat/hd/UserFieldReplacement*.class'
     include 'legend/game/combat/hd/FieldFamilyCatalog*.class', 'legend/game/combat/hd/field-families-v1.json'
+    include 'legend/game/npc/Npc*.class'
     include 'legend/game/combat/hd/FieldMotionFixes*.class'
     include 'legend/game/tmd/TmdHeader.class', 'legend/game/tmd/TmdPart*.class'
     include 'legend/game/tmd/TmdObjTable1c$Primitive.class' // TmdPart's packet record; kept on TmdObjTable1c for upstream binary compatibility

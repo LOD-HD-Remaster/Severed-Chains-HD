@@ -138,6 +138,9 @@ public final class Scus94491BpeSegment {
     endFrame();
 
     GPU.startFrame();
+    if(legend.game.npc.UserNpcReplacement.hasActiveRules()) {
+      legend.game.npc.UserNpcReplacement.beginFrame();
+    }
     if(legend.game.devbridge.NativeActorDiscovery.enabled()) {
       legend.game.devbridge.NativeActorDiscovery.beginFrame();
     }
@@ -190,6 +193,9 @@ public final class Scus94491BpeSegment {
     }
 
     FUN_80020ed8();
+    if(legend.game.npc.UserNpcReplacement.hasActiveRules()) {
+      legend.game.npc.UserNpcReplacement.finishFrame();
+    }
     if(legend.game.devbridge.NativeActorDiscovery.enabled()) {
       legend.game.devbridge.NativeActorDiscovery.finishFrame(currentEngineState_8004dd04);
     }
