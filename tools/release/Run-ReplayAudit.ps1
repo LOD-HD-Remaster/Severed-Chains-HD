@@ -23,8 +23,21 @@ param(
   [string]$EngineHead
 )
 $ErrorActionPreference = 'Stop'
+
+# A JDK 25 folder: needs bin\java.exe and bin\javac.exe, and its 'release' file (when present) must say version 25.
+function Assert-Jdk25([string]$Home_) {
+  foreach ($exe in 'java.exe', 'javac.exe') {
+    if (-not (Test-Path -LiteralPath (Join-Path $Home_ "bin\$exe") -PathType Leaf)) { throw "-JavaHome is not a JDK (missing bin\$exe): $Home_" }
+  }
+  $releaseFile = Join-Path $Home_ 'release'
+  if (Test-Path -LiteralPath $releaseFile -PathType Leaf) {
+    $line = Get-Content -LiteralPath $releaseFile | Where-Object { $_ -match '^JAVA_VERSION=' } | Select-Object -First 1
+    if ($line -and $line -notmatch '^JAVA_VERSION="25(\.|")') { throw "-JavaHome is not JDK 25 ($line): $Home_" }
+  }
+}
 if (-not $JavaHome) { throw 'Set -JavaHome or JAVA_HOME to a JDK 25 folder.' }
 $jdk = (Resolve-Path -LiteralPath $JavaHome).Path
+Assert-Jdk25 $jdk
 $root = (Resolve-Path -LiteralPath $EngineRoot).Path
 if (-not $OutDir) { $OutDir = Join-Path $root 'build\replay-audit' }
 if (-not $EngineHead) { $EngineHead = (& git -C $root rev-parse HEAD).Trim() }

@@ -24,8 +24,21 @@ param(
   [switch]$Online
 )
 $ErrorActionPreference = 'Stop'
+
+# A JDK 25 folder: needs bin\java.exe and bin\javac.exe, and its 'release' file (when present) must say version 25.
+function Assert-Jdk25([string]$Home_) {
+  foreach ($exe in 'java.exe', 'javac.exe') {
+    if (-not (Test-Path -LiteralPath (Join-Path $Home_ "bin\$exe") -PathType Leaf)) { throw "-JavaHome is not a JDK (missing bin\$exe): $Home_" }
+  }
+  $releaseFile = Join-Path $Home_ 'release'
+  if (Test-Path -LiteralPath $releaseFile -PathType Leaf) {
+    $line = Get-Content -LiteralPath $releaseFile | Where-Object { $_ -match '^JAVA_VERSION=' } | Select-Object -First 1
+    if ($line -and $line -notmatch '^JAVA_VERSION="25(\.|")') { throw "-JavaHome is not JDK 25 ($line): $Home_" }
+  }
+}
 if (-not $JavaHome) { throw 'Set -JavaHome or JAVA_HOME to a JDK 25 folder.' }
 $jdk = (Resolve-Path -LiteralPath $JavaHome).Path
+Assert-Jdk25 $jdk
 $env:JAVA_HOME = $jdk
 
 # Same pin the product uses for a qualified retail extraction (RetailNativeProfile): Dart's combat model.
