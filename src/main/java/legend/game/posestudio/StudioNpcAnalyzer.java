@@ -195,6 +195,7 @@ final class StudioNpcAnalyzer {
     final List<StudioNativeReference.NativeClip> fit;
     final int side;
     final Link[][] links;
+    final double[][] minimum;
     final int[] chosen = new int[ROLES.length];
     int visited;
     boolean exhausted;
@@ -209,10 +210,44 @@ final class StudioNpcAnalyzer {
       this.fit = fit;
       this.side = leftPositiveX ? 1 : -1;
       this.links = new Link[origins.length][origins.length];
+      this.minimum = new double[ROLES.length][origins.length];
+    }
+
+    // Conditional on the hips, each unfinished subtree can be solved independently
+    // if we allow reuse of parts and omit the nonnegative symmetry and coverage costs.
+    // This relaxation only bounds the search. Real assignments still require unique parts.
+    double minimumBranch(final int role, final int parent) {
+      if(!Double.isNaN(this.minimum[role][parent])) return this.minimum[role][parent];
+      double cheapest = Double.POSITIVE_INFINITY;
+      for(int part = 0; part < this.origins.length; part++) {
+        if(part == parent || part == this.chosen[0] || this.surfaces[part].length == 0
+          || !this.plausible(role, parent, part)) continue;
+        double cost = this.link(parent, part).cost();
+        for(int child = role + 1; child < ROLES.length; child++) {
+          if(PARENT[child] == role) cost += this.minimumBranch(child, part);
+        }
+        cheapest = Math.min(cheapest, cost);
+      }
+      return this.minimum[role][parent] = cheapest;
+    }
+
+    double lowerBound(final int role, final double cost) {
+      double bound = cost;
+      for(int next = role; next < ROLES.length; next++) {
+        if(PARENT[next] < role) bound += this.minimumBranch(next, this.chosen[PARENT[next]]);
+      }
+      return bound / (ROLES.length - 1);
     }
 
     void visit(final int role, final int used, final double cost) {
-      if(this.exhausted || this.second != null && cost / (ROLES.length - 1) >= this.second.cost()) return;
+      if(this.exhausted) return;
+      if(role == 1) {
+        for(final double[] row : this.minimum) Arrays.fill(row, Double.NaN);
+      }
+      if(role > 0) {
+        final double bound = this.lowerBound(role, cost);
+        if(!Double.isFinite(bound) || this.second != null && bound > this.second.cost() + 1e-12) return;
+      }
       if(++this.visited > SEARCH_LIMIT) {
         this.exhausted = true;
         return;
