@@ -41,6 +41,30 @@ class NpcReplacementTest {
 
   @AfterEach void reset() { UserNpcReplacement.activate(null, false); }
 
+  @Test void npcAttachmentMeasuresAChildInItsParentsRotatingFrame() {
+    final var standing = clip(0, new short[]{0, 0, 0, 4, 3, 1}, new short[]{0, 0, 0, 14, 3, 1});
+    final var turned = clip(1, new short[]{0, 0, 1024, 4, 3, 1}, new short[]{0, 0, 0, 4, 13, 1});
+    final var heldOut = clip(2, new short[]{0, 0, -1024, -7, 4, 2}, new short[]{0, 0, 0, -7, -6, 2});
+    final var shifted = clip(3, new short[]{0, 0, 0, 4, 3, 1}, new short[]{0, 0, 0, 18, 3, 1});
+    final var fit = List.of(standing, turned);
+    final var measurements = StudioNpcAttachmentEvidence.measure(0, 1, 100, fit, List.of(heldOut, shifted));
+
+    assertEquals(2, measurements.get(0).slot());
+    assertEquals(0, measurements.get(0).p90OverHeight(), 1e-12);
+    assertEquals(0.04, measurements.get(1).p90OverHeight(), 1e-12);
+    assertTrue(measurements.get(1).p90OverHeight() > StudioNpcAttachmentEvidence.MAX_AUTOMATIC_RESIDUAL);
+    assertThrows(IllegalArgumentException.class,
+      () -> StudioNpcAttachmentEvidence.measure(0, 1, 100, fit, List.of(standing)));
+  }
+
+  private static StudioNativeReference.NativeClip clip(final int slot, final short[] parent, final short[] child) {
+    final var clip = new StudioNativeReference.NativeClip();
+    clip.slot = slot;
+    clip.partCount = 2;
+    clip.poses = new short[][][]{{parent, child}};
+    return clip;
+  }
+
   private static NpcTargetSnapshot target(final Integer placed, final int index, final int cut, final int bank,
                                           final int branch, final String model, final String tim,
                                           final NpcTargetSnapshot.Provenance provenance, final boolean hd) {
