@@ -10,7 +10,7 @@ import java.util.List;
 /** Measures a directed native attachment without assuming a skeleton in the native part table. */
 final class StudioNpcAttachmentEvidence {
   static final double MAX_AUTOMATIC_RESIDUAL = 0.03;
-  private static final double RADIANS_PER_UNIT = 2.0 * Math.PI / 4096.0;
+  static final double RADIANS_PER_UNIT = 2.0 * Math.PI / 4096.0;
 
   record Residual(int slot, double p90OverHeight) { }
 
@@ -29,9 +29,7 @@ final class StudioNpcAttachmentEvidence {
     for(final var clip : fit) {
       samples.addAll(offsets(clip, parent, child, seen));
     }
-    final var pivot = new Vector3d(median(samples.stream().mapToDouble(v -> v.x).toArray()),
-      median(samples.stream().mapToDouble(v -> v.y).toArray()),
-      median(samples.stream().mapToDouble(v -> v.z).toArray()));
+    final var pivot = pivot(samples);
 
     final var measurements = new ArrayList<Residual>(heldOut.size());
     for(final var clip : heldOut) {
@@ -42,6 +40,29 @@ final class StudioNpcAttachmentEvidence {
       measurements.add(new Residual(clip.slot, p90));
     }
     return List.copyOf(measurements);
+  }
+
+  static double fitResidual(final int parent, final int child, final double height,
+                            final List<StudioNativeReference.NativeClip> fit) {
+    final var seen = new ArrayList<short[][][]>();
+    final var samples = new ArrayList<Vector3d>();
+    final var byClip = new ArrayList<List<Vector3d>>();
+    for(final var clip : fit) {
+      final var offsets = offsets(clip, parent, child, seen);
+      byClip.add(offsets);
+      samples.addAll(offsets);
+    }
+    final var pivot = pivot(samples);
+    return byClip.stream().mapToDouble(clip -> {
+      final var errors = clip.stream().mapToDouble(offset -> pivot.distance(offset) / height).sorted().toArray();
+      return errors[(int)Math.ceil(errors.length * 0.90) - 1];
+    }).max().orElseThrow();
+  }
+
+  private static Vector3d pivot(final List<Vector3d> samples) {
+    return new Vector3d(median(samples.stream().mapToDouble(v -> v.x).toArray()),
+      median(samples.stream().mapToDouble(v -> v.y).toArray()),
+      median(samples.stream().mapToDouble(v -> v.z).toArray()));
   }
 
   private static List<Vector3d> offsets(final StudioNativeReference.NativeClip clip, final int parent,
