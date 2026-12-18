@@ -47,6 +47,8 @@ final class NativeActorInspector implements AutoCloseable {
   private final ComboBox<String> part = new ComboBox<>();
   private final Button bookmark = new Button("Bookmark actor…");
   private final Button export = new Button("Export Native Reference…");
+  private final Button npcRule = new Button("Author NPC rule…");
+  private NativeActorCatalog.Row indexedTarget;
   private final Timeline refreshTimer = new Timeline(new KeyFrame(Duration.millis(250), event -> this.refresh()));
   private final ThreadPoolExecutor worker = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(1), runnable -> {
     final Thread thread = new Thread(runnable, "Studio native preview");
@@ -100,9 +102,11 @@ final class NativeActorInspector implements AutoCloseable {
     });
     this.export.setDisable(true);
     this.export.setOnAction(event -> this.export());
+    this.npcRule.setDisable(true);
+    this.npcRule.setOnAction(event -> this.authorNpcRule());
     final FlowPane controls = new FlowPane(7, 6, button("Reset view", this.viewport::reset), button("Frame model", this.viewport::frame),
       button("Front", () -> this.viewport.view(0)), button("Rear", () -> this.viewport.view(180)),
-      button("Left", () -> this.viewport.view(90)), button("Right", () -> this.viewport.view(-90)), this.part, this.bookmark, this.export);
+      button("Left", () -> this.viewport.view(90)), button("Right", () -> this.viewport.view(-90)), this.part, this.bookmark, this.export, this.npcRule);
     final VBox footer = new VBox(6, controls, this.status, this.liveAnimation, this.playback, this.details);
     footer.setPadding(new Insets(8));
     this.status.setWrapText(true);
@@ -258,6 +262,7 @@ final class NativeActorInspector implements AutoCloseable {
         final var result = NativeActorPreview.reference(files, model, locator);
         Platform.runLater(() -> {
           if(this.request == generation && (key == null || this.find(key) != null) && this.stage.isShowing()) {
+            this.indexedTarget = indexed;
             this.display(result, resolved);
           }
         });
@@ -286,6 +291,26 @@ final class NativeActorInspector implements AutoCloseable {
     this.playback.updateLive(selected == null ? null : selected.animation());
     this.bookmark.setDisable(false);
     this.export.setDisable(this.exporting);
+    this.npcRule.setDisable(!"field".equals(target.scene().domain()) || this.selection != null && (selected == null || selected.npcTarget() == null));
+  }
+
+  private void authorNpcRule() {
+    final var target = this.activeTarget;
+    final var key = this.selection;
+    final var actor = key == null ? null : this.find(key);
+    final var live = actor == null ? null : actor.npcTarget();
+    if(target == null || key != null && live == null) {
+      this.status.setText("The selected actor has no current retail NPC identity.");
+      return;
+    }
+    final long generation = this.request;
+    StudioNpcRules.author(this.stage, this.retail, this.indexedTarget, live,
+      row -> row.scene().cut() == target.scene().cut() && row.scene().disc() == target.scene().disc()
+        && row.modelIndex() == target.locator().loadedModelIndex() && row.model().equals(target.locator().asset().model().path()),
+      () -> {
+        final var current = key == null ? null : this.find(key);
+        return this.request == generation && (key == null || current != null && live.equals(current.npcTarget()));
+      });
   }
 
   private void export() {
@@ -342,6 +367,8 @@ final class NativeActorInspector implements AutoCloseable {
     this.selection = null;
     this.reference = null;
     this.activeTarget = null;
+    this.indexedTarget = null;
+    this.npcRule.setDisable(true);
     this.bookmark.setDisable(true);
     this.export.setDisable(true);
     this.playback.clear();

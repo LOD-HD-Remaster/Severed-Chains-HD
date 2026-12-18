@@ -714,6 +714,14 @@ public final class SceneExplorerPanel {
     this.openWhy.setText(r.ok() ? (r.plan().summary() + " " + this.host.contextNotice(r.plan())).strip() : r.refusal());
     this.openWhy.setTextFill(r.ok() ? Color.web("#166534") : Color.web("#b45309"));
     this.detail.getChildren().addAll(title, kind, chips, summary);
+    if(e.kind() == ExplorerIndex.Kind.FIELD_ACTOR) {
+      final Button npc = new Button("Author NPC rule…");
+      npc.setOnAction(event -> StudioNpcRules.author(npc.getScene().getWindow(), this.roots.gameFiles(), null, null,
+        row -> Integer.toString(row.archiveBank()).equals(e.attr("bank")) && Integer.toString(row.modelIndex()).equals(e.attr("model_index"))
+          && ("DRGN" + (20 + row.scene().disc())).equals(e.attr("archive"))
+          && row.scene().cut() == e.cut() && row.scene().disc() == e.disc(), () -> this.selected == e));
+      this.detail.getChildren().add(npc);
+    }
     if(r.ok()) {
       this.detail.getChildren().add(this.openButton);
     }

@@ -33,6 +33,7 @@ public final class ReleaseRuntime {
   private static final String DART_SWORD_MANIFEST = "742520c04f7938f4db3943b7b5815b270a35c8177040d0b4bb44e22b706f47e6";
   private static final String DART_ATTACHMENT = "3612c1bd4395c83d8064045ee6bb7c2725c422fac13802cacc0bdaf72f0273cb";
   private static volatile Prepared active;
+  private static boolean hdLaunch;
 
   private ReleaseRuntime() { }
 
@@ -289,7 +290,8 @@ public final class ReleaseRuntime {
   }
 
   private static boolean optionalUserEntry(final Path state, final Path path) {
-    return UserAnimationCorrections.userEntry(state, path) || path.equals(state.resolve(UserBattleReplacement.DIRECTORY));
+    return UserAnimationCorrections.userEntry(state, path) || path.equals(state.resolve(UserBattleReplacement.DIRECTORY))
+      || path.equals(state.resolve(legend.game.npc.NpcRegistry.DIRECTORY));
   }
 
   static void verifyDart(final Map<String, String> properties) throws IOException {
@@ -322,11 +324,17 @@ public final class ReleaseRuntime {
       System.clearProperty(UserFieldReplacement.OPT_IN_PROPERTY);
     }
     prepared.properties().forEach(System::setProperty);
+    legend.game.npc.UserNpcReplacement.activate(prepared.state(), hd);
+    hdLaunch = hd;
     active = prepared;
   }
 
   public static boolean enabled() {
     return active != null;
+  }
+
+  public static boolean npcDiscoveryAllowed() {
+    return active == null || hdLaunch;
   }
 
   /** The state folder this release launch was prepared with, or null outside a release launch. */

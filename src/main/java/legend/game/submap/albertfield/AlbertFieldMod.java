@@ -335,6 +335,8 @@ public final class AlbertFieldMod {
         model.partInvisible_f4 = nativeMask;
         replacing = false;
         mesh.queue(model);
+        if(legend.game.npc.UserNpcReplacement.hasActiveRules()) legend.game.npc.UserNpcReplacement.submitHd(model);
+        if(legend.game.devbridge.NativeActorDiscovery.enabled()) legend.game.devbridge.NativeActorDiscovery.submitHd(model);
         wasHd = true;
         authoredFrame = mesh.frame();
         int index = AlbertFieldModel.CLIPS.indexOf(lastClip);

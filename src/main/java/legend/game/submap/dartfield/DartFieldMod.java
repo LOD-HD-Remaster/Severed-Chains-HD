@@ -388,6 +388,7 @@ public final class DartFieldMod {
         entry.owner.model_00.partInvisible_f4=entry.visibility;entry.replacing=false;
         if(entry.importedMesh!=null) {
           entry.importedMesh.queue(entry.owner.model_00,entry.owner.texture);entry.wasHd=true;
+          if(legend.game.npc.UserNpcReplacement.hasActiveRules()) legend.game.npc.UserNpcReplacement.submitHd(entry.owner.model_00);
           boolean builtin=DartV3Field.PACKAGE_ID.equals(entry.importedMesh.packageId());
           if(entry.importedMesh.hasSword()){if(builtin)v3SwordFrames++;else importedSwordFrames++;}
           if(legend.game.devbridge.NativeActorDiscovery.enabled()) {
@@ -398,6 +399,7 @@ public final class DartFieldMod {
           lastSkinNanos=entry.importedMesh.lastSkinNanos;lastUploadNanos=entry.importedMesh.lastUploadNanos;
         } else {
           entry.mesh.queue(entry.owner.model_00,entry.owner.texture);entry.wasHd=true;
+          if(legend.game.npc.UserNpcReplacement.hasActiveRules()) legend.game.npc.UserNpcReplacement.submitHd(entry.owner.model_00);
           if(legend.game.devbridge.NativeActorDiscovery.enabled()) {
             legend.game.devbridge.NativeActorDiscovery.submitHd(entry.owner.model_00);
           }

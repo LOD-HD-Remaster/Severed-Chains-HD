@@ -59,6 +59,7 @@ final class StudioReplacementsDialog {
   final Label status = new Label();
   final Button choose = new Button("Choose Game Environment...");
   final Button restoreAll = new Button("Use Built-in Models for Everyone");
+  private final StudioNpcRules npc = new StudioNpcRules();
   private Path state;
 
   StudioReplacementsDialog(final Path state) {
@@ -123,6 +124,8 @@ final class StudioReplacementsDialog {
       });
       grid.addRow(line++, new Label(c.displayName()), active, reset);
     }
+    grid.add(heading("NPCs"), 0, line++, 5, 1);
+    grid.add(this.npc, 0, line, 5, 1);
     // Buttons, names and headings keep their full text; the two flexible columns give way first.
     for(final var node : grid.getChildren()) {
       if(node instanceof Button button) {
@@ -176,6 +179,7 @@ final class StudioReplacementsDialog {
   private final List<Runnable> weaponRows = new ArrayList<>();
 
   void refresh() {
+    this.npc.refresh(this.state);
     if(this.state != null) ReplaySupport.weaponState = this.state;
     this.weaponRows.forEach(Runnable::run);
     final String versionNote = StudioCompanion.versionNote(this.state);

@@ -49,7 +49,7 @@ public final class NativeActorDiscovery {
   record Actor(long lifetime, long modelGeneration, int scriptSlot, int actorSlot, int loadedModelIndex, int nativeId,
                String category, String name, boolean loaded, boolean hidden, boolean inactive,
                boolean nativeSubmitted, boolean hdSubmitted, Asset asset, String unavailableReason, Animation animation,
-               float scaleX, float scaleY, float scaleZ) { }
+               float scaleX, float scaleY, float scaleZ, legend.game.npc.NpcTargetSnapshot npcTarget) { }
   record Snapshot(int version, long sceneGeneration, Scene scene, List<Actor> actors) { }
   private record BattleBinding(NativeAssetIdentity.Source source, String layout, int parts) { }
   private record BattleAnimation(Keyframe0c[][] keys, int slot, String source) { }
@@ -207,7 +207,7 @@ public final class NativeActorDiscovery {
     final var scale = model.coord2_14.transforms.scale;
     actors.add(new Actor(track.lifetime, track.modelGeneration, state.index, actor.typeBentSlot_276, -1, id,
       enemy ? "enemy" : actor instanceof PlayerBattleEntity ? "party" : "combatant", name, loaded, hidden, state.hasFlag(BattleEntity27c.FLAG_DEAD),
-      NATIVE_DRAWS.contains(model), HD_DRAWS.contains(model), asset, reason, track.animation(model, slot, clipSource), scale.x, scale.y, scale.z));
+      NATIVE_DRAWS.contains(model), HD_DRAWS.contains(model), asset, reason, track.animation(model, slot, clipSource), scale.x, scale.y, scale.z, null));
   }
 
   private static Actor fieldActor(final RetailSubmap retail, final ScriptState<SubmapObject210> state) {
@@ -238,7 +238,8 @@ public final class NativeActorDiscovery {
     final var scale = model.coord2_14.transforms.scale;
     return new Actor(track.lifetime, track.modelGeneration, state.index, actor.sobjIndex_130, index, -1, actor.sobjIndex_130 == 0 ? "party" : "object",
       actor.sobjIndex_130 == 0 ? "Field leader" : "Scene Object %02d".formatted(actor.sobjIndex_130), loaded, actor.hidden_128, false, NATIVE_DRAWS.contains(model), HD_DRAWS.contains(model),
-      asset, reason, track.animation(model, slot, clipSource), scale.x, scale.y, scale.z);
+      asset, reason, track.animation(model, slot, clipSource), scale.x, scale.y, scale.z,
+      retail.npcTarget(actor, NATIVE_DRAWS.contains(model), HD_DRAWS.contains(model)));
   }
 
   static JsonObject snapshotJson() {

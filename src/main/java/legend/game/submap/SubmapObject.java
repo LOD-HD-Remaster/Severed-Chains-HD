@@ -16,6 +16,10 @@ public class SubmapObject {
   public Function<String, SubmapObject210> constructor = SubmapObject210::new;
 
   CContainer nativeActorContainer;
+  boolean nativeNpcReserved;
+  boolean nativeNpcTimVerified;
+  ScriptFile nativePlacementScript;
+  String nativePlacementScriptSha;
   public NativeAssetIdentity.Source nativeActorModel;
   public NativeAssetIdentity.Source nativeActorTexture;
   public String nativeActorLayout;
