@@ -16,7 +16,7 @@ import java.util.Map;
 final class StudioNpcAnalysisCommand {
   private static final String USAGE = "--analyze-npc <retail-root> <model-locator> <animation-start> "
     + "<fit-slots> <held-out-slots> <fit-first-reference-key> <infer-side|left-positive-x|left-negative-x> "
-    + "[<confirmation-json> <source.glb> <state-directory> <package-id>]";
+    + "[<confirmation-json|-> <source.glb> <state-directory> <package-id>]";
 
   private record Confirmation(String evidenceSha, Map<String, Integer> drivers, List<Integer> retainedParts) { }
 
@@ -63,8 +63,42 @@ final class StudioNpcAnalysisCommand {
     System.out.println(json.toJson(report));
     if(args.length == 8) return;
 
+    final Confirmation confirmation = readConfirmation(args[8], evidenceSha, json);
+    if(confirmation == null) {
+      if(result.outcome() != StudioNpcAnalyzer.Outcome.AUTOMATIC) {
+        throw new IOException("This evidence does not qualify for automatic package creation");
+      }
+    } else {
+      result = StudioNpcAnalyzer.analyze(vertices, fit, heldOut, key, leftPositive, true, confirmation.drivers());
+      if(result.outcome() == StudioNpcAnalyzer.Outcome.ABSTAIN) {
+        throw new IOException("Confirmed mapping did not pass evidence validation: " + result.reasons());
+      }
+    }
+    final Path source = Path.of(args[9]);
+    final byte[] glb;
+    try(final var stream = Files.newInputStream(source, StandardOpenOption.READ)) {
+      glb = stream.readNBytes(Math.toIntExact(StudioCharacterGlb.MAX_FILE_BYTES + 1));
+    }
+    final var imported = StudioCharacterGlb.read(glb, source.getFileName().toString());
+    if(!imported.ok()) throw new IOException("NPC GLB validation failed: " + imported.errors());
+    final var jointRoles = StudioCharacterMapper.map(imported.model);
+    if(!jointRoles.accepted()) {
+      throw new IOException("Resolve the imported GLB joint roles before installing a dry-run package");
+    }
+    final NpcAnalysisProfile profile = StudioNpcAnalyzer.profile(model, vertices, fit.getFirst(), key, result,
+      confirmation == null ? null : confirmation.drivers(), confirmation == null ? List.of() : confirmation.retainedParts(),
+      evidenceSha, jointRoles);
+    final Path state = Path.of(args[10]).toAbsolutePath().normalize();
+    files.checkReferenceDestination(state);
+    final var installed = NpcRegistry.installAnalysis(state, args[11], profile, glb);
+    System.out.println(json.toJson(installed));
+  }
+
+  private static Confirmation readConfirmation(final String file, final String evidenceSha,
+                                               final com.google.gson.Gson json) throws IOException {
+    if("-".equals(file)) return null;
     final Confirmation confirmation;
-    try(final var stream = Files.newInputStream(Path.of(args[8]))) {
+    try(final var stream = Files.newInputStream(Path.of(file))) {
       final byte[] bytes = stream.readNBytes(8193);
       if(bytes.length > 8192) throw new IOException("NPC confirmation file exceeds 8 KiB");
       confirmation = json.fromJson(new String(bytes, java.nio.charset.StandardCharsets.UTF_8), Confirmation.class);
@@ -73,26 +107,7 @@ final class StudioNpcAnalysisCommand {
       || confirmation.drivers() == null || confirmation.retainedParts() == null) {
       throw new IOException("Confirmation must bind the inspected evidence and classify every native part");
     }
-    final var inspectedCorrection = StudioNpcAnalyzer.analyze(vertices, fit, heldOut, key, leftPositive, true, confirmation.drivers());
-    if(inspectedCorrection.outcome() == StudioNpcAnalyzer.Outcome.ABSTAIN) {
-      throw new IOException("Confirmed mapping did not pass evidence validation: " + inspectedCorrection.reasons());
-    }
-    final NpcAnalysisProfile profile = StudioNpcAnalyzer.profile(model, vertices, fit.getFirst(), key, inspectedCorrection,
-      confirmation.drivers(), confirmation.retainedParts());
-    final Path source = Path.of(args[9]);
-    final byte[] glb;
-    try(final var stream = Files.newInputStream(source, StandardOpenOption.READ)) {
-      glb = stream.readNBytes(Math.toIntExact(StudioCharacterGlb.MAX_FILE_BYTES + 1));
-    }
-    final var imported = StudioCharacterGlb.read(glb, source.getFileName().toString());
-    if(!imported.ok()) throw new IOException("NPC GLB validation failed: " + imported.errors());
-    if(!StudioCharacterMapper.map(imported.model).accepted()) {
-      throw new IOException("Resolve the imported GLB joint roles before installing a dry-run package");
-    }
-    final Path state = Path.of(args[10]).toAbsolutePath().normalize();
-    files.checkReferenceDestination(state);
-    final var installed = NpcRegistry.installAnalysis(state, args[11], profile, glb);
-    System.out.println(json.toJson(installed));
+    return confirmation;
   }
 
   private static List<StudioNativeReference.NativeClip> select(final List<StudioNativeReference.NativeClip> clips,

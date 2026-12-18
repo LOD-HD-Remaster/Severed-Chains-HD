@@ -69,7 +69,9 @@ public final class NpcRegistry {
   private record Envelope(String schema, String sha256, String payload) { }
   private record Manifest(String schema, String id) { }
   private record ProfileManifest(String schema, String id, Map<String, String> files) { }
-  public record Package(String id, String sha256, NpcAnalysisProfile profile) { }
+  public record Package(String id, String sha256, NpcAnalysisProfile profile) {
+    public Package(final String id, final String sha256) { this(id, sha256, null); }
+  }
   public record Receipt(String recordedAt, String revisionPin, NpcTargetSnapshot target, NpcResolver.Decision decision) { }
 
   private NpcRegistry() { }
@@ -190,7 +192,7 @@ public final class NpcRegistry {
       final Path staging = Files.createTempDirectory(root, ".analysis-");
       try {
         write(staging.resolve("profile.json"), JSON.toJson(profile));
-        Files.write(staging.resolve("source.glb"), sourceGlb, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+        write(staging.resolve("source.glb"), sourceGlb, MAX_GLB_BYTES);
         final var pins = new TreeMap<String, String>();
         for(final var entry : PAYLOAD_LIMITS.entrySet()) {
           pins.put(entry.getKey(), hashFile(staging.resolve(entry.getKey()), entry.getValue()));
@@ -364,9 +366,12 @@ public final class NpcRegistry {
   }
 
   private static void write(final Path path, final String text) throws IOException {
+    write(path, text.getBytes(StandardCharsets.UTF_8), MAX_BYTES);
+  }
+
+  private static void write(final Path path, final byte[] bytes, final int maximum) throws IOException {
     ordinaryIfPresent(path, false);
-    final byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
-    if(bytes.length > MAX_BYTES) throw new IOException("Oversize NPC metadata: " + path.getFileName());
+    if(bytes.length > maximum) throw new IOException("Oversize NPC file: " + path.getFileName());
     final Path temp = Files.createTempFile(path.getParent(), ".npc-", ".tmp");
     try {
       try(final var channel = FileChannel.open(temp, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {

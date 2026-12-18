@@ -271,8 +271,9 @@ class NpcReplacementTest {
     for(final String role : new java.util.TreeSet<>(legend.game.npc.NpcAnalysisProfile.ROLES)) {
       drivers.put(role, drivers.size());
     }
-    return new legend.game.npc.NpcAnalysisProfile(legend.game.npc.NpcAnalysisProfile.VERSION, MODEL, MODEL, 15, MODEL, 0,
-      legend.game.npc.NpcAnalysisProfile.Disposition.MANUALLY_CONFIRMED, drivers, List.of());
+    final var jointDrivers = java.util.stream.IntStream.range(0, 45).mapToObj(index -> index % 15).toList();
+    return new legend.game.npc.NpcAnalysisProfile(legend.game.npc.NpcAnalysisProfile.VERSION, MODEL, MODEL, 15, MODEL, MODEL, 0,
+      legend.game.npc.NpcAnalysisProfile.Disposition.MANUALLY_CONFIRMED, drivers, List.of(), jointDrivers);
   }
 
   @Test void analysisPackagePinsAreSharedByStudioAndPlayer() throws IOException {

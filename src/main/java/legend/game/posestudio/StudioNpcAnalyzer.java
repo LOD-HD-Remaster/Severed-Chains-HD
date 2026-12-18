@@ -23,7 +23,14 @@ final class StudioNpcAnalyzer {
 
   enum Outcome { AUTOMATIC, MANUAL_CONFIRMATION, ABSTAIN }
 
-  record Assignment(Map<String, Integer> drivers, double cost) {
+  record Features(double attachment, double endpoint, double bilateral, double posture, double coverage) {
+    double cost() {
+      return 0.40 * this.attachment + 0.20 * this.endpoint + 0.15 * this.bilateral
+        + 0.15 * this.posture + 0.10 * this.coverage;
+    }
+  }
+
+  record Assignment(Map<String, Integer> drivers, double cost, Features features) {
     Assignment {
       drivers = java.util.Collections.unmodifiableMap(new TreeMap<>(drivers));
     }
@@ -178,13 +185,16 @@ final class StudioNpcAnalyzer {
 
   private static final class Search {
     private record Option(int part, double cost) { }
+    private record Link(double attachment, double endpoint) {
+      double cost() { return 0.40 * this.attachment + 0.20 * this.endpoint; }
+    }
 
     final Vector3d[] origins;
     final Vector3d[][] surfaces;
     final double height;
     final List<StudioNativeReference.NativeClip> fit;
     final int side;
-    final double[][] costs;
+    final Link[][] links;
     final int[] chosen = new int[ROLES.length];
     int visited;
     boolean exhausted;
@@ -198,8 +208,7 @@ final class StudioNpcAnalyzer {
       this.height = height;
       this.fit = fit;
       this.side = leftPositiveX ? 1 : -1;
-      this.costs = new double[origins.length][origins.length];
-      for(final double[] row : this.costs) Arrays.fill(row, Double.NaN);
+      this.links = new Link[origins.length][origins.length];
     }
 
     void visit(final int role, final int used, final double cost) {
@@ -209,13 +218,11 @@ final class StudioNpcAnalyzer {
         return;
       }
       if(role == ROLES.length) {
-        final var drivers = new TreeMap<String, Integer>();
-        for(int i = 0; i < ROLES.length; i++) drivers.put(ROLES[i], this.chosen[i]);
-        final var candidate = new Assignment(drivers, cost / (ROLES.length - 1));
+        final var candidate = this.assignment();
         if(this.best == null || candidate.cost() < this.best.cost()) {
           this.second = this.best;
           this.best = candidate;
-        } else {
+        } else if(this.second == null || candidate.cost() < this.second.cost()) {
           this.second = candidate;
         }
         return;
@@ -226,7 +233,7 @@ final class StudioNpcAnalyzer {
         final int bit = 1 << part;
         if((used & bit) != 0 || this.surfaces[part].length == 0) continue;
         if(parent >= 0 && !this.plausible(role, parent, part)) continue;
-        options.add(new Option(part, parent < 0 ? 0 : this.cost(parent, part)));
+        options.add(new Option(part, parent < 0 ? 0 : this.link(parent, part).cost()));
       }
       options.sort(java.util.Comparator.comparingDouble(Option::cost).thenComparingInt(Option::part));
       for(final var option : options) {
@@ -257,19 +264,18 @@ final class StudioNpcAnalyzer {
       return role == 9 || role == 12 || to.y >= from.y - 0.01 * this.height;
     }
 
-    double cost(final int parent, final int child) {
-      if(Double.isNaN(this.costs[parent][child])) {
+    Link link(final int parent, final int child) {
+      if(this.links[parent][child] == null) {
         final double residual = StudioNpcAttachmentEvidence.fitResidual(parent, child, this.height, this.fit);
         final double gap = Arrays.stream(this.surfaces[parent]).mapToDouble(this.origins[child]::distance).min().orElseThrow();
-        this.costs[parent][child] = (2 * Math.min(1, residual / 0.05) + Math.min(1, gap / (0.08 * this.height))) / 3;
+        this.links[parent][child] = new Link(Math.min(1, residual / 0.05), Math.min(1, gap / (0.08 * this.height)));
       }
-      return this.costs[parent][child];
+      return this.links[parent][child];
     }
 
     Assignment checkManual(final Map<String, Integer> drivers) {
       if(!NpcAnalysisProfile.ROLES.equals(drivers.keySet())) return null;
       int used = 0;
-      double cost = 0;
       for(int role = 0; role < ROLES.length; role++) {
         final Integer part = drivers.get(ROLES[role]);
         if(part == null || part < 0 || part >= this.origins.length || this.surfaces[part].length == 0
@@ -279,31 +285,61 @@ final class StudioNpcAnalyzer {
         if(role == 0) continue;
         final int parent = this.chosen[PARENT[role]];
         if(!this.plausible(role, parent, part)) return null;
-        cost += this.cost(parent, part);
       }
-      return new Assignment(drivers, cost / (ROLES.length - 1));
+      return this.assignment();
+    }
+
+    Assignment assignment() {
+      final var drivers = new TreeMap<String, Integer>();
+      double residual = 0;
+      double gap = 0;
+      for(int role = 0; role < ROLES.length; role++) {
+        drivers.put(ROLES[role], this.chosen[role]);
+        if(role == 0) continue;
+        final var link = this.link(this.chosen[PARENT[role]], this.chosen[role]);
+        residual += link.attachment();
+        gap += link.endpoint();
+      }
+      double bilateral = 0;
+      int postureChecksFailed = 0;
+      final var hips = this.origins[this.chosen[0]];
+      for(final int left : new int[] {3, 4, 5, 9, 10, 11}) {
+        final double a = this.length(drivers, left);
+        final double b = this.length(drivers, left + 3);
+        bilateral += Math.min(1, Math.abs(a - b) / (0.30 * Math.max(a, b)));
+        final var l = this.origins[this.chosen[left]];
+        final var r = this.origins[this.chosen[left + 3]];
+        if(Math.abs(l.y - r.y) > 0.10 * this.height) postureChecksFailed++;
+        if(Math.abs(l.z - r.z) > 0.10 * this.height) postureChecksFailed++;
+        if(Math.abs((l.x + r.x) / 2 - hips.x) > 0.05 * this.height) postureChecksFailed++;
+      }
+      final int totalVertices = Arrays.stream(this.surfaces).mapToInt(surface -> surface.length).sum();
+      final int assignedVertices = Arrays.stream(this.chosen).map(part -> this.surfaces[part].length).sum();
+      final var features = new Features(residual / (ROLES.length - 1), gap / (ROLES.length - 1),
+        bilateral / 6, postureChecksFailed / 18.0, 1.0 - (double)assignedVertices / totalVertices);
+      return new Assignment(drivers, features.cost(), features);
     }
 
     double bilateralMismatch(final Assignment assignment) {
       double worst = 0;
       for(final int left : new int[] {3, 4, 5, 9, 10, 11}) {
-        final double a = this.length(assignment, left);
-        final double b = this.length(assignment, left + 3);
+        final double a = this.length(assignment.drivers(), left);
+        final double b = this.length(assignment.drivers(), left + 3);
         worst = Math.max(worst, Math.abs(a - b) / Math.max(a, b));
       }
       return worst;
     }
 
-    double length(final Assignment assignment, final int role) {
-      return this.origins[assignment.drivers().get(ROLES[role])]
-        .distance(this.origins[assignment.drivers().get(ROLES[PARENT[role]])]);
+    double length(final Map<String, Integer> drivers, final int role) {
+      return this.origins[drivers.get(ROLES[role])].distance(this.origins[drivers.get(ROLES[PARENT[role]])]);
     }
   }
 
   static NpcAnalysisProfile profile(final byte[] model, final double[][][] vertices,
                                     final StudioNativeReference.NativeClip reference, final int key,
                                     final Result result, final Map<String, Integer> confirmedDrivers,
-                                    final List<Integer> retainedParts) throws IOException {
+                                    final List<Integer> retainedParts, final String evidenceSha,
+                                    final StudioCharacterMapper.Mapping jointRoles) throws IOException {
     if(result.outcome() == Outcome.ABSTAIN || result.proposal() == null) {
       throw new IOException("No structurally supported NPC proposal to confirm");
     }
@@ -312,9 +348,12 @@ final class StudioNpcAnalyzer {
     if(!automatic && !result.proposal().drivers().equals(confirmedDrivers)) {
       throw new IOException("Analyze the corrected assignment before confirming it");
     }
+    final var drivers = automatic ? result.proposal().drivers() : confirmedDrivers;
+    final var jointDrivers = Arrays.stream(jointRoles.role)
+      .mapToObj(role -> drivers.get(StudioCharacterMapper.ROLES[role])).toList();
     return new NpcAnalysisProfile(NpcAnalysisProfile.VERSION, StudioCharacterGlb.sha256(model),
-      StudioNativeReference.fingerprint(vertices), vertices.length, reference.sha256, key,
+      StudioNativeReference.fingerprint(vertices), vertices.length, evidenceSha, reference.sha256, key,
       automatic ? NpcAnalysisProfile.Disposition.AUTOMATIC : NpcAnalysisProfile.Disposition.MANUALLY_CONFIRMED,
-      automatic ? result.proposal().drivers() : confirmedDrivers, retainedParts);
+      drivers, retainedParts, jointDrivers);
   }
 }
