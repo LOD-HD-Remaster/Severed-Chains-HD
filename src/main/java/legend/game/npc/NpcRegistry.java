@@ -23,7 +23,10 @@ import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.UnaryOperator;
 
 /** One atomic document contains both the active and previous configurations. Package pins are checked on load and publish. */
@@ -33,6 +36,11 @@ public final class NpcRegistry {
   private static final String RECEIPT = "last-dry-run-v1.json";
   private static final String SCHEMA = "npc-replacements-v1";
   private static final int MAX_BYTES = 1_048_576;
+  private static final int MAX_GLB_BYTES = 128 * 1024 * 1024;
+  private static final String PROFILE_SCHEMA = "npc-analysis-package-v1";
+  private static final Map<String, Integer> PAYLOAD_LIMITS = Map.of(
+    "profile.json", MAX_BYTES, "source.glb", MAX_GLB_BYTES
+  );
   private static final Gson JSON = new GsonBuilder().setStrictness(Strictness.STRICT).create();
   public static final Revision EMPTY = new Revision(0, false, List.of());
 
@@ -60,7 +68,10 @@ public final class NpcRegistry {
   }
   private record Envelope(String schema, String sha256, String payload) { }
   private record Manifest(String schema, String id) { }
-  public record Package(String id, String sha256) { }
+  private record ProfileManifest(String schema, String id, Map<String, String> files) { }
+  public record Package(String id, String sha256, NpcAnalysisProfile profile) {
+    public Package(final String id, final String sha256) { this(id, sha256, null); }
+  }
   public record Receipt(String recordedAt, String revisionPin, NpcTargetSnapshot target, NpcResolver.Decision decision) { }
 
   private NpcRegistry() { }
@@ -124,20 +135,89 @@ public final class NpcRegistry {
 
   private static Package verifyPackage(final Path root, final String id) throws IOException {
     if(!NpcRule.id(id)) throw new IOException("Invalid NPC package ID");
-    final Path dir = root.resolve(id);
+    return verifyPackageDirectory(root.resolve(id), id);
+  }
+
+  private static Package verifyPackageDirectory(final Path dir, final String id) throws IOException {
     ordinary(dir, true);
     final byte[] bytes = readFile(dir.resolve("manifest.json"));
-    final Manifest manifest = parse(bytes, Manifest.class);
-    if(!"npc-dry-run-package-v1".equals(manifest.schema()) || !id.equals(manifest.id())) throw new IOException("Invalid NPC dry-run package manifest: " + id);
-    return new Package(id, hash(bytes));
+    final JsonObject header = parse(bytes, JsonObject.class);
+    NpcAnalysisProfile profile = null;
+    if(new JsonPrimitive(PROFILE_SCHEMA).equals(header.get("schema"))) {
+      final ProfileManifest manifest = parse(bytes, ProfileManifest.class);
+      if(!id.equals(manifest.id()) || manifest.files() == null || !PAYLOAD_LIMITS.keySet().equals(manifest.files().keySet())) {
+        throw new IOException("Incomplete NPC payload manifest: " + id);
+      }
+      verifyEntries(dir, Set.of("manifest.json", "profile.json", "source.glb"));
+      final byte[] profileBytes = readFile(dir.resolve("profile.json"));
+      for(final var entry : manifest.files().entrySet()) {
+        final String name = entry.getKey();
+        final String expected = entry.getValue();
+        final String actual = "profile.json".equals(name) ? hash(profileBytes) : hashFile(dir.resolve(name), PAYLOAD_LIMITS.get(name));
+        if(!actual.equals(expected)) {
+          throw new IOException("NPC payload integrity check failed: " + name);
+        }
+      }
+      profile = parse(profileBytes, NpcAnalysisProfile.class);
+    } else {
+      final Manifest manifest = parse(bytes, Manifest.class);
+      if(!"npc-dry-run-package-v1".equals(manifest.schema()) || !id.equals(manifest.id())) {
+        throw new IOException("Invalid NPC dry-run package manifest: " + id);
+      }
+      verifyEntries(dir, Set.of("manifest.json"));
+    }
+    return new Package(id, hash(bytes), profile);
+  }
+
+  private static void verifyEntries(final Path dir, final Set<String> expected) throws IOException {
+    try(final var entries = Files.list(dir)) {
+      final var names = entries.limit(expected.size() + 1L).map(path -> path.getFileName().toString()).toList();
+      if(!expected.equals(new HashSet<>(names))) throw new IOException("Unexpected NPC package contents: " + dir.getFileName());
+    }
+  }
+
+  /** Publishes a new immutable, dry-run-only package from already validated Studio input. */
+  public static synchronized Package installAnalysis(final Path state, final String id, final NpcAnalysisProfile profile,
+                                                     final byte[] sourceGlb) throws IOException {
+    if(!NpcRule.id(id) || profile == null || sourceGlb.length == 0 || sourceGlb.length > MAX_GLB_BYTES) {
+      throw new IOException("Invalid NPC analysis package");
+    }
+    final Path root = root(state, true);
+    final Path destination = root.resolve(id);
+    final Path lock = root.resolve(".registry.lock");
+    ordinaryIfPresent(lock, false);
+    try(final var channel = FileChannel.open(lock, StandardOpenOption.CREATE, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
+        final var ignored = channel.lock()) {
+      if(ordinaryIfPresent(destination, true)) throw new IOException("NPC package ID already exists: " + id);
+      final Path staging = Files.createTempDirectory(root, ".analysis-");
+      try {
+        write(staging.resolve("profile.json"), JSON.toJson(profile));
+        write(staging.resolve("source.glb"), sourceGlb, MAX_GLB_BYTES);
+        final var pins = new TreeMap<String, String>();
+        for(final var entry : PAYLOAD_LIMITS.entrySet()) {
+          pins.put(entry.getKey(), hashFile(staging.resolve(entry.getKey()), entry.getValue()));
+        }
+        write(staging.resolve("manifest.json"), JSON.toJson(new ProfileManifest(PROFILE_SCHEMA, id, pins)));
+        final Package verified = verifyPackageDirectory(staging, id);
+        Files.move(staging, destination, StandardCopyOption.ATOMIC_MOVE);
+        return verified;
+      } finally {
+        for(final String name : List.of("manifest.json", "profile.json", "source.glb")) Files.deleteIfExists(staging.resolve(name));
+        Files.deleteIfExists(staging);
+      }
+    }
   }
 
   private static void verify(final Path root, final Revision revision) throws IOException {
-    final var pins = new java.util.HashMap<String, String>();
+    final var pins = new java.util.HashMap<String, Package>();
     for(final var rule : revision.activeRules()) {
       if(rule.packageId() != null) {
-        if(!pins.containsKey(rule.packageId())) pins.put(rule.packageId(), verifyPackage(root, rule.packageId()).sha256());
-        if(!rule.packageSha().equals(pins.get(rule.packageId()))) throw new IOException("NPC package changed: " + rule.packageId());
+        if(!pins.containsKey(rule.packageId())) pins.put(rule.packageId(), verifyPackage(root, rule.packageId()));
+        final Package pkg = pins.get(rule.packageId());
+        if(!rule.packageSha().equals(pkg.sha256())) throw new IOException("NPC package changed: " + rule.packageId());
+        if(pkg.profile() != null && !rule.modelSha().equals(pkg.profile().modelSha())) {
+          throw new IOException("NPC package was analyzed for a different model: " + rule.packageId());
+        }
       }
     }
   }
@@ -257,17 +337,41 @@ public final class NpcRegistry {
   private static String sha(final String text) { return hash(text.getBytes(StandardCharsets.UTF_8)); }
 
   private static String hash(final byte[] bytes) {
+    return java.util.HexFormat.of().formatHex(digest().digest(bytes));
+  }
+
+  private static String hashFile(final Path path, final int maximum) throws IOException {
+    ordinary(path, false);
+    final var digest = digest();
+    try(final var stream = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
+      final byte[] buffer = new byte[65536];
+      int total = 0;
+      int count;
+      while((count = stream.read(buffer)) != -1) {
+        total += count;
+        if(total > maximum) throw new IOException("Oversize NPC payload: " + path.getFileName());
+        digest.update(buffer, 0, count);
+      }
+      if(total == 0) throw new IOException("Empty NPC payload: " + path.getFileName());
+    }
+    return java.util.HexFormat.of().formatHex(digest.digest());
+  }
+
+  private static java.security.MessageDigest digest() {
     try {
-      return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+      return java.security.MessageDigest.getInstance("SHA-256");
     } catch(final java.security.NoSuchAlgorithmException e) {
       throw new IllegalStateException(e);
     }
   }
 
   private static void write(final Path path, final String text) throws IOException {
+    write(path, text.getBytes(StandardCharsets.UTF_8), MAX_BYTES);
+  }
+
+  private static void write(final Path path, final byte[] bytes, final int maximum) throws IOException {
     ordinaryIfPresent(path, false);
-    final byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
-    if(bytes.length > MAX_BYTES) throw new IOException("Oversize NPC metadata: " + path.getFileName());
+    if(bytes.length > maximum) throw new IOException("Oversize NPC file: " + path.getFileName());
     final Path temp = Files.createTempFile(path.getParent(), ".npc-", ".tmp");
     try {
       try(final var channel = FileChannel.open(temp, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {

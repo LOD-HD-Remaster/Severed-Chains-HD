@@ -12,6 +12,15 @@ public final class PoseStudioMain {
   private PoseStudioMain() { }
 
   public static void main(final String[] args) {
+    if(args.length > 0 && "--analyze-npc".equals(args[0])) {
+      try {
+        StudioNpcAnalysisCommand.run(args);
+      } catch(final java.io.IOException | IllegalArgumentException | com.google.gson.JsonParseException e) {
+        System.err.println(e.getMessage());
+        System.exit(2);
+      }
+      return;
+    }
     Application.launch(PoseStudioApp.class, args);
   }
 }

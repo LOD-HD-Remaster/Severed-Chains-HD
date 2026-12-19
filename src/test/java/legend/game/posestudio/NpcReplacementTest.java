@@ -41,6 +41,30 @@ class NpcReplacementTest {
 
   @AfterEach void reset() { UserNpcReplacement.activate(null, false); }
 
+  @Test void npcAttachmentMeasuresAChildInItsParentsRotatingFrame() {
+    final var standing = clip(0, new short[]{0, 0, 0, 4, 3, 1}, new short[]{0, 0, 0, 14, 3, 1});
+    final var turned = clip(1, new short[]{0, 0, 1024, 4, 3, 1}, new short[]{0, 0, 0, 4, 13, 1});
+    final var heldOut = clip(2, new short[]{0, 0, -1024, -7, 4, 2}, new short[]{0, 0, 0, -7, -6, 2});
+    final var shifted = clip(3, new short[]{0, 0, 0, 4, 3, 1}, new short[]{0, 0, 0, 18, 3, 1});
+    final var fit = List.of(standing, turned);
+    final var measurements = StudioNpcAttachmentEvidence.measure(0, 1, 100, fit, List.of(heldOut, shifted));
+
+    assertEquals(2, measurements.get(0).slot());
+    assertEquals(0, measurements.get(0).p90OverHeight(), 1e-12);
+    assertEquals(0.04, measurements.get(1).p90OverHeight(), 1e-12);
+    assertTrue(measurements.get(1).p90OverHeight() > StudioNpcAttachmentEvidence.MAX_AUTOMATIC_RESIDUAL);
+    assertThrows(IllegalArgumentException.class,
+      () -> StudioNpcAttachmentEvidence.measure(0, 1, 100, fit, List.of(standing)));
+  }
+
+  private static StudioNativeReference.NativeClip clip(final int slot, final short[] parent, final short[] child) {
+    final var clip = new StudioNativeReference.NativeClip();
+    clip.slot = slot;
+    clip.partCount = 2;
+    clip.poses = new short[][][]{{parent, child}};
+    return clip;
+  }
+
   private static NpcTargetSnapshot target(final Integer placed, final int index, final int cut, final int bank,
                                           final int branch, final String model, final String tim,
                                           final NpcTargetSnapshot.Provenance provenance, final boolean hd) {
@@ -236,6 +260,63 @@ class NpcReplacementTest {
     final Path manifest = pkg.resolve("manifest.json");
     try {
       Files.createSymbolicLink(manifest, target);
+    } catch(final java.nio.file.FileSystemException unavailable) {
+      org.junit.jupiter.api.Assumptions.abort("Host could not create the file symlink: " + unavailable.getReason());
+    }
+    assertThrows(IOException.class, () -> NpcRegistry.packages(this.state));
+  }
+
+  private legend.game.npc.NpcAnalysisProfile profile() {
+    final var drivers = new TreeMap<String, Integer>();
+    for(final String role : new java.util.TreeSet<>(legend.game.npc.NpcAnalysisProfile.ROLES)) {
+      drivers.put(role, drivers.size());
+    }
+    final var jointDrivers = java.util.stream.IntStream.range(0, 45).mapToObj(index -> index % 15).toList();
+    return new legend.game.npc.NpcAnalysisProfile(legend.game.npc.NpcAnalysisProfile.VERSION, MODEL, MODEL, 15, MODEL, MODEL, 0,
+      legend.game.npc.NpcAnalysisProfile.Disposition.MANUALLY_CONFIRMED, drivers, List.of(), jointDrivers);
+  }
+
+  @Test void analysisPackagePinsAreSharedByStudioAndPlayer() throws IOException {
+    final byte[] glb = {1, 2, 3};
+    final var pkg = NpcRegistry.installAnalysis(this.state, "analysis", this.profile(), glb);
+    final Path dir = this.state.resolve(NpcRegistry.DIRECTORY).resolve(pkg.id());
+    final Path source = dir.resolve("source.glb");
+    assertEquals(this.profile(), NpcRegistry.packages(this.state).getFirst().profile());
+    assertThrows(IOException.class, () -> NpcRegistry.installAnalysis(this.state, pkg.id(), this.profile(), glb));
+    final var rule = NpcRule.forTarget("rule", PLACED_ACTOR, bale(3), pkg.id(), pkg.sha256());
+    NpcRegistry.publish(this.state, 0, old -> new NpcRegistry.Revision(0, false, List.of(rule)));
+    final var target = bale(3);
+    final var preview = NpcResolver.resolve(target, NpcRegistry.read(this.state).current().activeRules());
+    UserNpcReplacement.activate(this.state, true);
+    frame(new Object(), target);
+    assertEquals(preview, NpcRegistry.lastReceipt(this.state).decision());
+    assertEquals(NpcResolver.Outcome.DRY_RUN_MATCH, preview.outcome());
+    assertEquals(target, NpcRegistry.lastReceipt(this.state).target());
+
+    Files.write(source, new byte[] {4, 5, 6});
+    assertThrows(IOException.class, () -> NpcRegistry.read(this.state));
+    UserNpcReplacement.activate(this.state, false);
+    assertFalse(UserNpcReplacement.hasActiveRules());
+    UserNpcReplacement.activate(this.state, true);
+    assertFalse(UserNpcReplacement.hasActiveRules());
+    Files.delete(source);
+    assertThrows(IOException.class, () -> NpcRegistry.packages(this.state));
+    Files.write(source, glb);
+    Files.writeString(dir.resolve("unlisted.json"), "{}");
+    assertThrows(IOException.class, () -> NpcRegistry.packages(this.state));
+    Files.delete(dir.resolve("unlisted.json"));
+    Files.writeString(dir.resolve("profile.json"), "{}");
+    assertThrows(IOException.class, () -> NpcRegistry.read(this.state));
+  }
+
+  @Test @Tag("filesystem-privilege") void linkedNpcPayloadIsRejectedEvenWithThePinnedBytes() throws IOException {
+    final byte[] glb = {1, 2, 3};
+    final var pkg = NpcRegistry.installAnalysis(this.state, "analysis", this.profile(), glb);
+    final Path payload = this.state.resolve(NpcRegistry.DIRECTORY).resolve(pkg.id()).resolve("source.glb");
+    final Path target = Files.write(this.state.resolve("source.glb"), glb);
+    Files.delete(payload);
+    try {
+      Files.createSymbolicLink(payload, target);
     } catch(final java.nio.file.FileSystemException unavailable) {
       org.junit.jupiter.api.Assumptions.abort("Host could not create the file symlink: " + unavailable.getReason());
     }
